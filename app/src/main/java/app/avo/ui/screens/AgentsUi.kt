@@ -123,7 +123,7 @@ fun AgentScreen(nav: Navigator, key: String) {
                     scope.launch {
                         try {
                             val k = apiKey.ifBlank { Secrets.apiKey(key) ?: "" }
-                            if (provider.keyPrefix != null && !k.startsWith(provider.keyPrefix)) throw IllegalArgumentException("${provider.label} 키는 보통 ${provider.keyPrefix}로 시작해요")
+                            val pre = provider.keyPrefix; if (pre != null && !k.startsWith(pre)) throw IllegalArgumentException("${provider.label} 키는 보통 ${pre}로 시작해요")
                             models = Providers.verify(provider, k)
                             if (model !in models && models.isNotEmpty()) model = models.firstOrNull { it == provider.defaultModel } ?: models.first()
                             msg = "키가 맞아요. 모델 ${models.size}개를 찾았어요."
