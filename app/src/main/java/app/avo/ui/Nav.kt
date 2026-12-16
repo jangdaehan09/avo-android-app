@@ -44,10 +44,10 @@ class Navigator(start: Route) {
 }
 
 @Composable
-fun AvoRoot() {
+fun AvoRoot(preview: String? = null) {
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
-    val nav = remember { Navigator(if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
-    LaunchedEffect(signed) { if (!signed && nav.top !is Route.Onboarding && nav.top !is Route.Login && nav.top !is Route.Otp) nav.reset(Route.Login) }
+    val nav = remember { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
+    LaunchedEffect(signed) { if (preview == null && !signed && nav.top !is Route.Onboarding && nav.top !is Route.Login && nav.top !is Route.Otp) nav.reset(Route.Login) }
     BackHandler(enabled = nav.stack.size > 1) { nav.back() }
     var depth by rememberSaveable { mutableIntStateOf(1) }
     val forward = nav.stack.size >= depth
@@ -80,4 +80,13 @@ fun AvoRoot() {
             Route.FullScale -> FullScaleScreen(nav)
         }
     }
+}
+
+private fun previewRoute(name: String?): Route? = when (name) {
+    null -> null
+    "onboarding" -> Route.Onboarding; "login" -> Route.Login; "otp" -> Route.Otp("you@example.com"); "home" -> Route.Home
+    "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
+    "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
+    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat
+    else -> null
 }

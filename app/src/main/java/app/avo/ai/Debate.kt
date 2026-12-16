@@ -48,6 +48,21 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope) {
         }
     }
 
+    /** Text to paste into an invited AI's own app when it can't call the room itself. */
+    fun handoffText(agent: String, round: Int): String {
+        val name = Agents.get(agent)?.name ?: agent
+        val body = prompt(agent, round).filter { it.role != "system" }.joinToString("\n") { it.text }
+        return "[a:vo 토론 · ${name}로 참여 중]\n" + prompt(agent, round).first().text + "\n\n--- 지금까지 ---\n" + body +
+            "\n\n위 흐름을 이어서 ${name}로서 답만 써 주세요."
+    }
+
+    /** The user pastes the invited AI's answer; the waiting turn picks it up on its next check. */
+    fun pasteAnswer(agent: String, text: String) = scope.launch {
+        val slot = messages.value.lastOrNull { it.author == agent && it.status == "waiting" } ?: return@launch
+        val (stance, content) = stanceOf(text)
+        Supa.patchMessage(slot.id, mapOf("content" to content.take(6000), "stance" to stance, "status" to "done"))
+    }
+
     fun answerStall(c: StallChoice) { choice?.complete(c) }
 
     /** The user's own line, which every AI sees from the next turn on. */
@@ -151,7 +166,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope) {
         Supa.room(agent)?.let { if (it.conversation_id != conv.id) Supa.patchRoom(it.id, mapOf("conversation_id" to conv.id)) }
         val slot = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, status = "waiting"))
         messages.value = messages.value + slot
-        val limit = Prefs.waitSeconds.coerceAtLeast(30) * 4   // people paste by hand, so invite turns get longer
+        val limit = 600   // people copy and paste by hand, so invite turns get ten minutes
         var left = limit
         while (left > 0) {
             phase.value = Phase.Waiting(agent, round, left)

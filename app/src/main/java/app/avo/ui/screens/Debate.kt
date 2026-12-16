@@ -168,6 +168,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         }
     }) {
         PhaseBar(phase, spent)
+        if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
         if (err != null) ErrorNote(err!!)
         Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> Chip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
@@ -219,6 +220,24 @@ private fun PhaseBar(p: Phase, spent: Double) {
             if (spent > 0) Text("${"%,.0f".format(spent)}원", color = t.muted, style = MaterialTheme.typography.labelSmall)
         }
         if (think) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = t.accent, trackColor = t.rule)
+    }
+}
+
+@Composable
+private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
+    val t = avo
+    val clip = LocalClipboardManager.current
+    var text by remember(p.agent, p.round) { mutableStateOf("") }
+    var copied by remember(p.agent, p.round) { mutableStateOf(false) }
+    val name = Agents.get(p.agent)?.name ?: p.agent
+    Card(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
+        Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall)
+        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. $name가 직접 보내면 자동으로 들어와요.",
+            color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+        Btn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
+            Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
+        Field(text, { text = it }, "$name의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
+        Btn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
 }
 

@@ -1,0 +1,43 @@
+name: screens
+on:
+  workflow_run:
+    workflows: [build-apk]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  shots:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the APK from the build run
+        uses: actions/download-artifact@v4
+        with:
+          name: avo-debug-apk
+          path: apk
+          run-id: ${{ github.event.workflow_run.id || '' }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on an emulator and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/shots.sh
+      - name: Save screenshots to the ci-shots branch
+        if: always()
+        run: |
+          mkdir -p /tmp/s && cp -r shots/. /tmp/s/ 2>/dev/null || true
+          git config user.name "avo-ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-shots && git rm -rf . -q
+          cp -r /tmp/s/. . && git add -A && git commit -qm "screens ${{ github.run_number }}" && git push -f origin ci-shots
