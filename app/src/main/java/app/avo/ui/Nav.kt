@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.Prefs
 import app.avo.data.Supa
 import app.avo.ui.screens.*
+import app.avo.ui.theme.transition
 
 sealed interface Route {
     data object Onboarding : Route
@@ -32,6 +33,7 @@ sealed interface Route {
     data object Studio : Route
     data object Usage : Route
     data object FullScale : Route
+    data object Inbox : Route
 }
 
 class Navigator(start: Route) {
@@ -52,10 +54,9 @@ fun AvoRoot(preview: String? = null) {
     var depth by rememberSaveable { mutableIntStateOf(1) }
     val forward = nav.stack.size >= depth
     SideEffect { depth = nav.stack.size }
-    AnimatedContent(nav.top, transitionSpec = {
-        val d = if (forward) 1 else -1
-        (slideInHorizontally(tween(260)) { it / 5 * d } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(220)) { -it / 6 * d } + fadeOut(tween(160)))
-    }, label = "nav") { r ->
+    val theme = app.avo.ui.theme.LocalAvo.current
+    val reduce by Prefs.reduceMotion.collectAsStateWithLifecycle()
+    AnimatedContent(nav.top, transitionSpec = { theme.transition(forward, reduce) }, label = "nav") { r ->
         when (r) {
             Route.Onboarding -> OnboardingScreen(nav)
             Route.Login -> LoginScreen(nav)
@@ -78,6 +79,7 @@ fun AvoRoot(preview: String? = null) {
             Route.Studio -> StudioScreen(nav)
             Route.Usage -> UsageScreen(nav)
             Route.FullScale -> FullScaleScreen(nav)
+            Route.Inbox -> InboxScreen(nav)
         }
     }
 }
@@ -87,6 +89,6 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "onboarding" -> Route.Onboarding; "login" -> Route.Login; "otp" -> Route.Otp("you@example.com"); "home" -> Route.Home
     "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
-    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat
+    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox
     else -> null
 }

@@ -117,7 +117,8 @@ fun OtpScreen(nav: Navigator, email: String) {
         scope.launch {
             try {
                 Supa.verifyCode(email, code)
-                runCatching { Supa.profile()?.let { p -> if (p.theme.isNotBlank() && !p.onboarded) Supa.saveProfile(mapOf("theme" to Prefs.theme.value, "onboarded" to true)) } }
+                // A returning account brings its settings; a new one saves what was picked during onboarding.
+                runCatching { if (Supa.profile()?.onboarded == true) Supa.pullSettings() else Supa.pushSettings() }
                 nav.reset(Route.Home)
             } catch (e: HttpError) {
                 tries++

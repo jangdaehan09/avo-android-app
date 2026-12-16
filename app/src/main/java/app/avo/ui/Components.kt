@@ -65,7 +65,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     val s by animateFloatAsState(if (pressed) 0.985f else 1f, label = "press")
     val shape = t.cardShape()
     Column(
-        modifier.scale(s).clip(shape).background(tint ?: t.paper2).border(1.dp, t.rule, shape)
+        modifier.scale(s).themeCard(t).clip(shape).background(tint ?: t.paper2).border(if (t.id == "retro") 2.dp else 1.dp, if (t.id == "retro") t.rule2 else t.rule, shape)
             .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
             .padding(pad), content = content,
     )
@@ -85,7 +85,8 @@ fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: 
     }
     val shape = t.ctlShape()
     Row(
-        modifier.heightIn(min = 50.dp).clip(shape).background(if (enabled) bg else bg.copy(alpha = 0.35f))
+        modifier.heightIn(min = 50.dp).let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimary(t) else it }.clip(shape).background(if (enabled) bg else bg.copy(alpha = 0.35f))
+            .let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimaryInner(t) else it }
             .let { if (kind == Kind.Quiet) it.border(1.dp, t.rule2, shape) else it }
             .clickable(enabled = enabled && !busy) { if (Prefs.haptics.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
             .padding(horizontal = 18.dp, vertical = 12.dp),

@@ -32,7 +32,30 @@ import kotlinx.serialization.json.*
 object Runs {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val debates = mutableMapOf<String, DebateRun>()
-    fun debate(c: Conversation) = debates.getOrPut(c.id) { DebateRun(c, scope) }
+    fun debate(c: Conversation) = debates.getOrPut(c.id) { DebateRun(c, scope).also { watch(it) } }
+    private val active = mutableSetOf<String>()
+
+    /** Foreground service while any debate runs; a notification when one finishes. */
+    private fun watch(r: DebateRun) = scope.launch {
+        val ctx = app.avo.AvoApp.app
+        r.phase.collect { p ->
+            val running = p !is Phase.Idle && p !is Phase.Done && p !is Phase.Failed
+            if (running && active.add(r.conv.id)) app.avo.DebateService.start(ctx, r.conv.title)
+            if (!running && active.remove(r.conv.id)) {
+                if (active.isEmpty()) app.avo.DebateService.stop(ctx)
+                when (p) {
+                    Phase.Done -> { app.avo.DebateService.notifyDone(ctx, "결론이 나왔어요", r.conv.title); Prefs.pushNoti(Prefs.Noti(System.currentTimeMillis(), "결론이 나왔어요", r.conv.title, r.conv.id, "done")) }
+                    is Phase.Failed -> { app.avo.DebateService.notifyDone(ctx, "토론이 멈췄어요", "${r.conv.title}: ${p.error}"); Prefs.pushNoti(Prefs.Noti(System.currentTimeMillis(), "토론이 멈췄어요", "${r.conv.title}: ${p.error}", r.conv.id, "failed")) }
+                    else -> {}
+                }
+            }
+            if (p is Phase.Stalled) {
+                val txt = "${Agents.get(p.agent)?.name}가 답하지 못했어요. 앱에서 선택해 주세요."
+                app.avo.DebateService.notifyDone(ctx, "확인이 필요해요", txt)
+                Prefs.pushNoti(Prefs.Noti(System.currentTimeMillis(), "확인이 필요해요", "${r.conv.title}: $txt", r.conv.id, "stalled"))
+            }
+        }
+    }
     fun existing(id: String) = debates[id]
 }
 
@@ -232,11 +255,11 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
     val name = Agents.get(p.agent)?.name ?: p.agent
     Card(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
         Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall)
-        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. $name가 직접 보내면 자동으로 들어와요.",
+        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${name}가 직접 보내면 자동으로 들어와요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         Btn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
-        Field(text, { text = it }, "$name의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
+        Field(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
         Btn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
 }

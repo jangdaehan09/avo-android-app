@@ -27,6 +27,10 @@ import app.avo.ui.*
 import app.avo.ui.theme.*
 import kotlinx.coroutines.launch
 
+/** Saves settings to the account when leaving a settings screen. */
+@Composable
+private fun SyncOnLeave() = DisposableEffect(Unit) { onDispose { if (Supa.signedIn.value) Runs.scope.launch { runCatching { Supa.pushSettings() } } } }
+
 @Composable
 private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boolean) -> Unit) {
     val t = avo
@@ -37,6 +41,7 @@ private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boole
 
 @Composable
 fun SettingsScreen(nav: Navigator) {
+    SyncOnLeave()
     val t = avo
     val scope = rememberCoroutineScope()
     val fx by Prefs.effects.collectAsStateWithLifecycle()
@@ -108,6 +113,7 @@ fun SettingsScreen(nav: Navigator) {
 
 @Composable
 fun ThemesScreen(nav: Navigator) {
+    SyncOnLeave()
     Screen("테마", onBack = { nav.back() }) {
         val t = avo
         Text("테마마다 배경 효과, 글꼴, 버튼과 카드 모양이 달라요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
@@ -126,6 +132,7 @@ private val SWATCHES = listOf(0xFFDE8F57, 0xFFE9CA80, 0xFF4F8DF7, 0xFF10A37F, 0x
 
 @Composable
 fun StudioScreen(nav: Navigator) {
+    SyncOnLeave()
     var base by remember { mutableStateOf(Prefs.studioBase) }
     var accent by remember { mutableLongStateOf(Prefs.studioAccent) }
     var radius by remember { mutableIntStateOf(Prefs.studioRadius) }
@@ -164,6 +171,7 @@ fun StudioScreen(nav: Navigator) {
 
 @Composable
 fun UsageScreen(nav: Navigator) {
+    SyncOnLeave()
     val t = avo
     var rows by remember { mutableStateOf<List<Usage>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }

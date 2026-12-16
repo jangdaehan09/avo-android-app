@@ -100,6 +100,13 @@ object Supa {
         return JsonObject(m)
     }
 
+    // ---------- settings sync ----------
+    suspend fun pullSettings() {
+        val row = select("profiles", "id=eq.$uid&select=settings").firstOrNull() as? JsonObject ?: return
+        (row["settings"] as? JsonObject)?.takeIf { it.isNotEmpty() }?.let { Prefs.restore(it) }
+    }
+    suspend fun pushSettings() = saveProfile(mapOf("theme" to Prefs.theme.value, "settings" to Prefs.snapshot(), "onboarded" to true))
+
     // ---------- typed helpers ----------
     suspend fun profile(): Profile? = select("profiles", "id=eq.$uid&select=*").decode<Profile>().firstOrNull()
     suspend fun saveProfile(patch: Map<String, Any?>) = update("profiles", "id=eq.$uid", JsonObject(patch.mapValues { it.value.toJson() }))
