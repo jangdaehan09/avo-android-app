@@ -11,6 +11,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -184,7 +186,7 @@ fun HudRing(t: AvoTheme, size: androidx.compose.ui.unit.Dp) {
     val a by inf.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(24000, easing = androidx.compose.animation.core.LinearEasing)), label = "a")
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         drawCircle(t.rule2, style = androidx.compose.ui.graphics.drawscope.Stroke(1f))
-        androidx.compose.ui.graphics.drawscope.rotate(a) {
+        rotate(a) {
             for (i in 0 until 4) drawArc(t.accent, i * 90f - 2f, 4f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(6f))
             drawArc(t.accent.copy(alpha = 0.4f), 20f, 50f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(1.5f))
         }
