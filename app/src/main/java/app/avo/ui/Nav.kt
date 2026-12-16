@@ -52,6 +52,8 @@ class Navigator(start: Route) {
 fun AvoRoot(preview: String? = null) {
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
     val nav = remember { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
+    // signed in from the email's button: leave the login screens
+    LaunchedEffect(signed) { if (signed && (nav.top is Route.Login || nav.top is Route.Otp)) { runCatching { if (Supa.profile()?.onboarded == true) Supa.pullSettings() else Supa.pushSettings() }; nav.reset(Route.Home) } }
     LaunchedEffect(signed) { if (preview == null && !signed && nav.top !is Route.Onboarding && nav.top !is Route.Login && nav.top !is Route.Otp) nav.reset(Route.Login) }
     BackHandler(enabled = nav.stack.size > 1) { nav.back() }
     var depth by rememberSaveable { mutableIntStateOf(1) }

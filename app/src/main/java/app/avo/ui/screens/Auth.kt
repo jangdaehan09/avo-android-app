@@ -85,9 +85,9 @@ fun LoginScreen(nav: Navigator) {
     Screen(null) {
         Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { Orb(120.dp) }
         Text("로그인", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 24.dp))
-        Text("이메일로 6자리 코드를 보내 드려요. 비밀번호는 없어요.", color = t.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+        Text("이메일로 로그인 링크를 보내 드려요. 비밀번호는 없어요.", color = t.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
         Field(email, { email = it; err = null }, "you@example.com", keyboard = KeyboardType.Email, error = err)
-        Btn("코드 받기", {
+        Btn("로그인 메일 받기", {
             busy = true
             scope.launch {
                 try { Supa.sendCode(email.trim()); nav.go(Route.Otp(email.trim())) }
@@ -110,7 +110,7 @@ fun OtpScreen(nav: Navigator, email: String) {
     var tries by remember { mutableIntStateOf(0) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(wait) { if (wait > 0) { delay(1000); wait-- } }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+
     fun verify() {
         if (code.length != 6 || busy) return
         busy = true
@@ -133,8 +133,15 @@ fun OtpScreen(nav: Navigator, email: String) {
             busy = false
         }
     }
-    Screen("코드 입력", onBack = { nav.back() }) {
-        Text("$email 로 보낸 6자리 코드를 입력하세요.", color = t.ink2, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp))
+    val linkErr by Supa.linkError.collectAsStateWithLifecycle()
+    Screen("메일 확인", onBack = { nav.back() }) {
+        Card(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.10f)) {
+            Text("이 폰에서 메일을 열고 ‘Sign in’ 버튼을 누르세요", color = t.ink, style = MaterialTheme.typography.titleSmall)
+            Text("$email 로 보냈어요. 버튼을 누르면 a:vo가 열리면서 바로 로그인돼요. 메일 안에 6자리 코드가 있다면 아래에 넣어도 돼요.",
+                color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+        }
+        linkErr?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+        Spacer(Modifier.height(18.dp))
         BasicTextField(code, { v -> if (tries < 5) { code = v.filter(Char::isDigit).take(6); err = null; if (code.length == 6) verify() } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.focusRequester(focus),
             decorationBox = {
@@ -152,7 +159,7 @@ fun OtpScreen(nav: Navigator, email: String) {
         if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 14.dp), color = t.accent, trackColor = t.rule)
         Spacer(Modifier.height(20.dp))
-        Btn(if (wait > 0) "새 코드 받기 (${wait}초)" else "새 코드 받기", {
+        Btn(if (wait > 0) "메일 다시 받기 (${wait}초)" else "메일 다시 받기", {
             scope.launch {
                 runCatching { Supa.sendCode(email) }.onSuccess { wait = 60; tries = 0; err = null; code = "" }
                     .onFailure { e -> err = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: e.message }

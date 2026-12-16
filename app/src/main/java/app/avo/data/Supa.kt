@@ -38,8 +38,27 @@ object Supa {
     val uid: String get() = Secrets.userId ?: ""
 
     // ---------- auth ----------
+    /** Sends the sign-in email. Its button opens avo://login on this phone; a 6-digit code also works if the project's email template includes one. */
     suspend fun sendCode(email: String) {
-        Net.call("POST", "$URL/auth/v1/otp", base(), Net.obj("email" to email, "create_user" to true))
+        Net.call("POST", "$URL/auth/v1/otp?redirect_to=${java.net.URLEncoder.encode(REDIRECT, "UTF-8")}", base(), Net.obj("email" to email, "create_user" to true))
+    }
+    const val REDIRECT = "avo://login"
+    val linkError = MutableStateFlow<String?>(null)
+
+    /** The email's sign-in button lands here with the session in the link's #fragment. */
+    suspend fun signInFromLink(link: String): Boolean {
+        val frag = link.substringAfter('#', "").ifBlank { link.substringAfter('?', "") }
+        val q = frag.split('&').mapNotNull { kv -> kv.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to java.net.URLDecoder.decode(it[1], "UTF-8") } }.toMap()
+        q["error_description"]?.let { linkError.value = if (it.contains("expired", true)) "로그인 링크가 만료됐어요. 새로 받아 주세요." else it; return false }
+        val at = q["access_token"] ?: run { linkError.value = "로그인 링크에 정보가 없어요. 새로 받아 주세요."; return false }
+        Secrets.accessToken = at
+        Secrets.refreshToken = q["refresh_token"]
+        Secrets.expiresAt = System.currentTimeMillis() / 1000 + (q["expires_in"]?.toIntOrNull() ?: 3600)
+        val u = Net.json.parseToJsonElement(Net.call("GET", "$URL/auth/v1/user", base() + ("Authorization" to "Bearer $at"))).jsonObject
+        Secrets.userId = u.str("id"); Secrets.email = u.str("email")
+        linkError.value = null
+        signedIn.value = Secrets.refreshToken != null
+        return signedIn.value
     }
     suspend fun verifyCode(email: String, code: String) {
         val r = Net.json.parseToJsonElement(Net.call("POST", "$URL/auth/v1/verify", base(), Net.obj("type" to "email", "email" to email, "token" to code))).jsonObject
