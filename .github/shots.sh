@@ -4,20 +4,27 @@ set -x
 mkdir -p shots
 adb install -r apk/*.apk
 PKG=app.avo.debug
+# let the slow software-rendered emulator settle, then clear any system dialog
+sleep 40
+adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_BACK
+adb shell settings put global window_animation_scale 1
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell pm grant $PKG android.permission.RECORD_AUDIO 2>/dev/null
 shot() { # name route theme wait
   adb shell am force-stop $PKG
   adb shell am start -n $PKG/app.avo.MainActivity --es route "$2" --es theme "$3" > /dev/null
-  sleep "${4:-6}"
+  sleep "${4:-10}"
+  adb shell dumpsys window | grep -E "mCurrentFocus" >> shots/focus.txt
   adb exec-out screencap -p > "shots/$1.png"
 }
 adb logcat -c
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
-  shot "home-$th" home $th 9
+  shot "home-$th" home $th 14
 done
 for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox; do
-  shot "$r" $r midnight 5
+  shot "$r" $r midnight 10
 done
-shot fullscale fullscale midnight 9
+shot fullscale fullscale midnight 16
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt
 ls -la shots

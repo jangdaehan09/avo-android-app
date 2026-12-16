@@ -41,7 +41,7 @@ fun HomeScreen(nav: Navigator) {
     val notifAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         // Asked once, so a finished or stuck debate can tell you while the app is closed.
-        if (android.os.Build.VERSION.SDK_INT >= 33 && !Prefs.askedNotif) { Prefs.askedNotif = true; notifAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !Prefs.askedNotif && Supa.signedIn.value) { Prefs.askedNotif = true; notifAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
     }
     val hi = when (LocalTime.now().hour) { in 5..10 -> "좋은 아침이에요"; in 11..16 -> "좋은 오후예요"; in 17..21 -> "좋은 저녁이에요"; else -> "늦은 시간이네요" }
     Screen(null) {
