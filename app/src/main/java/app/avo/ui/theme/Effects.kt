@@ -107,7 +107,7 @@ private class Sim(val t: AvoTheme, level: Int) {
                     if (p.x > w + 20f) p.x = -20f
                 }
                 ps.removeAll { it.stuck && it.life > 9f }
-                while (ps.count { !it.stuck } < n(if (t.effect == Effect.Leaves) 26 else 34)) add += spawnFall(-20f)
+                repeat((n(if (t.effect == Effect.Leaves) 26 else 34) - ps.count { !it.stuck }).coerceAtLeast(0)) { add += spawnFall(-20f) }
                 ps += add
                 for (i in pile.indices) pile[i] = (pile[i] - dt * 0.12f).coerceAtLeast(0f)
             }

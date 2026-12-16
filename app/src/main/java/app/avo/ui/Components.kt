@@ -65,7 +65,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     val s by animateFloatAsState(if (pressed) 0.985f else 1f, label = "press")
     val shape = t.cardShape()
     Column(
-        modifier.scale(s).themeCard(t).clip(shape).background(tint ?: t.paper2).border(if (t.id == "retro") 2.dp else 1.dp, if (t.id == "retro") t.rule2 else t.rule, shape)
+        modifier.scale(s).themeCard(t).clip(shape).background(t.paper2).let { if (tint != null) it.background(tint) else it }.border(if (t.id == "retro") 2.dp else 1.dp, if (t.id == "retro") t.rule2 else t.rule, shape)
             .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
             .padding(pad), content = content,
     )
@@ -172,7 +172,7 @@ fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(avo.rule))
 @Composable
 fun ErrorNote(text: String, onRetry: (() -> Unit)? = null) {
     val t = avo
-    Card(tint = t.err.copy(alpha = 0.10f)) {
+    Card(Modifier.fillMaxWidth(), tint = t.err.copy(alpha = 0.10f)) {
         Text("문제가 생겼어요", color = t.err, style = MaterialTheme.typography.titleSmall)
         Text(text, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         if (onRetry != null) Btn("다시 시도", onRetry, Modifier.padding(top = 10.dp), kind = Kind.Quiet)

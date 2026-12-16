@@ -215,7 +215,11 @@ fun FullScaleScreen(nav: Navigator) {
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             setBackgroundColor(android.graphics.Color.BLACK)
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
+                    android.util.Log.d("AvoFS", "${m.messageLevel()} ${m.sourceId()}:${m.lineNumber()} ${m.message()}"); return true
+                }
+            }
             addJavascriptInterface(object {
                 @JavascriptInterface fun exit() { post { nav.back() } }
             }, "AvoHost")
