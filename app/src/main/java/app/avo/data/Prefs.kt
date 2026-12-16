@@ -28,6 +28,10 @@ object Prefs {
     var askedNotif: Boolean
         get() = p.getBoolean("askedNotif", false)
         set(v) = p.edit().putBoolean("askedNotif", v).apply()
+    /** Tool permissions: "allow", "ask" (confirm every time) or "off". */
+    fun tool(name: String): String = p.getString("tool_$name", when (name) { "search" -> "allow"; "image" -> "ask"; else -> "allow" })!!
+    fun setTool(name: String, v: String) { p.edit().putString("tool_$name", v).apply(); toolRev.value++ }
+    val toolRev = MutableStateFlow(0)
     var onboarded: Boolean
         get() = p.getBoolean("onboarded", false)
         set(v) = p.edit().putBoolean("onboarded", v).apply()
@@ -74,6 +78,7 @@ object Prefs {
         "theme" to theme.value, "fx" to effects.value, "fxLevel" to effectLevel.value, "reduce" to reduceMotion.value,
         "haptics" to haptics.value, "textScale" to textScale.value, "rounds" to defaultRounds, "wait" to waitSeconds,
         "cap" to monthlyCapKrw, "confirmPaid" to confirmPaid, "memoryOn" to memoryOn,
+        "tools" to listOf("search", "image", "files", "run").associateWith { tool(it) },
         "stBase" to studioBase, "stAccent" to studioAccent, "stRadius" to studioRadius, "stFx" to studioEffect,
     )
     fun restore(o: kotlinx.serialization.json.JsonObject) {
@@ -83,6 +88,7 @@ object Prefs {
         (o["textScale"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toFloatOrNull()?.let { setTextScale(it) }
         o.int("rounds")?.let { defaultRounds = it }; o.int("wait")?.let { waitSeconds = it }
         o.int("cap")?.let { monthlyCapKrw = it }; o.bool("confirmPaid")?.let { confirmPaid = it }; o.bool("memoryOn")?.let { memoryOn = it }
+        (o["tools"] as? kotlinx.serialization.json.JsonObject)?.forEach { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { p.edit().putString("tool_$k", it).apply() } }
         o.str("stBase")?.let { studioBase = it }; (o["stAccent"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()?.let { studioAccent = it }
         o.int("stRadius")?.let { studioRadius = it }; o.str("stFx")?.let { studioEffect = it }
         bumpStudio()

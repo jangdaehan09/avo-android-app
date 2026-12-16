@@ -4,13 +4,17 @@ import app.avo.data.*
 import kotlinx.serialization.json.*
 
 data class Turn(val role: String, val text: String)   // role: system | user | assistant
-data class Reply(val text: String, val inTok: Int, val outTok: Int)
+data class Reply(val text: String, val inTok: Int, val outTok: Int, val sources: List<Pair<String, String>> = emptyList())
 
 /** Direct calls to each company with the user's own key. Nothing goes through a:vo's server. */
 object Providers {
-    suspend fun chat(p: Provider, key: String, model: String, turns: List<Turn>, maxTokens: Int = 700, timeoutSec: Long = 60): Reply {
+    /** Which companies can search the web while answering. */
+    fun canSearch(p: Provider?) = p == Provider.GEMINI || p == Provider.ANTHROPIC || p == Provider.OPENAI
+
+    suspend fun chat(p: Provider, key: String, model: String, turns: List<Turn>, maxTokens: Int = 700, timeoutSec: Long = 60, search: Boolean = false): Reply {
         val sys = turns.filter { it.role == "system" }.joinToString("\n\n") { it.text }
         val conv = turns.filter { it.role != "system" }
+        if (search && p == Provider.OPENAI) return openaiSearch(key, model, sys, conv, maxTokens, timeoutSec)
         return when (p) {
             Provider.OPENAI, Provider.XAI, Provider.DEEPSEEK -> {
                 val base = when (p) { Provider.OPENAI -> "https://api.openai.com/v1"; Provider.XAI -> "https://api.x.ai/v1"; else -> "https://api.deepseek.com/v1" }
@@ -26,12 +30,18 @@ object Providers {
             }
             Provider.ANTHROPIC -> {
                 val msgs = buildJsonArray { merge(conv).forEach { t -> add(buildJsonObject { put("role", t.role); put("content", t.text) }) } }
-                val body = buildJsonObject { put("model", model); put("max_tokens", maxTokens); if (sys.isNotBlank()) put("system", sys); put("messages", msgs) }
+                val body = buildJsonObject {
+                    put("model", model); put("max_tokens", maxTokens); if (sys.isNotBlank()) put("system", sys); put("messages", msgs)
+                    if (search) put("tools", buildJsonArray { add(buildJsonObject { put("type", "web_search_20250305"); put("name", "web_search"); put("max_uses", 3) }) })
+                }
                 val r = Net.json.parseToJsonElement(Net.call("POST", "https://api.anthropic.com/v1/messages",
                     mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), body, timeoutSec)).jsonObject
-                val text = r["content"]!!.jsonArray.mapNotNull { (it as? JsonObject)?.str("text") }.joinToString("")
+                val blocks = r["content"]!!.jsonArray.mapNotNull { it as? JsonObject }
+                val text = blocks.filter { it.str("type") == "text" }.mapNotNull { it.str("text") }.joinToString("")
+                val src = blocks.flatMap { b -> (b["citations"] as? JsonArray).orEmpty().mapNotNull { c -> (c as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } } +
+                    blocks.filter { it.str("type") == "web_search_tool_result" }.flatMap { b -> (b["content"] as? JsonArray).orEmpty().mapNotNull { c -> (c as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } }
                 val u = r["usage"] as? JsonObject
-                Reply(text.trim(), u?.int("input_tokens") ?: 0, u?.int("output_tokens") ?: 0)
+                Reply(text.trim(), u?.int("input_tokens") ?: 0, u?.int("output_tokens") ?: 0, src.distinctBy { it.second }.take(8))
             }
             Provider.GEMINI -> {
                 val contents = buildJsonArray {
@@ -44,6 +54,7 @@ object Providers {
                     if (sys.isNotBlank()) put("systemInstruction", buildJsonObject { put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) }) })
                     put("contents", contents)
                     put("generationConfig", buildJsonObject { put("maxOutputTokens", maxTokens) })
+                    if (search) put("tools", buildJsonArray { add(buildJsonObject { put("google_search", buildJsonObject {}) }) })
                 }
                 val r = Net.json.parseToJsonElement(Net.call("POST",
                     "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", mapOf("x-goog-api-key" to key), body, timeoutSec)).jsonObject
@@ -51,9 +62,27 @@ object Providers {
                 val text = cand?.get("content")?.jsonObject?.get("parts")?.jsonArray?.mapNotNull { (it as? JsonObject)?.str("text") }?.joinToString("").orEmpty()
                 if (text.isBlank()) throw HttpError(200, "{\"message\":\"Gemini가 빈 답을 보냈어요 (${cand?.str("finishReason") ?: "이유 없음"})\"}", "gemini")
                 val u = r["usageMetadata"] as? JsonObject
-                Reply(text.trim(), u?.int("promptTokenCount") ?: 0, u?.int("candidatesTokenCount") ?: 0)
+                val src = ((cand?.get("groundingMetadata") as? JsonObject)?.get("groundingChunks") as? JsonArray).orEmpty().mapNotNull { c ->
+                    ((c as? JsonObject)?.get("web") as? JsonObject)?.let { w -> w.str("uri")?.let { (w.str("title") ?: it) to it } } }
+                Reply(text.trim(), u?.int("promptTokenCount") ?: 0, u?.int("candidatesTokenCount") ?: 0, src.distinctBy { it.second }.take(8))
             }
         }
+    }
+
+    /** OpenAI searches only through its Responses API. */
+    private suspend fun openaiSearch(key: String, model: String, sys: String, conv: List<Turn>, maxTokens: Int, timeoutSec: Long): Reply {
+        val body = buildJsonObject {
+            put("model", model); if (sys.isNotBlank()) put("instructions", sys); put("max_output_tokens", maxTokens)
+            put("input", buildJsonArray { conv.forEach { t -> add(buildJsonObject { put("role", if (t.role == "assistant") "assistant" else "user"); put("content", t.text) }) } })
+            put("tools", buildJsonArray { add(buildJsonObject { put("type", "web_search") }) })
+        }
+        val r = Net.json.parseToJsonElement(Net.call("POST", "https://api.openai.com/v1/responses", mapOf("Authorization" to "Bearer $key"), body, timeoutSec)).jsonObject
+        val parts = (r["output"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter { it.str("type") == "message" }
+            .flatMap { (it["content"] as? JsonArray).orEmpty().mapNotNull { c -> c as? JsonObject } }.filter { it.str("type") == "output_text" }
+        val text = parts.mapNotNull { it.str("text") }.joinToString("")
+        val src = parts.flatMap { (it["annotations"] as? JsonArray).orEmpty().mapNotNull { a -> (a as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } }
+        val u = r["usage"] as? JsonObject
+        return Reply(text.trim(), u?.int("input_tokens") ?: 0, u?.int("output_tokens") ?: 0, src.distinctBy { it.second }.take(8))
     }
 
     /** Anthropic and Gemini need alternating user/assistant turns starting with user. */

@@ -86,6 +86,10 @@ fun SettingsScreen(nav: Navigator) {
             Divider()
             Row2("ASTRA 두뇌", Prefs.astraBrain?.let { Agents.get(it)?.name } ?: "자동 (참여 AI 중 API로 연결된 첫 AI)", onClick = { nav.go(Route.Agents) })
         }
+        SectionLabel("도구")
+        Card(Modifier.fillMaxWidth()) {
+            Row2("도구", "웹 검색, 이미지, 파일, 미리보기", onClick = { nav.go(Route.Tools) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = t.muted) })
+        }
         SectionLabel("비용")
         Card(Modifier.fillMaxWidth()) {
             Row2("사용량과 월 한도", "${"%,d".format(Prefs.monthlyCapKrw)}원", onClick = { nav.go(Route.Usage) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = t.muted) })
@@ -240,4 +244,36 @@ fun FullScaleScreen(nav: Navigator) {
             web = this
         }
     }, modifier = Modifier.fillMaxSize().systemBarsPadding(), onRelease = { it.destroy() })
+}
+
+/** What ASTRA and the AIs may use while working. "매번 묻기" shows a confirmation before each use. */
+@Composable
+fun ToolsScreen(nav: Navigator) {
+    SyncOnLeave()
+    val t = avo
+    val rev by Prefs.toolRev.collectAsStateWithLifecycle()
+    val connected = Agents.ALL.filter { Secrets.apiKey(it.key) != null }
+    fun who(ok: (Provider?) -> Boolean) = connected.filter { ok(Agents.providerFor(it.key)) }.joinToString(", ") { it.name }.ifBlank { "연결된 AI 없음" }
+    val tools = listOf(
+        Triple("search", "웹 검색", "최신 자료를 찾아 출처와 함께 답해요 · " + who { app.avo.ai.Providers.canSearch(it) }),
+        Triple("image", "이미지 만들기", "그림, 로고, 포스터를 만들어요 (장당 약 55원) · " + who { it == Provider.GEMINI || it == Provider.OPENAI || it == Provider.XAI }),
+        Triple("files", "파일 만들기", "코드, 문서, 게임을 파일로 받아요 · 추가 비용 없음"),
+        Triple("run", "게임·웹 미리보기", "만든 HTML을 앱 안에서 바로 실행해요 · 이 폰에서만 실행"),
+    )
+    Screen("도구", onBack = { nav.back() }) {
+        Text("ASTRA와 AI들이 작업방과 토론에서 쓸 수 있는 도구예요. 돈이 드는 도구는 처음엔 매번 물어봐요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
+        tools.forEach { (id, name, sub) ->
+            val cur = remember(rev) { Prefs.tool(id) }
+            Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                Text(name, color = if (cur == "off") t.muted else t.ink, style = MaterialTheme.typography.titleSmall)
+                Text(sub, color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("allow" to "허용", "ask" to "매번 묻기", "off" to "끄기").forEach { (k, l) ->
+                        if (!(k == "ask" && (id == "files" || id == "run"))) Chip(l, cur == k, { Prefs.setTool(id, k) })
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
 }

@@ -103,8 +103,13 @@ fun WorkScreen(nav: Navigator, id: String) {
         // "@이름 ..." talks to that AI directly, whatever mode is selected
         val at = Regex("^@(\\S+)\\s+(.*)", RegexOption.DOT_MATCHES_ALL).find(q)
         val mentioned = at?.let { m -> c.team.firstOrNull { k -> Agents.get(k)?.name?.replace(" ", "") == m.groupValues[1] || k == m.groupValues[1] } }
-        val isImage = Router.classify(q) == Skill.Image
-        if (isImage && Prefs.confirmPaid && confirm == null) { confirm = q; return }
+        val skill = Router.classify(q)
+        val needs = when {
+            skill == Skill.Image && Prefs.tool("image") == "ask" -> "image"
+            (skill == Skill.Research || WorkRun.wantsWeb(q)) && Prefs.tool("search") == "ask" -> "search"
+            else -> null
+        }
+        if (needs != null && confirm == null) { confirm = needs; return }
         text = ""; confirm = null
         when {
             mentioned != null -> run.direct(mentioned, at!!.groupValues[2])
@@ -159,7 +164,10 @@ fun WorkScreen(nav: Navigator, id: String) {
             }
         }
     }
-    confirm?.let { q -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null }) }
+    when (confirm) {
+        "image" -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null })
+        "search" -> Confirm("웹 검색을 쓸까요?", "AI가 인터넷에서 최신 자료를 찾아 출처와 함께 답해요. 보통 답보다 비용이 조금 더 들어요.", "검색하기", { send() }, { confirm = null })
+    }
     openFile?.let { f -> FileSheet(f) { openFile = null } }
 }
 
@@ -220,7 +228,7 @@ private fun FileSheet(f: Made, onClose: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     !exists && f.text == null -> Empty("파일이 이 폰에 없어요", "다른 폰에서 만든 이미지는 그 폰에만 있어요.")
-                    f.mime == "text/html" -> AndroidView({ c -> WebView(c).apply {
+                    f.mime == "text/html" && Prefs.tool("run") != "off" -> AndroidView({ c -> WebView(c).apply {
                         settings.javaScriptEnabled = true; settings.domStorageEnabled = true
                         webViewClient = WebViewClient()
                         loadDataWithBaseURL("https://avo.local/", f.text ?: file.readText(), "text/html", "utf-8", null)

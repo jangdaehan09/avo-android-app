@@ -45,7 +45,8 @@ object Router {
     fun canImage(agent: String): Boolean = Agents.providerFor(agent)?.let { it == Provider.GEMINI || it == Provider.OPENAI || it == Provider.XAI } == true
 
     fun pick(skill: Skill, members: List<String>): Pair<String, String>? {
-        val ok = members.filter { Secrets.apiKey(it) != null && (skill != Skill.Image || canImage(it)) }
+        var ok = members.filter { Secrets.apiKey(it) != null && (skill != Skill.Image || canImage(it)) }
+        if (skill == Skill.Research && Prefs.tool("search") != "off") ok = ok.filter { Providers.canSearch(Agents.providerFor(it)) }.ifEmpty { ok }
         if (ok.isEmpty()) return null
         val order = prefs[skill]!!
         // custom agents (피클, 뮤즈…) rank like the company model they run on
@@ -182,6 +183,9 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
         val tag = buildJsonObject { put("skill", skill.name); step?.let { put("step", it) }; of?.let { put("of", it) } }
         if (p == null || key == null) { astra("$name 은(는) API 키로 연결돼 있지 않아 작업을 할 수 없어요. 초대한 AI는 토론에서만 쓸 수 있어요."); return null }
         try {
+            if (skill == Skill.Image && Prefs.tool("image") == "off") {
+                astra("이미지 도구가 꺼져 있어요. 설정 → 도구에서 켜 주세요."); return null
+            }
             if (skill == Skill.Image && Router.canImage(agent)) {
                 phase.value = WorkPhase.Doing(agent, "이미지를 그리는 중")
                 val model = Secrets.imageModel(agent) ?: when (p) {
@@ -207,15 +211,20 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
                 게임이나 웹 화면은 HTML 하나에 CSS와 JS를 모두 넣은 index.html로 만들어. 휴대폰 화면에서 터치로 동작하게.
                 설명은 짧게, 결과물은 빠짐없이. 모르는 사실은 지어내지 마.
             """.trimIndent()
+            val search = Prefs.tool("search") != "off" && Providers.canSearch(p) && (skill == Skill.Research || skill == Skill.General && wantsWeb(task))
+            if (search) phase.value = WorkPhase.Doing(agent, "웹에서 찾아보는 중")
             val r = Providers.chat(p, key, Agents.modelFor(agent)!!, listOf(Turn("system", sys), Turn("user", "$context\n\n요청: $task")),
-                maxTokens = if (skill == Skill.Code) 8000 else 3000, timeoutSec = 180)
+                maxTokens = if (skill == Skill.Code) 8000 else 3000, timeoutSec = 180, search = search)
             Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok)))
             val (text, files) = extractFiles(r.text)
             val att = JsonArray(files.map { (n, body) ->
                 val f = File(dir, n.replace(Regex("[^\\w.\\-가-힣]"), "_")).apply { writeText(body) }
                 buildJsonObject { put("name", f.name); put("mime", mimeOf(f.name)); put("local", f.absolutePath); put("size", f.length()); if (body.length < 120_000) put("text", body) }
             })
-            post(Message(conversation_id = conv.id, author = agent, content = text.ifBlank { "파일 ${files.size}개를 만들었어요." }, attachments = att, task = tag))
+            val tag2 = if (r.sources.isEmpty()) tag else JsonObject(tag + ("sources" to JsonArray(r.sources.map { (t, u) -> buildJsonObject { put("t", t); put("u", u) } })))
+            val keepFiles = Prefs.tool("files") != "off"
+            post(Message(conversation_id = conv.id, author = agent, content = if (keepFiles) text.ifBlank { "파일 ${files.size}개를 만들었어요." } else r.text,
+                attachments = if (keepFiles) att else JsonArray(emptyList()), task = tag2))
             phase.value = WorkPhase.Idle
             return r.text
         } catch (e: CancellationException) { throw e
@@ -228,6 +237,7 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     }
 
     companion object {
+        fun wantsWeb(t: String) = listOf("최신", "오늘", "뉴스", "요즘", "가격", "현재", "검색", "찾아").any { t.contains(it) }
         private val FILE = Regex("```file:([^\\n`]+)\\n([\\s\\S]*?)```")
         fun extractFiles(t: String): Pair<String, List<Pair<String, String>>> {
             val files = FILE.findAll(t).map { it.groupValues[1].trim() to it.groupValues[2] }.toList()

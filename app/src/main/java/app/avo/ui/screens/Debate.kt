@@ -32,7 +32,7 @@ import kotlinx.serialization.json.*
 object Runs {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val debates = mutableMapOf<String, DebateRun>()
-    fun debate(c: Conversation) = debates.getOrPut(c.id) { DebateRun(c, scope).also { watch(it) } }
+    fun debate(c: Conversation, search: Boolean = false) = debates.getOrPut(c.id) { DebateRun(c, scope, search).also { watch(it) } }
     private val active = mutableSetOf<String>()
 
     /** Foreground service while any debate runs; a notification when one finishes. */
@@ -74,6 +74,7 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     var confirm by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var web by remember { mutableStateOf(Prefs.tool("search") == "allow") }
     LaunchedEffect(Unit) { runCatching { projects = Supa.projects() } }
 
     fun create() {
@@ -81,14 +82,14 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
         scope.launch {
             try {
                 val c = Supa.newConversation(Conversation(kind = "debate", title = topic.trim().take(48), topic = topic.trim(), rounds = rounds, team = team, project_id = project))
-                Runs.debate(c).start()
+                Runs.debate(c, web).start()
                 nav.replace(Route.Debate(c.id))
             } catch (e: Exception) { err = errText(e) }
             busy = false
         }
     }
     fun precheck() {
-        val est = DebateRun.estimateKrw(team, rounds)
+        val est = DebateRun.estimateKrw(team, rounds) * (if (web) 1.6 else 1.0)
         if (est <= 0.0 || !Prefs.confirmPaid) { create(); return }
         busy = true
         scope.launch {
@@ -127,7 +128,13 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
                 projects.forEach { p -> Chip(p.name, project == p.id, { project = p.id }) }
             }
         }
-        val est = DebateRun.estimateKrw(team, rounds)
+        if (Prefs.tool("search") != "off") {
+            SectionLabel("도구")
+            Row2("웹 검색", "Gemini·Claude·GPT가 최신 자료를 찾아 출처와 함께 말해요. 답이 조금 느려지고 비용이 늘어요.", trailing = {
+                Switch(web, { web = it }, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk))
+            })
+        }
+        val est = DebateRun.estimateKrw(team, rounds) * (if (web) 1.6 else 1.0)
         Card(Modifier.fillMaxWidth().padding(top = 22.dp), tint = t.wash) {
             Text("예상 비용", color = t.muted, style = MaterialTheme.typography.labelSmall)
             Text(if (est > 0) "약 ${"%,.0f".format(est)}원" else "API 호출 없음 (초대 AI만)", color = t.ink, style = MaterialTheme.typography.titleMedium)
@@ -287,6 +294,15 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
                 CircularProgressIndicator(Modifier.size(14.dp), color = t.accent, strokeWidth = 2.dp)
                 Text("  초대한 AI의 답을 기다려요", color = t.muted, style = MaterialTheme.typography.bodySmall)
             } else Text(m.content, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
+            val src = (m.task?.get("sources") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e -> (e as? kotlinx.serialization.json.JsonObject)?.let { o -> (o.str("t") ?: "") to (o.str("u") ?: return@let null) } }
+            if (src.isNotEmpty()) {
+                val uri = androidx.compose.ui.platform.LocalUriHandler.current
+                Text("출처", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
+                src.forEachIndexed { i, (title, u) ->
+                    Text("${i + 1}. ${title.ifBlank { u }.take(60)}", color = t.accent, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clickable { runCatching { uri.openUri(u) } }.padding(vertical = 2.dp))
+                }
+            }
         }
     }
 }

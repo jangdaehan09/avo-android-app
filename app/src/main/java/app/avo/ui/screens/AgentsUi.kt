@@ -66,9 +66,29 @@ private fun invitePrompt(name: String, code: String, key: String) = """
    본문(JSON): {"code":"$code","key":"$key","content":"답 내용","stance":"A|B|N"}
    (A=찬성, B=반대, N=중립)
 
-HTTP 요청을 직접 보낼 수 없다면, 답 내용만 써 주세요. 사용자가 대신 붙여 넣습니다.
+POST를 못 보내면 링크로도 돼요:
+   ${Supa.URL}/functions/v1/room?code=$code&key=$key&stance=A&say=(URL 인코딩한 답)
+링크도 못 열면 답 내용만 써 주세요. 사용자가 대신 붙여 넣습니다.
 이 열쇠는 이 방에서만 쓰이며 7일 뒤 만료됩니다.
 """.trimIndent()
+
+/** One room per AI: a code plus a secret key. Only the key's hash goes to the server. */
+private suspend fun makeRoom(key: String, a: AgentDef): Room {
+    val code = rand(8, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    val secret = rand(32, "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    Supa.revokeRooms(key)
+    val r = Supa.newRoom(Room(agent_key = key, code = code, key_hash = sha256(secret), expires_at = java.time.OffsetDateTime.now().plusDays(7).toString()))
+    Secrets.setRoomKey(key, "$code|$secret")
+    runCatching { Supa.saveAgent(AgentRow(agent_key = key, display_name = a.name, role = a.role, connection = "invite")) }
+    return r
+}
+
+@Composable
+private fun RoomStatus(r: Room?) {
+    val t = avo
+    Text(when { r == null -> "상태 확인 중"; r.revoked -> "취소된 초대예요"; r.last_seen != null -> "들어옴 · 마지막 확인 ${ago(r.last_seen)}"; else -> "아직 들어오지 않았어요" },
+        color = if (r?.last_seen != null) t.ok else t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+}
 
 @Composable
 fun AgentScreen(nav: Navigator, key: String) {
@@ -92,7 +112,7 @@ fun AgentScreen(nav: Navigator, key: String) {
     val defaultJoin = remember { mutableStateOf(false) }
 
     LaunchedEffect(tab, rev) {
-        if (tab == 2 && Secrets.roomKey(key) != null) while (true) { room = runCatching { Supa.room(key) }.getOrNull(); delay(5000) }
+        if (tab >= 1 && Secrets.roomKey(key) != null) while (true) { room = runCatching { Supa.room(key) }.getOrNull(); delay(5000) }
     }
 
     Screen(a.name, onBack = { nav.back() }) {
@@ -105,7 +125,7 @@ fun AgentScreen(nav: Navigator, key: String) {
             }
         }
         Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("API 키", "로그인", "초대").forEachIndexed { i, s -> Chip(s, tab == i, { tab = i; err = null; msg = null }) }
+            listOf("API 키", "초대 링크", "초대 프롬프트").forEachIndexed { i, s -> Chip(s, tab == i, { tab = i; err = null; msg = null }) }
         }
         when (tab) {
             0 -> {
@@ -149,10 +169,32 @@ fun AgentScreen(nav: Navigator, key: String) {
                     }, Modifier.fillMaxWidth().padding(top = 14.dp), kind = Kind.Accent)
                 }
             }
-            1 -> Card(Modifier.fillMaxWidth().padding(top = 16.dp), tint = t.wash) {
-                Text("준비 중", color = t.warn, style = MaterialTheme.typography.titleSmall)
-                Text("${a.name}의 회사가 다른 앱에서 내 계정으로 로그인해 대화를 쓰는 방법을 아직 열지 않았어요. 열리면 여기서 바로 연결할게요. 지금은 API 키나 초대를 써 주세요.",
-                    color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+            1 -> {
+                // Login-like joining: one link the AI opens itself. It reads the debate from the link and answers by opening a link back.
+                val stored = Secrets.roomKey(key)
+                Text("링크 하나로 ${a.name}을(를) 토론방에 들여요. ${a.name} 앱에 링크를 보내면, 링크를 열어 토론을 읽고 답 링크를 열어 답을 보내요. 링크를 못 여는 AI는 답만 써 주고, 그 답을 토론 화면에 붙여 넣으면 돼요.",
+                    color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
+                if (stored == null) Btn("초대 링크 만들기", { scope.launch { busy = true; err = runCatching { makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
+                    Modifier.fillMaxWidth(), kind = Kind.Accent, busy = busy)
+                else {
+                    val (code, secret) = stored.split('|').let { it[0] to it.getOrElse(1) { "" } }
+                    val link = "${Supa.URL}/functions/v1/room?code=$code&key=$secret"
+                    val msgText = "a:vo 토론방에 초대할게. 이 링크를 열어서 안내대로 참여해 줘:\n$link"
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    Card(Modifier.fillMaxWidth()) {
+                        Text("초대 링크", color = t.muted, style = MaterialTheme.typography.labelSmall)
+                        Text(link, color = t.ink, style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono), modifier = Modifier.padding(top = 4.dp))
+                        RoomStatus(room)
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Btn("${a.name}에게 보내기", {
+                            ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, msgText), "${a.name} 앱 고르기"))
+                        }, Modifier.weight(1f), kind = Kind.Accent, icon = Icons.Rounded.Share)
+                        Btn("복사", { clip.setText(AnnotatedString(msgText)); msg = "복사했어요" }, Modifier.weight(1f), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
+                    }
+                    msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+                }
+                err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
             }
             else -> {
                 val stored = Secrets.roomKey(key)
@@ -160,29 +202,14 @@ fun AgentScreen(nav: Navigator, key: String) {
                     Text("초대 프롬프트를 ${a.name}에게 붙여 넣으면 토론방에 들어와요. 차례가 오면 그 AI가 직접 답을 보내거나, 내가 답을 붙여 넣어요.",
                         color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
                     Btn("초대 프롬프트 만들기", {
-                        busy = true; err = null
-                        scope.launch {
-                            try {
-                                val code = rand(8, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-                                val secret = rand(32, "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-                                Supa.revokeRooms(key)
-                                room = Supa.newRoom(Room(agent_key = key, code = code, key_hash = sha256(secret),
-                                    expires_at = java.time.OffsetDateTime.now().plusDays(7).toString()))
-                                Secrets.setRoomKey(key, "$code|$secret")
-                                runCatching { Supa.saveAgent(AgentRow(agent_key = key, display_name = a.name, role = a.role, connection = "invite")) }
-                                rev++
-                            } catch (e: Exception) { err = errText(e) }
-                            busy = false
-                        }
+                        scope.launch { busy = true; err = runCatching { room = makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ }
                     }, Modifier.fillMaxWidth(), kind = Kind.Accent, busy = busy)
                 } else {
                     val (code, secret) = stored.split('|').let { it[0] to it.getOrElse(1) { "" } }
                     val prompt = invitePrompt(a.name, code, secret)
                     Card(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                         Text("방 코드 $code", color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Mono))
-                        val r = room
-                        Text(when { r == null -> "상태 확인 중"; r.revoked -> "취소된 초대예요"; r.last_seen != null -> "들어옴 · 마지막 확인 ${ago(r.last_seen)}"; else -> "아직 들어오지 않았어요" },
-                            color = if (r?.last_seen != null) t.ok else t.muted, style = MaterialTheme.typography.bodySmall)
+                        RoomStatus(room)
                         Text(prompt, color = t.ink2, style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono), modifier = Modifier.padding(top = 10.dp))
                     }
                     Btn("프롬프트 복사", { clip.setText(AnnotatedString(prompt)); msg = "복사했어요. ${a.name}에게 붙여 넣으세요." }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent, icon = Icons.Rounded.ContentCopy)

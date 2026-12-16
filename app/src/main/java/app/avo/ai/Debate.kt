@@ -23,7 +23,7 @@ sealed interface StallChoice { data object Retry : StallChoice; data object Skip
  * Runs one debate: every AI speaks once per round in order, then ASTRA writes the conclusion with the AI the user chose as its brain.
  * Messages are saved as they arrive, so leaving the screen loses nothing.
  */
-class DebateRun(val conv: Conversation, private val scope: CoroutineScope) {
+class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var search: Boolean = false) {
     val messages = MutableStateFlow<List<Message>>(emptyList())
     val phase = MutableStateFlow<Phase>(Phase.Idle)
     val team = MutableStateFlow(conv.team)
@@ -152,9 +152,11 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope) {
         val p = Agents.providerFor(agent) ?: error("${Agents.get(agent)?.name ?: agent}: 연결된 API 키가 없어요")
         val key = Secrets.apiKey(agent) ?: error("${Agents.get(agent)?.name ?: agent}: 연결된 API 키가 없어요")
         phase.value = Phase.Speaking(agent, round)
-        val r = Providers.chat(p, key, Agents.modelFor(agent)!!, prompt(agent, round), timeoutSec = Prefs.waitSeconds.toLong().coerceAtLeast(15))
+        val web = search && Prefs.tool("search") != "off" && Providers.canSearch(p)
+        val r = Providers.chat(p, key, Agents.modelFor(agent)!!, prompt(agent, round), timeoutSec = Prefs.waitSeconds.toLong().coerceAtLeast(if (web) 45 else 15), search = web)
         val (stance, text) = stanceOf(r.text)
-        val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, stance = stance, content = text))
+        val task = if (r.sources.isEmpty()) null else buildJsonObject { put("sources", JsonArray(r.sources.map { (t, u) -> buildJsonObject { put("t", t); put("u", u) } })) }
+        val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, stance = stance, content = text, task = task))
         messages.value = messages.value + m
         val cost = Providers.costKrw(p, r.inTok, r.outTok)
         spentKrw.value += cost

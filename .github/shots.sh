@@ -21,7 +21,7 @@ adb logcat -c
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 14
 done
-for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork; do
+for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork tools; do
   shot "$r" $r midnight 10
 done
 shot fullscale fullscale midnight 8
