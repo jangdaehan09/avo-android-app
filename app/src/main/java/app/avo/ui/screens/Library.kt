@@ -45,7 +45,7 @@ fun HistoryScreen(nav: Navigator) {
             Prefs.recentSearches.forEach { s -> Chip(s, false, { q = s }) }
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("전체", kind == null, { kind = null }); Chip("토론", kind == "debate", { kind = "debate" }); Chip("대화", kind == "chat", { kind = "chat" })
+            Chip("전체", kind == null, { kind = null }); Chip("토론", kind == "debate", { kind = "debate" }); Chip("대화", kind == "chat", { kind = "chat" }); Chip("작업", kind == "work", { kind = "work" })
             Chip("★", favOnly, { favOnly = !favOnly })
         }
         if (err != null) Box(Modifier.padding(top = 10.dp)) { ErrorNote(err!!) { rev++ } }
@@ -57,7 +57,7 @@ fun HistoryScreen(nav: Navigator) {
             else -> list.forEach { c ->
                 Box { ConvRow(c) {
                     if (q.isNotBlank()) Prefs.recentSearches = (listOf(q) + Prefs.recentSearches).distinct()
-                    nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id))
+                    nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.kind == "work") Route.Work(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id))
                 }
                     IconButton({ del = c }, Modifier.align(Alignment.TopEnd)) { Icon(Icons.Rounded.DeleteOutline, "삭제", tint = t.muted, modifier = Modifier.size(18.dp)) }
                 }
@@ -65,7 +65,7 @@ fun HistoryScreen(nav: Navigator) {
         }
         if (hits.isNotEmpty()) {
             SectionLabel("발언 · ${hits.size}")
-            hits.forEach { m -> Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Debate(m.conversation_id)) }, pad = 12.dp) {
+            hits.forEach { m -> Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Debate(m.conversation_id)) /* opens read-only; work rooms open from the list above */ }, pad = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(m.author, 24.dp); Text("  ${Agents.get(m.author)?.name ?: m.author} · ${ago(m.created_at)}", color = t.muted, style = MaterialTheme.typography.labelSmall) }
                 Text(m.content, color = t.ink, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             } }
@@ -143,7 +143,7 @@ fun ProjectScreen(nav: Navigator, id: String) {
         Btn("이 프로젝트에서 토론", { nav.go(Route.NewDebate(id)) }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent)
         SectionLabel("토론 · ${convs.size}")
         if (convs.isEmpty()) Text("아직 없어요", color = t.muted)
-        convs.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
+        convs.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.kind == "work") Route.Work(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
         SectionLabel("프로젝트 기억 · ${mems.size}")
         mems.forEach { m -> Text("· ${m.content}", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp)) }
         Spacer(Modifier.height(24.dp))

@@ -85,6 +85,61 @@ object Providers {
             .sorted()
     }
 
+    /** A sensible everyday text model from the account's own list, so we never hardcode a model that has been retired. */
+    fun pickTextModel(p: Provider, models: List<String>): String? {
+        fun ver(m: String) = Regex("\\d+(\\.\\d+)?").findAll(m).map { it.value.toDouble() }.firstOrNull() ?: 0.0
+        val bad = listOf("image", "audio", "realtime", "tts", "transcribe", "embedding", "vision", "search", "moderation", "instruct", "preview", "exp", "lite", "guard", "nano-banana")
+        val pool = models.filter { m -> bad.none { m.contains(it) } }
+        val fam = when (p) {
+            Provider.OPENAI -> pool.filter { it.startsWith("gpt-") }
+            Provider.ANTHROPIC -> pool.filter { it.startsWith("claude") }
+            Provider.GEMINI -> pool.filter { it.startsWith("gemini") }
+            Provider.XAI -> pool.filter { it.startsWith("grok") }
+            Provider.DEEPSEEK -> pool.filter { it.contains("chat") }.ifEmpty { pool }
+        }.ifEmpty { pool }
+        val light = when (p) { Provider.OPENAI -> "mini"; Provider.ANTHROPIC -> "sonnet"; Provider.GEMINI -> "flash"; Provider.XAI -> "mini"; Provider.DEEPSEEK -> "chat" }
+        return (fam.filter { it.contains(light) }.ifEmpty { fam }).sortedWith(compareByDescending<String> { ver(it) }.thenBy { it.length }).firstOrNull()
+    }
+
+    /** Image models this provider offers on the user's account, best first. */
+    fun pickImageModel(p: Provider, models: List<String>): String? = when (p) {
+        Provider.GEMINI -> (models.filter { it.contains("nano-banana") } + models.filter { it.contains("flash") && it.contains("image") } + models.filter { it.contains("image") && !it.contains("imagen") })
+            .firstOrNull()
+        Provider.OPENAI -> models.filter { it.startsWith("gpt-image") }.sortedDescending().firstOrNull() ?: models.firstOrNull { it.startsWith("dall-e-3") }
+        Provider.XAI -> models.firstOrNull { it.contains("image") }
+        else -> null
+    }
+
+    /** Makes one image. Returns PNG/JPEG bytes and the mime type. */
+    suspend fun image(p: Provider, key: String, model: String, prompt: String): Pair<ByteArray, String> {
+        return when (p) {
+            Provider.GEMINI -> {
+                val body = buildJsonObject {
+                    put("contents", buildJsonArray { add(buildJsonObject { put("role", "user"); put("parts", buildJsonArray { add(buildJsonObject { put("text", prompt) }) }) }) })
+                    put("generationConfig", buildJsonObject { put("responseModalities", buildJsonArray { add("TEXT"); add("IMAGE") }) })
+                }
+                val r = Net.json.parseToJsonElement(Net.call("POST", "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+                    mapOf("x-goog-api-key" to key), body, 120)).jsonObject
+                val parts = r["candidates"]?.jsonArray?.firstOrNull()?.jsonObject?.get("content")?.jsonObject?.get("parts")?.jsonArray ?: JsonArray(emptyList())
+                val img = parts.mapNotNull { (it as? JsonObject)?.let { o -> (o["inlineData"] ?: o["inline_data"]) as? JsonObject } }.firstOrNull()
+                    ?: throw HttpError(200, "{\"message\":\"이미지가 오지 않았어요: ${parts.mapNotNull { (it as? JsonObject)?.str("text") }.joinToString(" ").take(160).replace("\"", "'")}\"}", "gemini-image")
+                android.util.Base64.decode(img.str("data"), android.util.Base64.DEFAULT) to (img.str("mimeType") ?: img.str("mime_type") ?: "image/png")
+            }
+            Provider.OPENAI, Provider.XAI -> {
+                val base = if (p == Provider.OPENAI) "https://api.openai.com/v1" else "https://api.x.ai/v1"
+                val body = buildJsonObject {
+                    put("model", model); put("prompt", prompt); put("n", 1)
+                    if (model.startsWith("dall-e") || p == Provider.XAI) put("response_format", "b64_json")
+                    if (p == Provider.OPENAI) put("size", "1024x1024")
+                }
+                val r = Net.json.parseToJsonElement(Net.call("POST", "$base/images/generations", mapOf("Authorization" to "Bearer $key"), body, 180)).jsonObject
+                val b64 = r["data"]!!.jsonArray[0].jsonObject.str("b64_json") ?: throw HttpError(200, "{\"message\":\"이미지 데이터가 비어 있어요\"}", "image")
+                android.util.Base64.decode(b64, android.util.Base64.DEFAULT) to "image/png"
+            }
+            else -> throw HttpError(400, "{\"message\":\"${p.label}는 이미지를 만들 수 없어요\"}", "image")
+        }
+    }
+
     /** Estimated won for a reply, used for the cost note and the monthly cap. Prices are rough list prices in USD per 1M tokens. */
     fun costKrw(p: Provider, inTok: Int, outTok: Int): Double = (inTok * p.inPer1M + outTok * p.outPer1M) / 1_000_000.0 * 1400.0
 }

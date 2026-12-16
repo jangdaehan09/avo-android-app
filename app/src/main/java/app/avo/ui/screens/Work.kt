@@ -1,0 +1,239 @@
+package app.avo.ui.screens
+
+import android.annotation.SuppressLint
+import android.content.ContentValues
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.os.Build
+import android.provider.MediaStore
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.FileProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.avo.ai.*
+import app.avo.data.*
+import app.avo.ui.*
+import app.avo.ui.theme.*
+import kotlinx.coroutines.launch
+import java.io.File
+
+object WorkRuns {
+    private val runs = mutableMapOf<String, WorkRun>()
+    fun get(c: Conversation) = runs.getOrPut(c.id) { WorkRun(c, Runs.scope).also { it.load() } }
+}
+
+@Composable
+fun NewWorkScreen(nav: Navigator) {
+    val t = avo
+    val scope = rememberCoroutineScope()
+    val ready = remember { Agents.ALL.filter { Secrets.apiKey(it.key) != null } }
+    var team by remember { mutableStateOf(ready.map { it.key }) }
+    var title by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    Screen("새 작업방", onBack = { nav.back() }, bottom = {
+        Column(Modifier.padding(18.dp)) {
+            err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall) }
+            Btn("작업방 만들기", {
+                scope.launch {
+                    runCatching { Supa.newConversation(Conversation(kind = "work", title = title.trim().ifBlank { "작업방" }, team = team, rounds = 1, status = "done")) }
+                        .onSuccess { nav.replace(Route.Work(it.id)) }.onFailure { err = errText(it) }
+                }
+            }, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = team.isNotEmpty())
+        }
+    }) {
+        Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
+        SectionLabel("이름")
+        Field(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기")
+        SectionLabel("멤버 · ${team.size}")
+        if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "작업은 API 키로 연결한 AI만 할 수 있어요.", "AI 연결하기") { nav.go(Route.Agents) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ready.forEach { a -> val on = a.key in team; Chip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) }) }
+        }
+        SectionLabel("누가 무엇을 잘하나요")
+        Skill.entries.filter { it != Skill.General }.forEach { s ->
+            val pick = Router.pick(s, team)
+            Row2(s.label, pick?.let { "${Agents.get(it.first)?.name} · ${it.second}" } ?: "이 멤버로는 할 수 있는 AI가 없어요", leading = { pick?.let { AgentFace(it.first, 28.dp) } })
+        }
+    }
+}
+
+private enum class Mode { Auto, Team, Direct }
+
+@Composable
+fun WorkScreen(nav: Navigator, id: String) {
+    val t = avo
+    var conv by remember { mutableStateOf<Conversation?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    val c = conv
+    if (c == null) { Screen("작업방", onBack = { nav.back() }) { err?.let { ErrorNote(it) } ?: LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule) }; return }
+    val run = remember(c.id) { WorkRuns.get(c) }
+    val msgs by run.messages.collectAsStateWithLifecycle()
+    val phase by run.phase.collectAsStateWithLifecycle()
+    var mode by remember { mutableStateOf(Mode.Auto) }
+    var target by remember { mutableStateOf(c.team.firstOrNull()) }
+    var text by remember { mutableStateOf("") }
+    var openFile by remember { mutableStateOf<Made?>(null) }
+    var confirm by remember { mutableStateOf<String?>(null) }
+    val list = rememberLazyListState()
+    LaunchedEffect(msgs.size, phase) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
+    val busy = phase is WorkPhase.Doing
+
+    fun send() {
+        val q = text.trim(); if (q.isBlank()) return
+        // "@이름 ..." talks to that AI directly, whatever mode is selected
+        val at = Regex("^@(\\S+)\\s+(.*)", RegexOption.DOT_MATCHES_ALL).find(q)
+        val mentioned = at?.let { m -> c.team.firstOrNull { k -> Agents.get(k)?.name?.replace(" ", "") == m.groupValues[1] || k == m.groupValues[1] } }
+        val isImage = Router.classify(q) == Skill.Image
+        if (isImage && Prefs.confirmPaid && confirm == null) { confirm = q; return }
+        text = ""; confirm = null
+        when {
+            mentioned != null -> run.direct(mentioned, at!!.groupValues[2])
+            mode == Mode.Direct && target != null -> run.direct(target!!, q)
+            mode == Mode.Team -> run.team(q)
+            else -> run.auto(q)
+        }
+    }
+
+    Screen(c.title, onBack = { nav.back() }, scroll = false, actions = {
+        Row(Modifier.padding(end = 8.dp)) { c.team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp)) { AgentFace(k, 28.dp) } } }
+    }, bottom = {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Chip("ASTRA가 배정", mode == Mode.Auto, { mode = Mode.Auto })
+                Chip("함께 만들기", mode == Mode.Team, { mode = Mode.Team })
+                c.team.forEach { k -> Chip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { mode = Mode.Direct; target = k }, leading = { AgentFace(k, 18.dp) }) }
+            }
+            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Field(text, { text = it }, when (mode) {
+                    Mode.Auto -> "무엇을 할까요? 잘하는 AI에게 맡길게요"
+                    Mode.Team -> "함께 만들 것: 예) 2048 같은 퍼즐 게임"
+                    Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
+                }, Modifier.weight(1f), singleLine = false)
+                if (busy) IconButton({ run.stop() }) { Icon(Icons.Rounded.Stop, "멈춤", tint = t.err) }
+                else IconButton(::send) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
+            }
+        }
+    }) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (msgs.isEmpty()) item { Empty("무엇이든 시켜 보세요", "그림은 Gemini, 코드는 Claude처럼 ASTRA가 잘하는 AI에게 맡겨요. ‘함께 만들기’는 여러 AI가 나눠서 만들어요.") }
+            items(msgs, key = { it.id }) { m -> WorkBubble(m) { openFile = it } }
+            item {
+                when (val p = phase) {
+                    is WorkPhase.Doing -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (p.agent == "astra") Orb(28.dp, thinking = true) else AgentFace(p.agent, 28.dp)
+                        Text("  ${if (p.agent == "astra") "ASTRA" else Agents.get(p.agent)?.name}: ${p.what}…", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    is WorkPhase.PlanReady -> Card(Modifier.fillMaxWidth(), tint = t.accent.copy(alpha = 0.1f)) {
+                        Text("이 계획대로 진행할까요?", color = t.ink, style = MaterialTheme.typography.titleSmall)
+                        Text("AI ${p.plan.map { it.agent }.distinct().size}개가 ${p.plan.size}단계로 만들어요. 예상 약 ${"%,.0f".format(p.estKrw)}원이 각 회사 계정에 청구돼요.",
+                            color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Btn("진행", { run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, Modifier.weight(1f), kind = Kind.Accent)
+                            Btn("취소", { run.phase.value = WorkPhase.Idle }, Modifier.weight(1f), kind = Kind.Quiet)
+                        }
+                    }
+                    is WorkPhase.Failed -> ErrorNote("${p.agent?.let { (Agents.get(it)?.name ?: it) + ": " } ?: ""}${p.error}")
+                    WorkPhase.Idle -> {}
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+        }
+    }
+    confirm?.let { q -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null }) }
+    openFile?.let { f -> FileSheet(f) { openFile = null } }
+}
+
+@Composable
+private fun WorkBubble(m: Message, onOpen: (Made) -> Unit) {
+    val t = avo
+    val files = m.attachments.files()
+    val step = m.task?.int("step")?.let { s -> "${s}/${m.task?.int("of")}단계 · " } ?: ""
+    Column {
+        Bubble(m.copy(content = if (m.status == "failed") "작업하지 못했어요: ${m.error?.str("message") ?: ""}" else step + m.content))
+        files.forEach { f ->
+            Card(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth(), onClick = { onOpen(f) }, pad = 10.dp) {
+                if (f.mime.startsWith("image/") && f.mime != "image/svg+xml") {
+                    val bmp = remember(f.path) { runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() }
+                    if (bmp != null) Image(bmp, f.name, Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(t.cardShape()), contentScale = ContentScale.Fit)
+                    else Text("이미지가 이 폰에 없어요 (다른 폰에서 만든 것)", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                } else Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (f.mime == "text/html") Icons.Rounded.SportsEsports else Icons.Rounded.Description, null, tint = t.accent)
+                    Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                        Text(f.name, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(if (f.mime == "text/html") "눌러서 실행" else "${f.size / 1024 + 1}KB", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
+                }
+            }
+        }
+    }
+}
+
+/** Opens a made file: HTML runs (games, pages), images show full size, text shows as is. Share or save to Downloads. */
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun FileSheet(f: Made, onClose: () -> Unit) {
+    val t = avo
+    val ctx = LocalContext.current
+    var note by remember { mutableStateOf<String?>(null) }
+    val file = File(f.path)
+    val exists = file.exists()
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(Modifier.fillMaxSize().background(t.paper).systemBarsPadding()) {
+            Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClose) { Icon(Icons.Rounded.Close, "닫기", tint = t.ink) }
+                Text(f.name, color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (exists) IconButton({
+                    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(f.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), f.name))
+                }) { Icon(Icons.Rounded.Share, "공유", tint = t.ink) }
+                if (exists && Build.VERSION.SDK_INT >= 29) IconButton({
+                    note = runCatching {
+                        val cv = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, f.mime); put(MediaStore.Downloads.RELATIVE_PATH, "Download/a:vo") }
+                        val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
+                        ctx.contentResolver.openOutputStream(uri)!!.use { o -> file.inputStream().use { it.copyTo(o) } }
+                        "다운로드/a:vo 에 저장했어요"
+                    }.getOrElse { "저장하지 못했어요: ${it.message}" }
+                }) { Icon(Icons.Rounded.Download, "저장", tint = t.ink) }
+            }
+            note?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when {
+                    !exists && f.text == null -> Empty("파일이 이 폰에 없어요", "다른 폰에서 만든 이미지는 그 폰에만 있어요.")
+                    f.mime == "text/html" -> AndroidView({ c -> WebView(c).apply {
+                        settings.javaScriptEnabled = true; settings.domStorageEnabled = true
+                        webViewClient = WebViewClient()
+                        loadDataWithBaseURL("https://avo.local/", f.text ?: file.readText(), "text/html", "utf-8", null)
+                    } }, Modifier.fillMaxSize(), onRelease = { it.destroy() })
+                    f.mime.startsWith("image/") && f.mime != "image/svg+xml" -> {
+                        val bmp = remember(f.path) { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }
+                        if (bmp != null) Image(bmp, f.name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    }
+                    else -> Text(f.text ?: runCatching { file.readText() }.getOrDefault(""), color = t.ink,
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono),
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(16.dp))
+                }
+            }
+        }
+    }
+}

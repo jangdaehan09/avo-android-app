@@ -34,6 +34,8 @@ sealed interface Route {
     data object Usage : Route
     data object FullScale : Route
     data object Inbox : Route
+    data object NewWork : Route
+    data class Work(val id: String) : Route
 }
 
 class Navigator(start: Route) {
@@ -80,6 +82,8 @@ fun AvoRoot(preview: String? = null) {
             Route.Usage -> UsageScreen(nav)
             Route.FullScale -> FullScaleScreen(nav)
             Route.Inbox -> InboxScreen(nav)
+            Route.NewWork -> NewWorkScreen(nav)
+            is Route.Work -> WorkScreen(nav, r.id)
         }
     }
 }
@@ -89,6 +93,6 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "onboarding" -> Route.Onboarding; "login" -> Route.Login; "otp" -> Route.Otp("you@example.com"); "home" -> Route.Home
     "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
-    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox
+    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork
     else -> null
 }

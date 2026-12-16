@@ -21,6 +21,7 @@ import java.net.URLEncoder
 @Serializable data class Message(
     val id: String = "", val conversation_id: String, val user_id: String = "", val author: String, val round: Int? = null, val stance: String? = null,
     val reply_to: String? = null, val content: String = "", val status: String = "done", val error: JsonObject? = null, val created_at: String? = null,
+    val attachments: JsonArray = JsonArray(emptyList()), val task: JsonObject? = null,
 )
 @Serializable data class Memory(val id: String = "", val user_id: String = "", val project_id: String? = null, val content: String, val source: String? = null, val kind: String = "me", val status: String = "pending", val enabled: Boolean = true)
 @Serializable data class Usage(val id: String = "", val user_id: String = "", val conversation_id: String? = null, val agent_key: String, val input_tokens: Int = 0, val output_tokens: Int = 0, val cost_krw: Double = 0.0, val created_at: String? = null)

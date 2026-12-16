@@ -30,6 +30,8 @@ object Secrets {
     fun setApiKey(agent: String, key: String?) = p.edit().apply { if (key == null) remove("key_$agent") else putString("key_$agent", key) }.apply()
     fun model(agent: String): String? = p.getString("model_$agent", null)
     fun setModel(agent: String, m: String) = p.edit().putString("model_$agent", m).apply()
+    fun imageModel(agent: String): String? = p.getString("img_$agent", null)
+    fun setImageModel(agent: String, m: String?) = p.edit().apply { if (m == null) remove("img_$agent") else putString("img_$agent", m) }.apply()
     fun roomKey(agent: String): String? = p.getString("room_$agent", null)
     fun setRoomKey(agent: String, v: String?) = p.edit().apply { if (v == null) remove("room_$agent") else putString("room_$agent", v) }.apply()
 

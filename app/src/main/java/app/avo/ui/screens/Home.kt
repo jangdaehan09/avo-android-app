@@ -48,6 +48,7 @@ fun HomeScreen(nav: Navigator) {
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_mark), "a:vo", Modifier.height(24.dp), colorFilter = if (t.dark) null else ColorFilter.tint(t.ink))
             Spacer(Modifier.weight(1f))
+            IconButton({ nav.go(Route.Voice) }) { Icon(Icons.Rounded.Mic, "음성", tint = t.ink) }
             IconButton({ nav.go(Route.History) }) { Icon(Icons.Rounded.Search, "검색", tint = t.ink) }
             val unread by Prefs.unread.collectAsStateWithLifecycle()
             IconButton({ nav.go(Route.Inbox) }) {
@@ -86,8 +87,8 @@ fun HomeScreen(nav: Navigator) {
             Text("API 키나 초대 프롬프트로 AI를 하나 이상 연결해야 토론할 수 있어요. 눌러서 연결하기", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
         }
         val acts = listOf(
+            Triple("작업방", Icons.Rounded.Groups) { nav.go(Route.NewWork) },
             Triple("1:1 대화", Icons.Rounded.ChatBubbleOutline) { nav.go(Route.NewChat) },
-            Triple("음성", Icons.Rounded.Mic) { nav.go(Route.Voice) },
             Triple("AI", Icons.Rounded.Hub) { nav.go(Route.Agents) },
             Triple("프로젝트", Icons.Rounded.FolderOpen) { nav.go(Route.Projects) },
             Triple("기억", Icons.Rounded.Psychology) { nav.go(Route.Memory) },
@@ -143,7 +144,7 @@ fun HomeScreen(nav: Navigator) {
             err != null && recent.isNullOrEmpty() -> ErrorNote(err!!) { reload++ }
             recent == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule)
             recent!!.isEmpty() -> Empty("아직 토론이 없어요", "첫 주제를 던져 보세요. ASTRA가 진행할게요.")
-            else -> recent!!.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
+            else -> recent!!.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.kind == "work") Route.Work(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
         }
         Spacer(Modifier.height(32.dp))
     }

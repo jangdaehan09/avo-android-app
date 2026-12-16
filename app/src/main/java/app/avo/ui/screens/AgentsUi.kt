@@ -125,7 +125,8 @@ fun AgentScreen(nav: Navigator, key: String) {
                             val k = apiKey.ifBlank { Secrets.apiKey(key) ?: "" }
                             val pre = provider.keyPrefix; if (pre != null && !k.startsWith(pre)) throw IllegalArgumentException("${provider.label} 키는 보통 ${pre}로 시작해요")
                             models = Providers.verify(provider, k)
-                            if (model !in models && models.isNotEmpty()) model = models.firstOrNull { it == provider.defaultModel } ?: models.first()
+                            if (model !in models && models.isNotEmpty()) model = Providers.pickTextModel(provider, models) ?: models.first()
+                            Providers.pickImageModel(provider, models)?.let { Secrets.setImageModel(key, it) }
                             msg = "키가 맞아요. 모델 ${models.size}개를 찾았어요."
                         } catch (e: HttpError) { err = if (e.code == 401 || e.code == 403) "키가 맞지 않거나 권한이 없어요 (${e.short()})" else "${e.short()} · ${e.detail()}" }
                         catch (e: Exception) { err = e.message }
