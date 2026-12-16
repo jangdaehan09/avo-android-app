@@ -1,0 +1,252 @@
+package app.avo.ai
+
+import app.avo.data.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.serialization.json.*
+
+/** What the room is doing right now; the screen reads this. */
+sealed interface Phase {
+    data object Idle : Phase
+    data class Speaking(val agent: String, val round: Int) : Phase
+    data class Waiting(val agent: String, val round: Int, val secondsLeft: Int) : Phase      // invite agent, answering from outside
+    /** An AI failed or timed out. Nothing is swapped until the user picks. */
+    data class Stalled(val agent: String, val round: Int, val error: String, val suggestions: List<String>) : Phase
+    data object Concluding : Phase
+    data object Done : Phase
+    data class Failed(val error: String) : Phase
+}
+
+sealed interface StallChoice { data object Retry : StallChoice; data object Skip : StallChoice; data class Swap(val to: String) : StallChoice; data object Stop : StallChoice }
+
+/**
+ * Runs one debate: every AI speaks once per round in order, then ASTRA writes the conclusion with the AI the user chose as its brain.
+ * Messages are saved as they arrive, so leaving the screen loses nothing.
+ */
+class DebateRun(val conv: Conversation, private val scope: CoroutineScope) {
+    val messages = MutableStateFlow<List<Message>>(emptyList())
+    val phase = MutableStateFlow<Phase>(Phase.Idle)
+    val team = MutableStateFlow(conv.team)
+    val spentKrw = MutableStateFlow(0.0)
+    private var job: Job? = null
+    private var choice: CompletableDeferred<StallChoice>? = null
+    private val userNotes = mutableListOf<String>()
+
+    fun start(resume: Boolean = false) {
+        if (job?.isActive == true) return
+        job = scope.launch {
+            try {
+                if (resume) messages.value = Supa.messages(conv.id)
+                run()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpError) {
+                phase.value = Phase.Failed("${e.short()} · ${e.detail()}")
+            } catch (e: Exception) {
+                phase.value = Phase.Failed(e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    fun answerStall(c: StallChoice) { choice?.complete(c) }
+
+    /** The user's own line, which every AI sees from the next turn on. */
+    fun interject(text: String) = scope.launch {
+        userNotes += text
+        val m = Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text))
+        messages.value = messages.value + m
+    }
+
+    fun stop() = scope.launch {
+        job?.cancel(); choice?.complete(StallChoice.Stop)
+        messages.value.filter { it.status == "waiting" || it.status == "thinking" }.forEach { runCatching { Supa.deleteMessage(it.id) } }
+        messages.value = messages.value.filter { it.status == "done" || it.status == "error" }
+        Supa.patchConversation(conv.id, mapOf("status" to "stopped"))
+        phase.value = Phase.Done
+    }
+
+    private var memo: List<String> = emptyList()
+
+    private suspend fun run() {
+        if (Prefs.memoryOn) memo = runCatching { Supa.memories() }.getOrDefault(emptyList())
+            .filter { it.status == "saved" && it.enabled && (it.project_id == null || it.project_id == conv.project_id) }.map { it.content }.take(12)
+        val done = messages.value.filter { it.status == "done" && it.author != "user" && it.author != "astra" }
+        for (round in 1..conv.rounds) {
+            var i = 0
+            while (i < team.value.size) {
+                val agent = team.value[i]
+                if (done.any { it.author == agent && it.round == round }) { i++; continue }
+                when (val r = turn(agent, round)) {
+                    is StallChoice.Retry -> continue
+                    is StallChoice.Swap -> { team.value = team.value.toMutableList().also { it[i] = r.to }; Supa.patchConversation(conv.id, mapOf("team" to team.value)); continue }
+                    is StallChoice.Stop -> { stop(); return }
+                    else -> i++
+                }
+            }
+        }
+        conclude()
+    }
+
+    /** Returns null when the turn finished; otherwise the user's choice after a failure. */
+    private suspend fun turn(agent: String, round: Int): StallChoice? {
+        val conn = Agents.connectionOf(agent)
+        return try {
+            if (conn == Connection.INVITE) waitForInvite(agent, round) else callApi(agent, round)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val msg = if (e is HttpError) "${e.short()} · ${e.detail()}" else (e.message ?: "알 수 없는 오류")
+            val others = Agents.ALL.map { it.key }.filter { it !in team.value && Agents.isReady(it) }
+            phase.value = Phase.Stalled(agent, round, msg, others)
+            val d = CompletableDeferred<StallChoice>(); choice = d
+            d.await()
+        }
+    }
+
+    private fun prompt(agent: String, round: Int): List<Turn> {
+        val def = Agents.get(agent)
+        val names = team.value.joinToString(", ") { Agents.get(it)?.name ?: it }
+        val sys = """
+            너는 a:vo 토론방의 ${def?.name ?: agent}야. 역할: ${def?.role ?: "토론 참여"}.
+            참가자: $names. 사회자는 ASTRA. 지금은 ${conv.rounds}라운드 중 ${round}라운드.
+            주제: ${conv.topic ?: conv.title}
+            규칙: 한국어로 4~6문장, 앞사람 말을 짚고 네 입장을 분명히. 근거 없는 수치는 만들지 마. 모르면 모른다고 해.
+            첫 줄에 [찬성] [반대] [중립] 중 하나를 붙여.
+        """.trimIndent() + (if (memo.isNotEmpty()) "\n\n사용자가 기억해 달라고 한 것:\n" + memo.joinToString("\n") { "- $it" } else "")
+        val turns = mutableListOf(Turn("system", sys))
+        messages.value.filter { it.status == "done" }.takeLast(24).forEach { m ->
+            val who = when (m.author) { "user" -> "사용자"; "astra" -> "ASTRA"; else -> Agents.get(m.author)?.name ?: m.author }
+            turns += if (m.author == agent) Turn("assistant", m.content) else Turn("user", "$who: ${m.content}")
+        }
+        turns += Turn("user", "${round}라운드 네 차례야.")
+        return turns
+    }
+
+    private fun stanceOf(t: String): Pair<String?, String> {
+        val s = t.trimStart()
+        return when {
+            s.startsWith("[찬성]") -> "A" to s.removePrefix("[찬성]").trim()
+            s.startsWith("[반대]") -> "B" to s.removePrefix("[반대]").trim()
+            s.startsWith("[중립]") -> "N" to s.removePrefix("[중립]").trim()
+            else -> null to s
+        }
+    }
+
+    private suspend fun callApi(agent: String, round: Int) {
+        val p = Agents.providerFor(agent) ?: error("${Agents.get(agent)?.name ?: agent}: 연결된 API 키가 없어요")
+        val key = Secrets.apiKey(agent) ?: error("${Agents.get(agent)?.name ?: agent}: 연결된 API 키가 없어요")
+        phase.value = Phase.Speaking(agent, round)
+        val r = Providers.chat(p, key, Agents.modelFor(agent)!!, prompt(agent, round), timeoutSec = Prefs.waitSeconds.toLong().coerceAtLeast(15))
+        val (stance, text) = stanceOf(r.text)
+        val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, stance = stance, content = text))
+        messages.value = messages.value + m
+        val cost = Providers.costKrw(p, r.inTok, r.outTok)
+        spentKrw.value += cost
+        Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = cost))
+    }
+
+    /** An invited AI answers through the room function; we leave a waiting turn and watch for it. */
+    private suspend fun waitForInvite(agent: String, round: Int) {
+        Supa.room(agent)?.let { if (it.conversation_id != conv.id) Supa.patchRoom(it.id, mapOf("conversation_id" to conv.id)) }
+        val slot = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, status = "waiting"))
+        messages.value = messages.value + slot
+        val limit = Prefs.waitSeconds.coerceAtLeast(30) * 4   // people paste by hand, so invite turns get longer
+        var left = limit
+        while (left > 0) {
+            phase.value = Phase.Waiting(agent, round, left)
+            delay(3000); left -= 3
+            val now = Supa.messages(conv.id).firstOrNull { it.id == slot.id }
+            if (now != null && now.status == "done") {
+                messages.value = messages.value.map { if (it.id == slot.id) now else it }
+                return
+            }
+        }
+        Supa.deleteMessage(slot.id)
+        messages.value = messages.value.filter { it.id != slot.id }
+        throw HttpError(408, "{\"message\":\"${limit}초 동안 초대한 AI가 답하지 않았어요\"}", "invite")
+    }
+
+    private suspend fun conclude() {
+        phase.value = Phase.Concluding
+        val brain = Prefs.astraBrain?.takeIf { Secrets.apiKey(it) != null } ?: team.value.firstOrNull { Secrets.apiKey(it) != null }
+            ?: Agents.ALL.map { it.key }.firstOrNull { Secrets.apiKey(it) != null }
+        if (brain == null) {
+            Supa.patchConversation(conv.id, mapOf("status" to "done"))
+            phase.value = Phase.Failed("ASTRA 결론을 쓸 AI가 없어요. API로 연결한 AI가 하나 필요해요.")
+            return
+        }
+        val p = Agents.providerFor(brain)!!
+        val transcript = messages.value.filter { it.status == "done" }.joinToString("\n") { m ->
+            val who = when (m.author) { "user" -> "사용자"; else -> Agents.get(m.author)?.name ?: m.author }
+            "[$who${m.round?.let { " R$it" } ?: ""}] ${m.content}"
+        }
+        val sys = """
+            너는 ASTRA, a:vo의 사회자야. 아래 토론을 읽고 JSON 하나만 답해. 다른 글은 쓰지 마.
+            {"summary":"한두 문장 결론","agree":["합의한 점"],"disagree":["남은 쟁점"],"next":["다음 할 일"],"confidence":0~100 정수}
+            토론에 없는 내용은 만들지 마.
+        """.trimIndent()
+        val r = Providers.chat(p, Secrets.apiKey(brain)!!, Agents.modelFor(brain)!!,
+            listOf(Turn("system", sys), Turn("user", "주제: ${conv.topic ?: conv.title}\n\n$transcript")), maxTokens = 900, timeoutSec = 90)
+        val cost = Providers.costKrw(p, r.inTok, r.outTok); spentKrw.value += cost
+        Supa.logUsage(Usage(conversation_id = conv.id, agent_key = "astra", input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = cost))
+        val raw = r.text.substringAfter('{', "").substringBeforeLast('}', "")
+        val obj = runCatching { Net.json.parseToJsonElement("{$raw}").jsonObject }.getOrNull()
+            ?: buildJsonObject { put("summary", r.text.take(600)) }
+        val full = JsonObject(obj + ("brain" to JsonPrimitive(brain)))
+        Supa.patchConversation(conv.id, mapOf("status" to "done", "conclusion" to full))
+        val m = Supa.addMessage(Message(conversation_id = conv.id, author = "astra", content = obj.str("summary") ?: r.text.take(600)))
+        messages.value = messages.value + m
+        phase.value = Phase.Done
+    }
+
+    companion object {
+        /** Rough up-front estimate for the paid-call confirmation: ~700 input and ~250 output tokens per turn, growing with history. */
+        fun estimateKrw(team: List<String>, rounds: Int): Double {
+            var total = 0.0
+            for (r in 1..rounds) team.forEachIndexed { i, a ->
+                val p = Agents.providerFor(a) ?: return@forEachIndexed
+                if (Secrets.apiKey(a) == null) return@forEachIndexed
+                total += Providers.costKrw(p, 700 + ((r - 1) * team.size + i) * 220, 260)
+            }
+            val brain = team.firstOrNull { Secrets.apiKey(it) != null }?.let { Agents.providerFor(it) }
+            if (brain != null) total += Providers.costKrw(brain, 600 + rounds * team.size * 240, 500)
+            return total
+        }
+    }
+}
+
+/** One-to-one chat with a single AI, saved like a debate with kind = chat. */
+class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
+    val messages = MutableStateFlow<List<Message>>(emptyList())
+    val busy = MutableStateFlow(false)
+    val error = MutableStateFlow<String?>(null)
+    private var job: Job? = null
+
+    fun load() = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { error.value = it.message } }
+
+    fun send(text: String) {
+        if (busy.value) return
+        val agent = conv.team.first()
+        job = scope.launch {
+            busy.value = true; error.value = null
+            try {
+                val mine = Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text))
+                messages.value = messages.value + mine
+                val p = Agents.providerFor(agent) ?: error("이 AI는 API 키로 연결해야 대화할 수 있어요")
+                val key = Secrets.apiKey(agent) ?: error("이 AI는 API 키로 연결해야 대화할 수 있어요")
+                val turns = listOf(Turn("system", "너는 ${Agents.get(agent)?.name}. 한국어로 간결하게 답해.")) +
+                    messages.value.filter { it.status == "done" }.takeLast(30).map { Turn(if (it.author == "user") "user" else "assistant", it.content) }
+                val r = Providers.chat(p, key, Agents.modelFor(agent)!!, turns, maxTokens = 1200, timeoutSec = 90)
+                val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, content = r.text))
+                messages.value = messages.value + m
+                Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok)))
+                Supa.patchConversation(conv.id, mapOf("status" to "done"))
+            } catch (e: CancellationException) { throw e
+            } catch (e: HttpError) { error.value = "${e.short()} · ${e.detail()}"
+            } catch (e: Exception) { error.value = e.message ?: "오류" }
+            finally { busy.value = false }
+        }
+    }
+    fun stop() { job?.cancel(); busy.value = false }
+}

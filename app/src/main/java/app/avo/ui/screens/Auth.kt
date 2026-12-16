@@ -1,0 +1,189 @@
+package app.avo.ui.screens
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import app.avo.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.avo.data.HttpError
+import app.avo.data.Prefs
+import app.avo.data.Supa
+import app.avo.ui.*
+import app.avo.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+fun OnboardingScreen(nav: Navigator) {
+    val t = avo
+    var step by remember { mutableIntStateOf(0) }
+    Screen(null, bottom = {
+        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (step > 0) Btn("이전", { step-- }, Modifier.weight(1f), kind = Kind.Quiet)
+            Btn(if (step < 2) "다음" else "시작하기", {
+                if (step < 2) step++ else { Prefs.onboarded = true; nav.reset(if (Supa.signedIn.value) Route.Home else Route.Login) }
+            }, Modifier.weight(2f), kind = Kind.Accent)
+        }
+    }) {
+        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            repeat(3) { i -> Box(Modifier.height(4.dp).width(if (i == step) 28.dp else 12.dp).clip(CircleShape).background(if (i <= step) t.accent else t.rule2)) }
+        }
+        AnimatedContent(step, label = "onb") { s ->
+            Column {
+                when (s) {
+                    0 -> {
+                        Box(Modifier.fillMaxWidth().padding(top = 36.dp), contentAlignment = Alignment.Center) { Orb(170.dp) }
+                        Image(painterResource(R.drawable.ic_mark), "a:vo", Modifier.padding(top = 28.dp).height(30.dp),
+                            colorFilter = if (t.dark) null else androidx.compose.ui.graphics.ColorFilter.tint(t.ink))
+                        Text("여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 16.dp))
+                        Text("GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지 한 주제로 묶어 보세요.", color = t.ink2, modifier = Modifier.padding(top = 10.dp))
+                    }
+                    1 -> {
+                        Text("시작 전에 알아둘 것", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 36.dp))
+                        listOf(
+                            "API 키는 이 폰에만 암호화해서 저장해요" to "a:vo 서버로 보내지 않아요. 요청은 폰에서 각 회사로 바로 가요.",
+                            "돈이 드는 호출은 먼저 물어봐요" to "토론을 시작하기 전에 예상 비용을 보여 주고, 월 한도를 넘기면 멈춰요.",
+                            "AI 교체는 내가 승인할 때만" to "AI가 답하지 않으면 실제 오류를 보여 주고, 바꿀 후보를 제안만 해요.",
+                            "초대로도 참여시킬 수 있어요" to "키가 없는 AI는 초대 프롬프트를 붙여 넣어 토론방에 들어오게 해요.",
+                        ).forEach { (a, b) -> Card(Modifier.padding(top = 12.dp)) { Text(a, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(b, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) } }
+                    }
+                    else -> {
+                        Text("테마를 골라 주세요", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 36.dp))
+                        Text("나중에 설정에서 언제든 바꿀 수 있어요.", color = t.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                        ThemeGrid()
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+fun LoginScreen(nav: Navigator) {
+    val t = avo
+    val scope = rememberCoroutineScope()
+    var email by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val valid = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email.trim())
+    Screen(null) {
+        Box(Modifier.fillMaxWidth().padding(top = 40.dp), contentAlignment = Alignment.Center) { Orb(120.dp) }
+        Text("로그인", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 24.dp))
+        Text("이메일로 6자리 코드를 보내 드려요. 비밀번호는 없어요.", color = t.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+        Field(email, { email = it; err = null }, "you@example.com", keyboard = KeyboardType.Email, error = err)
+        Btn("코드 받기", {
+            busy = true
+            scope.launch {
+                try { Supa.sendCode(email.trim()); nav.go(Route.Otp(email.trim())) }
+                catch (e: HttpError) { err = if (e.code == 429) "잠시 후 다시 시도해 주세요 (요청이 많아요)" else "${e.short()} · ${e.detail()}" }
+                catch (e: Exception) { err = e.message }
+                busy = false
+            }
+        }, Modifier.fillMaxWidth().padding(top = 14.dp), kind = Kind.Accent, enabled = valid, busy = busy)
+    }
+}
+
+@Composable
+fun OtpScreen(nav: Navigator, email: String) {
+    val t = avo
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var err by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var wait by remember { mutableIntStateOf(60) }
+    var tries by remember { mutableIntStateOf(0) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(wait) { if (wait > 0) { delay(1000); wait-- } }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    fun verify() {
+        if (code.length != 6 || busy) return
+        busy = true
+        scope.launch {
+            try {
+                Supa.verifyCode(email, code)
+                runCatching { Supa.profile()?.let { p -> if (p.theme.isNotBlank() && !p.onboarded) Supa.saveProfile(mapOf("theme" to Prefs.theme.value, "onboarded" to true)) } }
+                nav.reset(Route.Home)
+            } catch (e: HttpError) {
+                tries++
+                err = when {
+                    tries >= 5 -> "5번 틀렸어요. 새 코드를 받아 주세요."
+                    e.detail().contains("expired", true) -> "코드가 만료됐어요. 새 코드를 받아 주세요."
+                    e.code in 400..499 -> "코드가 맞지 않아요 (${5 - tries}번 남음)"
+                    else -> "${e.short()} · ${e.detail()}"
+                }
+                code = ""
+            }
+            busy = false
+        }
+    }
+    Screen("코드 입력", onBack = { nav.back() }) {
+        Text("$email 로 보낸 6자리 코드를 입력하세요.", color = t.ink2, modifier = Modifier.padding(top = 8.dp, bottom = 22.dp))
+        BasicTextField(code, { v -> if (tries < 5) { code = v.filter(Char::isDigit).take(6); err = null; if (code.length == 6) verify() } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.focusRequester(focus),
+            decorationBox = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    repeat(6) { i ->
+                        val ch = code.getOrNull(i)?.toString() ?: ""
+                        val active = i == code.length
+                        Box(Modifier.weight(1f).aspectRatio(0.82f).clip(t.ctlShape().let { if (t.rCtl > 40) t.shapeFor(14) else it }).background(t.paper2)
+                            .border(if (active) 2.dp else 1.dp, if (err != null) t.err else if (active) t.accent else t.rule2, t.shapeFor(14)), contentAlignment = Alignment.Center) {
+                            Text(ch, style = MaterialTheme.typography.headlineSmall, color = t.ink, textAlign = TextAlign.Center)
+                        }
+                    }
+                }
+            })
+        if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 14.dp), color = t.accent, trackColor = t.rule)
+        Spacer(Modifier.height(20.dp))
+        Btn(if (wait > 0) "새 코드 받기 (${wait}초)" else "새 코드 받기", {
+            scope.launch {
+                runCatching { Supa.sendCode(email) }.onSuccess { wait = 60; tries = 0; err = null; code = "" }
+                    .onFailure { e -> err = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: e.message }
+            }
+        }, Modifier.fillMaxWidth(), kind = Kind.Quiet, enabled = wait == 0)
+        Text("메일이 안 오면 스팸함을 확인해 주세요.", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+    }
+}
+
+/** Theme tiles: each tile is drawn in its own theme's colours and corner shape. */
+@Composable
+fun ThemeGrid(onPick: (String) -> Unit = {}) {
+    val cur by Prefs.theme.collectAsStateWithLifecycle()
+    val groups = THEMES.groupBy { it.group }
+    groups.forEach { (g, list) ->
+        SectionLabel(g)
+        list.chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { th -> ThemeTile(th, th.id == cur, Modifier.weight(1f)) { Prefs.setTheme(th.id); onPick(th.id) } }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+fun ThemeTile(th: AvoTheme, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val sh = th.cardShape()
+    Column(modifier.clip(sh).background(th.paper).border(if (selected) 2.dp else 1.dp, if (selected) th.accent else th.rule2, sh).clickable(onClick = onClick).padding(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf(th.accent, th.accent2, th.ink).forEach { Box(Modifier.size(12.dp).clip(CircleShape).background(it)) } }
+        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(14.dp).clip(th.ctlShape()).background(th.pri))
+        Box(Modifier.padding(top = 5.dp).fillMaxWidth(0.6f).height(8.dp).clip(th.ctlShape()).background(th.rule2))
+        Text(th.name, color = th.ink, style = MaterialTheme.typography.labelMedium.copy(fontFamily = th.font.family()), modifier = Modifier.padding(top = 8.dp))
+    }
+}

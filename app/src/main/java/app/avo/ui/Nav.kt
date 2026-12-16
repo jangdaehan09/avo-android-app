@@ -1,0 +1,83 @@
+package app.avo.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.avo.data.Prefs
+import app.avo.data.Supa
+import app.avo.ui.screens.*
+
+sealed interface Route {
+    data object Onboarding : Route
+    data object Login : Route
+    data class Otp(val email: String) : Route
+    data object Home : Route
+    data class NewDebate(val projectId: String? = null, val topic: String = "") : Route
+    data class Debate(val id: String) : Route
+    data class Result(val id: String) : Route
+    data object NewChat : Route
+    data class Chat(val id: String) : Route
+    data object History : Route
+    data object Agents : Route
+    data class Agent(val key: String) : Route
+    data object Projects : Route
+    data class Project(val id: String) : Route
+    data object Memory : Route
+    data object Voice : Route
+    data object Settings : Route
+    data object Themes : Route
+    data object Studio : Route
+    data object Usage : Route
+    data object FullScale : Route
+}
+
+class Navigator(start: Route) {
+    val stack = mutableStateListOf(start)
+    val top: Route get() = stack.last()
+    fun go(r: Route) { stack += r }
+    fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
+    fun reset(r: Route) { stack.clear(); stack += r }
+    fun replace(r: Route) { stack[stack.lastIndex] = r }
+}
+
+@Composable
+fun AvoRoot() {
+    val signed by Supa.signedIn.collectAsStateWithLifecycle()
+    val nav = remember { Navigator(if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
+    LaunchedEffect(signed) { if (!signed && nav.top !is Route.Onboarding && nav.top !is Route.Login && nav.top !is Route.Otp) nav.reset(Route.Login) }
+    BackHandler(enabled = nav.stack.size > 1) { nav.back() }
+    var depth by rememberSaveable { mutableIntStateOf(1) }
+    val forward = nav.stack.size >= depth
+    SideEffect { depth = nav.stack.size }
+    AnimatedContent(nav.top, transitionSpec = {
+        val d = if (forward) 1 else -1
+        (slideInHorizontally(tween(260)) { it / 5 * d } + fadeIn(tween(220))) togetherWith (slideOutHorizontally(tween(220)) { -it / 6 * d } + fadeOut(tween(160)))
+    }, label = "nav") { r ->
+        when (r) {
+            Route.Onboarding -> OnboardingScreen(nav)
+            Route.Login -> LoginScreen(nav)
+            is Route.Otp -> OtpScreen(nav, r.email)
+            Route.Home -> HomeScreen(nav)
+            is Route.NewDebate -> NewDebateScreen(nav, r.projectId, r.topic)
+            is Route.Debate -> DebateScreen(nav, r.id)
+            is Route.Result -> ResultScreen(nav, r.id)
+            Route.NewChat -> NewChatScreen(nav)
+            is Route.Chat -> ChatScreen(nav, r.id)
+            Route.History -> HistoryScreen(nav)
+            Route.Agents -> AgentsScreen(nav)
+            is Route.Agent -> AgentScreen(nav, r.key)
+            Route.Projects -> ProjectsScreen(nav)
+            is Route.Project -> ProjectScreen(nav, r.id)
+            Route.Memory -> MemoryScreen(nav)
+            Route.Voice -> VoiceScreen(nav)
+            Route.Settings -> SettingsScreen(nav)
+            Route.Themes -> ThemesScreen(nav)
+            Route.Studio -> StudioScreen(nav)
+            Route.Usage -> UsageScreen(nav)
+            Route.FullScale -> FullScaleScreen(nav)
+        }
+    }
+}
