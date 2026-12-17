@@ -79,6 +79,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     var err by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
+    var menuFor by remember { mutableStateOf<Message?>(null) }
     LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
     val r = run
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
@@ -99,7 +100,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     }) {
         if (err != null) ErrorNote(err!!) { err = null; reload++ }
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(msgs, key = { it.id }) { m -> Bubble(m) }
+            items(msgs, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
             item {
                 if (busy) Row(Modifier.popIn("typing"), verticalAlignment = Alignment.CenterVertically) {
                     who?.let { AgentFace(it, 28.dp) }
@@ -114,6 +115,7 @@ fun ChatScreen(nav: Navigator, id: String) {
         }
     }
     }
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
 /** Speak a question, the chosen AI answers, and the phone reads it aloud. Uses the phone's own speech engines. */

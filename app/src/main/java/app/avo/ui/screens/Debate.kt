@@ -378,8 +378,9 @@ private fun StallDialog(p: Phase.Stalled, onChoice: (StallChoice) -> Unit) {
         })
 }
 
+/** Long-press menu on any message (debate, 1:1 chat, work room): copy it, or keep it in memory. */
 @Composable
-private fun MessageMenu(m: Message, onClose: () -> Unit) {
+fun MessageMenu(m: Message, onClose: () -> Unit) {
     val t = avo
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -390,7 +391,8 @@ private fun MessageMenu(m: Message, onClose: () -> Unit) {
             Column {
                 Row2("복사", onClick = { clip.setText(AnnotatedString(m.content)); onClose() })
                 Row2("기억에 저장", "승인 대기로 들어가요", onClick = {
-                    scope.launch { saved = runCatching { Supa.addMemory(Memory(content = m.content.take(400), source = m.conversation_id, status = "pending")); "저장했어요" }.getOrElse { errText(it) } }
+                    // once per message: repeated taps must not file the same memory again
+                    if (saved != "저장했어요" && saved != "저장하는 중…") { saved = "저장하는 중…"; scope.launch { saved = runCatching { Supa.addMemory(Memory(content = m.content.take(400), source = m.conversation_id, status = "pending")); "저장했어요" }.getOrElse { errText(it) } } }
                 })
                 saved?.let { Text(it, color = t.muted, style = MaterialTheme.typography.bodySmall) }
             }
@@ -461,7 +463,7 @@ fun ResultScreen(nav: Navigator, id: String) {
         GlassBtn("토론 다시 보기", { if (nav.stack.getOrNull(nav.stack.lastIndex - 1) == Route.Debate(id)) nav.back() else nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassBtn("기억에 저장", {
-                scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
+                if (savedNote != "기억에 저장했어요") scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
             }, Modifier.weight(1f), kind = Kind.Quiet, enabled = summary != null)
             GlassBtn("공유", {
                 val text = buildString {
