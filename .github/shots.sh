@@ -36,8 +36,6 @@ done
 for r in settings agent; do
   shot "$r-white" $r white 10
 done
-shot fullscale fullscale midnight 9
-sleep 14; adb exec-out screencap -p > shots/fullscale-2.png
 # the animated home: a late shot after the opening has had time to play, plus frame timings
 shot home-graphite-late home graphite 45
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt

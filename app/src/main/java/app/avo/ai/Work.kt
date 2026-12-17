@@ -25,7 +25,7 @@ object Router {
         }
     }
 
-    /** Who is best at each job, in order. Only AIs connected by API key can do work. */
+    /** Who is best at each job, in order. AIs joined by API key or by invite link can both do work. */
     private val prefs = mapOf(
         Skill.Image to listOf("gemini", "gpt", "grok"),
         Skill.Code to listOf("claude", "gpt", "deepseek", "gemini", "grok"),
@@ -43,21 +43,32 @@ object Router {
         Skill.General to "일반 질문이라 가장 무난한 AI로 골랐어요",
     )
 
-    fun canImage(agent: String): Boolean = Agents.providerFor(agent)?.let { it == Provider.GEMINI || it == Provider.OPENAI || it == Provider.XAI } == true
+    /** Draws real pictures through its company's image model (needs an API key). */
+    fun canImage(agent: String): Boolean = Secrets.apiKey(agent) != null && Agents.providerFor(agent)?.let { it == Provider.GEMINI || it == Provider.OPENAI || it == Provider.XAI } == true
+    fun isApi(agent: String) = Secrets.apiKey(agent) != null && Agents.providerFor(agent) != null
+    fun isInvite(agent: String) = !isApi(agent) && Secrets.roomKey(agent) != null
+    /** Can take a job at all: API, or invite (answers through the room link or by paste). */
+    fun canWork(agent: String) = isApi(agent) || isInvite(agent)
 
     fun pick(skill: Skill, members: List<String>): Pair<String, String>? {
-        var ok = members.filter { Secrets.apiKey(it) != null && (skill != Skill.Image || canImage(it)) }
-        if (skill == Skill.Research && Prefs.tool("search") != "off") ok = ok.filter { Providers.canSearch(Agents.providerFor(it)) }.ifEmpty { ok }
+        var ok = members.filter { canWork(it) }
+        // pictures: an image model first; with none in the room an invited AI draws it as SVG
+        if (skill == Skill.Image) ok = ok.filter { canImage(it) }.ifEmpty { ok }
+        if (skill == Skill.Research && Prefs.tool("search") != "off") ok = ok.filter { isApi(it) && Providers.canSearch(Agents.providerFor(it)) }.ifEmpty { ok }
         if (ok.isEmpty()) return null
         val order = prefs[skill]!!
         // custom agents (피클, 뮤즈…) rank like the company model they run on
         fun rank(a: String): Float {
             order.indexOf(a).takeIf { it >= 0 }?.let { return it.toFloat() }
-            val i = order.indexOfFirst { Agents.get(it)?.provider == Agents.providerFor(a) }
-            return if (i >= 0) i + 0.5f else 99f
+            val i = order.indexOfFirst { p -> Agents.providerFor(a)?.let { Agents.get(p)?.provider == it } == true }
+            return if (i >= 0) i + 0.5f else 50f
         }
         val best = ok.minBy { rank(it) }
-        val reason = if (best == order.first()) why[skill]!! else "${skill.label} 작업이라 지금 방에 있는 AI 중 ${Agents.get(best)?.name}에게 맡겼어요"
+        val reason = when {
+            skill == Skill.Image && !canImage(best) -> "이미지 모델이 연결된 AI가 없어서 ${Agents.get(best)?.name}에게 SVG 그림으로 그려 달라고 할게요"
+            best == order.first() -> why[skill]!!
+            else -> "${skill.label} 작업이라 지금 방에 있는 AI 중 ${Agents.get(best)?.name}에게 맡겼어요"
+        }
         return best to reason
     }
 }
@@ -72,6 +83,8 @@ fun JsonArray.files(): List<Made> = mapNotNull { e -> (e as? JsonObject)?.let { 
 sealed interface WorkPhase {
     data object Idle : WorkPhase
     data class Doing(val agent: String, val what: String) : WorkPhase
+    /** An invited AI is working outside the app: it answers through its room link, or the user pastes its answer. */
+    data class Waiting(val agent: String, val task: String, val secondsLeft: Int) : WorkPhase
     data class PlanReady(val plan: List<PlanStep>, val goal: String, val estKrw: Double) : WorkPhase
     data class Failed(val agent: String?, val error: String) : WorkPhase
 }
@@ -90,6 +103,13 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     fun load() = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { phase.value = WorkPhase.Failed(null, errText(it)) } }
     fun stop() { job?.cancel(); phase.value = WorkPhase.Idle }
 
+    private val pasted = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private var handoff: String = ""
+    /** The user pastes what the invited AI made; the waiting job picks it up on its next check. */
+    fun pasteAnswer(agent: String, text: String) { if (text.isNotBlank()) pasted[agent] = text }
+    /** What to paste into an invited AI's own app when it can't open its room link. */
+    fun handoffText(): String = handoff
+
     private fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: (e.message ?: e.javaClass.simpleName)
 
     private suspend fun post(m: Message): Message = Supa.addMessage(m).also { messages.value = messages.value + it }
@@ -106,7 +126,7 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
         post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "auto") }))
         val skill = Router.classify(text)
         val (agent, why) = Router.pick(skill, conv.team) ?: run {
-            astra(if (skill == Skill.Image) "이 방에는 이미지를 만들 수 있는 AI가 없어요. Gemini나 GPT를 API 키로 연결해 방에 넣어 주세요." else "이 방에 API로 연결된 AI가 없어요.")
+            astra("이 방에 일할 수 있는 AI가 없어요. AI 연결에서 API 키를 넣거나 초대 링크로 연결한 뒤 방에 넣어 주세요.")
             return@launch
         }
         astra("${Agents.get(agent)?.name}에게 맡길게요. $why.", buildJsonObject { put("mode", "auto"); put("to", agent); put("skill", skill.name) })
@@ -116,13 +136,21 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     /** Several AIs together: ASTRA writes a plan first and waits for your OK (it costs money). */
     fun team(text: String) = launch {
         post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "team") }))
-        val workers = conv.team.filter { Secrets.apiKey(it) != null && Agents.providerFor(it) != null }
-        if (workers.isEmpty()) { astra("API로 연결된 AI가 이 방에 없어서 계획을 세울 수 없어요."); return@launch }
-        val brain = Prefs.astraBrain?.takeIf { Secrets.apiKey(it) != null && Agents.providerFor(it) != null } ?: workers.firstOrNull()
-            ?: run { astra("API로 연결된 AI가 이 방에 없어서 계획을 세울 수 없어요."); return@launch }
+        val workers = conv.team.filter { Router.canWork(it) }
+        if (workers.isEmpty()) { astra("이 방에 일할 수 있는 AI가 없어요. AI 연결에서 API 키를 넣거나 초대 링크로 연결해 주세요."); return@launch }
+        // ASTRA's planning needs one AI it can call directly; any API-connected AI will do, in the room or not
+        val brain = Prefs.astraBrain?.takeIf { Router.isApi(it) } ?: workers.firstOrNull { Router.isApi(it) } ?: Agents.ALL.map { it.key }.firstOrNull { Router.isApi(it) }
+        if (brain == null) {
+            // no AI to plan with: split by what each member is good at, the first one puts it together
+            val steps = simplePlan(text, workers)
+            astra("API로 연결된 AI가 없어서 제가 간단히 나눴어요.\n" + steps.mapIndexed { i, s -> "${i + 1}. ${Agents.get(s.agent)?.name}: ${s.task}" }.joinToString("\n"),
+                buildJsonObject { put("mode", "plan"); put("steps", JsonArray(steps.map { s -> buildJsonObject { put("agent", s.agent); put("task", s.task) } })) })
+            phase.value = WorkPhase.PlanReady(steps, text, 0.0)
+            return@launch
+        }
         phase.value = WorkPhase.Doing("astra", "역할을 나누는 중")
         val p = Agents.providerFor(brain)!!
-        val roster = workers.joinToString("\n") { a -> "- $a (${Agents.get(a)?.name}, ${Agents.providerFor(a)?.label}${if (Router.canImage(a)) ", 이미지 가능" else ""})" }
+        val roster = workers.joinToString("\n") { a -> "- $a (${Agents.get(a)?.name}, ${if (Router.isInvite(a)) "초대 참여, 글·코드만" else Agents.providerFor(a)?.label}${if (Router.canImage(a)) ", 이미지 가능" else ""})" }
         val sys = """
             너는 ASTRA, 여러 AI가 함께 만드는 작업의 반장이야. 아래 목표를 2~5단계로 나눠서 각 단계를 가장 잘하는 AI에게 맡겨.
             이미지는 이미지 가능한 AI에게, 코드와 게임은 코딩을 잘하는 AI에게. 마지막 단계는 앞의 결과를 하나로 합쳐 완성 파일을 만드는 일이어야 해.
@@ -139,7 +167,11 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
                 PlanStep(if (a in workers) a else workers.first(), o.str("task") ?: return@mapNotNull null)
             }.take(6)
             if (steps.isEmpty()) throw IllegalStateException("계획이 비어 있어요")
-            val est = steps.sumOf { s -> if (Router.classify(s.task) == Skill.Image && Router.canImage(s.agent)) 60.0 else Agents.providerFor(s.agent)?.let { Providers.costKrw(it, 2500, 2500, Agents.modelFor(s.agent)) } ?: 0.0 }
+            val est = steps.sumOf { s -> when {
+                Router.isInvite(s.agent) -> 0.0   // invited AIs run on their own app's plan
+                Router.classify(s.task) == Skill.Image && Router.canImage(s.agent) -> 60.0
+                else -> Agents.providerFor(s.agent)?.let { Providers.costKrw(it, 2500, 2500, Agents.modelFor(s.agent)) } ?: 0.0
+            } }
             astra("이렇게 나눠 볼게요.\n" + steps.mapIndexed { i, s -> "${i + 1}. ${Agents.get(s.agent)?.name}: ${s.task}" }.joinToString("\n"),
                 buildJsonObject { put("mode", "plan"); put("steps", JsonArray(steps.map { s -> buildJsonObject { put("agent", s.agent); put("task", s.task) } })) })
             phase.value = WorkPhase.PlanReady(steps, text, est)
@@ -183,7 +215,10 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
         val p = Agents.providerFor(agent)
         val key = Secrets.apiKey(agent)
         val tag = buildJsonObject { put("skill", skill.name); step?.let { put("step", it) }; of?.let { put("of", it) } }
-        if (p == null || key == null) { astra("$name 은(는) API 키로 연결돼 있지 않아 작업을 할 수 없어요. 초대한 AI는 토론에서만 쓸 수 있어요."); return null }
+        if (p == null || key == null) {
+            if (Secrets.roomKey(agent) != null) return inviteTask(agent, task, skill, context, tag)
+            astra("$name 은(는) 아직 연결돼 있지 않아요. AI 연결에서 API 키를 넣거나 초대 링크를 만들어 주세요."); return null
+        }
         try {
             if (skill == Skill.Image && Prefs.tool("image") == "off") {
                 astra("이미지 도구가 꺼져 있어요. 설정 → 도구에서 켜 주세요."); return null
@@ -238,7 +273,74 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
         }
     }
 
+    /**
+     * An invited AI does the job outside the app. We leave a waiting turn in this room and point its room link here;
+     * it answers through the link (POST or say=), or the user pastes the answer. ```file:``` blocks become attachments as usual.
+     */
+    private suspend fun inviteTask(agent: String, task: String, skill: Skill, context: String, tag: JsonObject): String? {
+        val name = Agents.get(agent)?.name ?: agent
+        if (skill == Skill.Image && Prefs.tool("image") == "off") { astra("이미지 도구가 꺼져 있어요. 설정 → 도구에서 켜 주세요."); return null }
+        val ask = if (skill == Skill.Image) "$task\n(이미지 모델이 없으니 SVG 파일로 그려 줘: ```file:그림.svg 로 감싸서)" else task
+        val brief = buildString {
+            appendLine("너는 a:vo 작업방의 $name. 사용자가 시킨 일을 끝까지 해서 결과물을 내.")
+            appendLine("파일은 각각 ```file:파일이름.확장자 줄로 시작해 ``` 줄로 닫아. 게임·웹은 CSS와 JS를 모두 넣은 index.html 하나로, 휴대폰 터치로 동작하게.")
+            appendLine("설명은 짧게, 결과물은 빠짐없이. 모르는 사실은 지어내지 마.")
+            if (context.isNotBlank()) { appendLine("\n--- 참고 ---"); appendLine(context.take(12000)) }
+            appendLine("\n--- 할 일 ---"); append(ask)
+        }
+        handoff = "[a:vo 작업방 · ${name}에게 맡긴 일]\n$brief\n\n링크에 접속하지 말고 결과만 답해 줘."
+        val wait = JsonObject(tag + mapOf("mode" to JsonPrimitive("invite"), "ask" to JsonPrimitive(ask), "brief" to JsonPrimitive(brief.take(16000))))
+        Supa.room(agent)?.let { if (it.conversation_id != conv.id) Supa.patchRoom(it.id, mapOf("conversation_id" to conv.id)) }
+        // a turn left waiting from before would take this answer first; reuse it
+        val slot = messages.value.firstOrNull { it.author == agent && it.status == "waiting" }?.also { Supa.patchMessage(it.id, mapOf("task" to wait)) }
+            ?: Supa.addMessage(Message(conversation_id = conv.id, author = agent, status = "waiting", task = wait)).also { messages.value = messages.value + it }
+        pasted.remove(agent)
+        val limit = 1800   // invited AIs write whole files by hand-off, so give them half an hour
+        var left = limit
+        var answer: String? = null
+        try {
+            while (left > 0 && answer == null) {
+                phase.value = WorkPhase.Waiting(agent, task, left)
+                delay(3000); left -= 3
+                pasted.remove(agent)?.let { answer = it }
+                if (answer == null) runCatching { Supa.message(slot.id) }.getOrNull()?.takeIf { it.status == "done" }?.let { answer = it.content }
+            }
+            val raw = answer ?: throw HttpError(408, "{\"message\":\"${limit / 60}분 동안 $name 답이 오지 않았어요\"}", "invite")
+            val (text, files) = extractFiles(raw)
+            val keepFiles = Prefs.tool("files") != "off"
+            val att = if (!keepFiles) JsonArray(emptyList()) else JsonArray(files.map { (n, body) ->
+                val f = File(dir, safeName(n)).apply { writeText(body) }
+                buildJsonObject { put("name", f.name); put("mime", mimeOf(f.name)); put("local", f.absolutePath); put("size", f.length()); if (body.length < 120_000) put("text", body) }
+            })
+            val content = if (keepFiles) text.ifBlank { "파일 ${files.size}개를 만들었어요." } else raw
+            Supa.patchMessage(slot.id, mapOf("content" to content, "status" to "done", "attachments" to att, "task" to tag))
+            val done = slot.copy(content = content, status = "done", attachments = att, task = tag)
+            messages.value = messages.value.map { if (it.id == slot.id) done else it }.let { l -> if (l.any { it.id == slot.id }) l else l + done }
+            phase.value = WorkPhase.Idle
+            return raw
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { runCatching { Supa.deleteMessage(slot.id) }; messages.value = messages.value.filter { it.id != slot.id } }
+            throw e
+        } catch (e: Exception) {
+            val err = errText(e)
+            phase.value = WorkPhase.Failed(agent, err)
+            runCatching { Supa.patchMessage(slot.id, mapOf("content" to "작업하지 못했어요", "status" to "failed", "error" to buildJsonObject { put("message", err) })) }
+            messages.value = messages.value.map { if (it.id == slot.id) it.copy(status = "failed", error = buildJsonObject { put("message", err) }) else it }
+            return null
+        }
+    }
+
     companion object {
+        /** A plan without an AI planner: each member takes the part it's good at, the best coder (or the first) puts it together. */
+        fun simplePlan(goal: String, workers: List<String>): List<PlanStep> {
+            val parts = workers.take(4)
+            val builder = Router.pick(Router.classify(goal).takeIf { it != Skill.General } ?: Skill.Code, workers)?.first ?: parts.first()
+            val steps = parts.filter { it != builder }.map { a ->
+                val role = Agents.get(a)?.role ?: "아이디어"
+                PlanStep(a, "‘$goal’을 위해 ${role} 쪽을 맡아 필요한 내용(구성, 글, 자료, 설계)을 정리해 줘.")
+            }
+            return steps + PlanStep(builder, "앞 단계 결과를 모두 합쳐 ‘$goal’ 완성본을 만들어 파일로 내 줘.")
+        }
         fun wantsWeb(t: String) = listOf("최신", "오늘", "뉴스", "요즘", "가격", "현재", "검색", "찾아").any { t.contains(it) }
         /**
          * Pulls out ```file:name blocks. Reads line by line so code blocks inside a file (```kotlin … ``` in a README) don't end it early;

@@ -217,7 +217,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
 
         // 2 · ASTRA stage: the chrome orb big and centred on the theme's glow, the theme's rings turning around it,
         // status and the theme's English line under it, then the auto-assign pill and quick-ask chips
-        Box(Modifier.fillMaxWidth().height(300.dp).tRise(1).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(300.dp).tRise(1), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) { stage(skin, t.accent, skin.time(clock.value), running > 0) }
             Box(Modifier.offset(y = (-12).dp)) { Orb(196.dp, thinking = running > 0) }
             Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -260,7 +260,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
                     Text("AI ${ready.size}명 연결됨", color = skin.ink2, style = type.bodySmall)
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(Icons.Rounded.Groups to { nav.go(Route.NewWork) }, Icons.Rounded.Forum to { nav.go(Route.NewDebate()) },
-                            Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }, Icons.Rounded.Bolt to { nav.go(Route.FullScale) }).forEachIndexed { i, (ic, go) ->
+                            Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }).forEachIndexed { i, (ic, go) ->
                             TRoundKey(ic, i, go)
                         }
                     }

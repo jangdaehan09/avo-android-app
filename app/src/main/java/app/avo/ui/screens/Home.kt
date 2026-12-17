@@ -55,7 +55,7 @@ fun HomeScreen(nav: Navigator) {
     fun ask(q: String) = scope.launch {
         runCatching {
             val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
-                ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { Secrets.apiKey(it) != null }, rounds = 1, status = "done"))
+                ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
             nav.go(Route.Work(room.id, q))
         }.onFailure { err = errText(it) }
     }

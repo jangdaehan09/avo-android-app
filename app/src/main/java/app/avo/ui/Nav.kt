@@ -34,7 +34,6 @@ sealed interface Route {
     data object Themes : Route
     data object Studio : Route
     data object Usage : Route
-    data object FullScale : Route
     data object Inbox : Route
     data object NewWork : Route
     data object Tools : Route
@@ -86,7 +85,6 @@ fun AvoRoot(preview: String? = null) {
             Route.Themes -> ThemesScreen(nav)
             Route.Studio -> StudioScreen(nav)
             Route.Usage -> UsageScreen(nav)
-            Route.FullScale -> FullScaleScreen(nav)
             Route.Inbox -> InboxScreen(nav)
             Route.NewWork -> NewWorkScreen(nav)
             Route.Tools -> ToolsScreen(nav)
@@ -100,6 +98,6 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "onboarding" -> Route.Onboarding; "login" -> Route.Login; "otp" -> Route.Otp("you@example.com"); "home" -> Route.Home
     "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
-    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "fullscale" -> Route.FullScale; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork; "tools" -> Route.Tools
+    "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork; "tools" -> Route.Tools
     else -> null
 }

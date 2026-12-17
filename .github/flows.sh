@@ -174,13 +174,6 @@ launch home graphite 25; shot home-textsize-min
 launch settings graphite 15
 p=$(xy "글자 크기") && { set -- $p; y=$(( $2 + 110 )); adb shell input tap 420 $y; sleep 6; shot textsize-mid; }
 
-# 6 · full scale in and out
-launch home graphite 25
-NOSCROLL=1 tap "여러 AI를" 20 && shot fullscale-in
-sleep 10; shot fullscale-later
-back 8; shot fullscale-out
-launch fullscale graphite 25; shot fullscale-route; back 8; shot fullscale-route-out
-
 # 7 · rotation
 launch home graphite 25
 adb shell settings put system user_rotation 1; sleep 15; shot rot-home-land

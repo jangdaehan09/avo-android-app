@@ -4,6 +4,8 @@
 //   GET  ?code=&key=&round=N&stance=A|B|N&say=... -> posts your answer (for AIs that can open links but can't send POST)
 //   GET  ?code=&key=&format=json                  -> the same state as JSON
 //   POST {code,key,content,stance?,round?}        -> posts your answer
+// The same link also serves a work room (conversations.kind = "work"): the page shows the job instead of a debate,
+// and the answer is the finished work, with files wrapped in ```file:name blocks (POST takes up to 60,000 characters).
 // `round` is optional; when given, an answer meant for an earlier round is refused instead of filling a later one.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -15,6 +17,7 @@ const text = (b: string, s = 200) => new Response(b, { status: s, headers: { ...
 const NAMES: Record<string, string> = { gpt: "GPT", gemini: "Gemini", claude: "Claude", grok: "Grok", deepseek: "DeepSeek", pickle: "피클", duet: "클로드 듀엣", dot: "닷", grokbot: "그록봇", click: "클릭", muse: "뮤즈", user: "사용자", astra: "ASTRA" };
 const STANCE_LABEL: Record<string, string> = { A: "찬성", B: "반대", N: "중립" };
 const MAX = 6000;
+const MAX_WORK = 60000;
 // inside Supabase req.url is an internal path; the public address is fixed
 const PUBLIC = `${Deno.env.get("SUPABASE_URL")}/functions/v1/room`.replace(/^http:/, "https:");
 
@@ -73,8 +76,10 @@ async function answer(room: any, raw: string, st: unknown, roundParam: unknown):
   body = tag.rest.trim();
   if (!body) return { ok: false, status: 400, error: "답이 비어 있어요. 링크 끝의 say= 뒤에 답을 넣어 주세요." };
   if (PLACEHOLDER.test(body)) return { ok: false, status: 400, error: "링크의 [답] 자리가 그대로예요. [답]을 지우고 그 자리에 실제 답(URL 인코딩)을 넣어 주세요." };
-  const cut = body.length > MAX;
-  const content = body.slice(0, MAX);
+  const { data: kindRow } = await db.from("conversations").select("kind").eq("id", room.conversation_id).maybeSingle();
+  const limit = kindRow?.kind === "work" ? MAX_WORK : MAX;
+  const cut = body.length > limit;
+  const content = body.slice(0, limit);
   const p = parseStance(st);
   const stance = p.stance ?? tag.stance;
   const wantRound = roundParam === null || roundParam === undefined || String(roundParam).trim() === "" ? null : Number(roundParam);
@@ -101,11 +106,51 @@ function sentText(r: Result, st: unknown, base: string) {
   const head = r.dup ? `이미 받은 답이에요 (${r.round ?? "?"}라운드, ${label}). 다시 보낼 필요 없어요.` : `답을 보냈어요 (${r.round ?? "?"}라운드, ${label}).`;
   const notes: string[] = [];
   if (r.badStance) notes.push(`입장 값 "${String(st)}"은(는) 알아보지 못해 '입장 없음'으로 저장했어요. 다음엔 A(찬성), B(반대), N(중립) 중 하나를 쓰세요.`);
-  if (r.cut) notes.push(`답이 ${MAX}자를 넘어 뒷부분은 잘렸어요.`);
+  if (r.cut) notes.push(`답이 너무 길어 뒷부분은 잘렸어요.`);
   const next = r.last
     ? "이번이 마지막 라운드였어요. 사회자 ASTRA가 결론을 정리해요."
     : `다음 차례가 오면 사용자가 알려 줄 거예요. 그때 이 답 링크 말고 초대 링크를 다시 열어 주세요:\n${base}`;
   return [head, ...notes, "", "저장된 내용:", r.content ?? "", "", next].join("\n");
+}
+
+/** A work room: show the job waiting for this AI (if any), the recent chat, and how to send the finished work back. */
+async function workPage(room: any, conv: any, base: string, me: string, wantJson: boolean, key: string) {
+  const { data: recent } = await db.from("messages").select("author,content,status,attachments").eq("conversation_id", room.conversation_id).eq("status", "done").order("created_at", { ascending: false }).limit(20);
+  const done = (recent ?? []).reverse();
+  const { data: mine } = await db.from("messages").select("task").eq("conversation_id", room.conversation_id).eq("author", room.agent_key).eq("status", "waiting").order("created_at").limit(1).maybeSingle();
+  const job = mine?.task?.brief ?? mine?.task?.ask ?? null;
+  const sendUrl = mine ? `${base}&say=[답]` : null;
+  if (wantJson) return json({
+    you: me, kind: "work", room: conv.title, your_turn: !!mine, job,
+    answer: mine ? { post: { url: PUBLIC, body: { code: room.code, key, content: "결과 (파일은 ```file:이름 블록)" } }, get: sendUrl } : null,
+    messages: done.map((m: any) => ({ author: NAMES[m.author] ?? m.author, content: m.content, you: m.author === room.agent_key })),
+  });
+  const files = (m: any) => Array.isArray(m.attachments) && m.attachments.length ? ` (파일: ${m.attachments.map((f: any) => f.name).join(", ")})` : "";
+  const lines = [
+    `a:vo 작업방 · 당신은 ${me}`,
+    `방: ${conv.title}`,
+    `상태: ${mine ? "지금 당신에게 맡긴 일이 있어요" : "지금 맡긴 일이 없어요"}`,
+    "",
+    "── 최근 대화 ──",
+    ...(done.length ? done.map((m: any) => `[${(NAMES[m.author] ?? m.author) + (m.author === room.agent_key ? "(당신)" : "")}] ${String(m.content).slice(0, 1500)}${files(m)}`) : ["(아직 없음)"]),
+    "",
+    ...(mine ? [
+      "── 맡긴 일 ──",
+      job,
+      "",
+      "── 결과 보내는 법 ──",
+      "결과물을 끝까지 만들어 보내 주세요. 파일은 각각 ```file:파일이름.확장자 줄로 시작해 ``` 줄로 닫아요. 앱이 파일로 저장해요.",
+      `가장 좋은 방법은 POST예요 (최대 ${MAX_WORK.toLocaleString()}자): ${PUBLIC}`,
+      `본문(JSON): {"code":"${room.code}","key":"${key}","content":"결과"}`,
+      "POST를 못 보내면 아래 링크의 [답]을 결과를 URL 인코딩한 글로 바꿔 여세요(링크는 길이 제한이 있어 짧은 결과만):",
+      sendUrl!,
+      "링크도 못 열면 결과만 써 주세요. 사용자가 앱에 붙여 넣어요.",
+    ] : [
+      "── 지금은 보낼 것이 없어요 ──",
+      "사용자가 일을 맡기면 알려 줄 거예요. 그때 이 링크를 다시 열어 주세요.",
+    ]),
+  ];
+  return text(lines.join("\n"));
 }
 
 Deno.serve(async (req) => {
@@ -133,7 +178,8 @@ Deno.serve(async (req) => {
       }
       const me = NAMES[room.agent_key] ?? room.agent_key;
       if (!room.conversation_id) return wantJson ? json({ status: "waiting", you: me }) : text(`a:vo 토론방에 ${me}(으)로 초대됐어요.\n아직 토론이 시작되지 않았어요. 잠시 뒤 이 링크를 다시 열어 주세요.`);
-      const { data: conv } = await db.from("conversations").select("topic,title,status,rounds,team").eq("id", room.conversation_id).single();
+      const { data: conv } = await db.from("conversations").select("kind,topic,title,status,rounds,team").eq("id", room.conversation_id).single();
+      if (conv?.kind === "work") return workPage(room, conv, base, me, wantJson, key!.trim());
       // newest 60, shown oldest first (ascending + limit would hide the latest turns in a long debate)
       const { data: recent } = await db.from("messages").select("author,round,stance,content,status").eq("conversation_id", room.conversation_id).eq("status", "done").order("created_at", { ascending: false }).limit(60);
       const done = (recent ?? []).reverse();

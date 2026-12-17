@@ -254,7 +254,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
 
         // 2 · ASTRA stage, after the "Listening" phone: the chrome orb big and centred on a glow, HUD rings
         // turning around it, the status under it, a glass pill, then quick-ask chips
-        Box(Modifier.fillMaxWidth().height(300.dp).rise(1).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(300.dp).rise(1), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val t = clock.value
                 val c = Offset(size.width / 2, size.height * 0.46f)
@@ -310,7 +310,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     Text("AI ${ready.size}명 연결됨", color = G.ink2, fontSize = 12.sp)
                     Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf(Icons.Rounded.Groups to { nav.go(Route.NewWork) }, Icons.Rounded.Forum to { nav.go(Route.NewDebate()) },
-                            Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }, Icons.Rounded.Bolt to { nav.go(Route.FullScale) }).forEachIndexed { i, (ic, go) ->
+                            Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }).forEachIndexed { i, (ic, go) ->
                             RoundKey(ic, i, go)
                         }
                     }

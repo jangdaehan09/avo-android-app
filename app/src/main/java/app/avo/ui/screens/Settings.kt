@@ -237,16 +237,6 @@ fun UsageScreen(nav: Navigator) {
     }
 }
 
-/** Full Scale opens in its own screen (see FullScaleActivity); this route just launches it. */
-@Composable
-fun FullScaleScreen(nav: Navigator) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    LaunchedEffect(Unit) {
-        ctx.startActivity(android.content.Intent(ctx, app.avo.FullScaleActivity::class.java))
-        if (!nav.back()) nav.reset(Route.Home)  // opened as the first screen: leave a home behind, not a blank page
-    }
-}
-
 /** What ASTRA and the AIs may use while working. "매번 묻기" shows a confirmation before each use. */
 @Composable
 fun ToolsScreen(nav: Navigator) {
