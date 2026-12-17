@@ -1,0 +1,38 @@
+name: art
+# Fetches theme backgrounds made by an image AI (art/urls.txt), fits them to 1080x2340 and commits them as bg_<theme>.webp.
+on:
+  push:
+    branches: [main]
+    paths: [art/urls.txt]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - name: Download and fit
+        run: |
+          python3 - <<'PY'
+          import urllib.request, io
+          from PIL import Image, ImageFilter
+          W, H = 1080, 2340
+          for line in open("art/urls.txt"):
+              line = line.strip()
+              if not line or line.startswith("#"): continue
+              name, url = line.split()
+              data = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "avo-art"}), timeout=60).read()
+              im = Image.open(io.BytesIO(data)).convert("RGB")
+              s = max(W / im.width, H / im.height)
+              im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+              l, t = (im.width - W) // 2, (im.height - H) // 2
+              im = im.crop((l, t, l + W, t + H)).filter(ImageFilter.UnsharpMask(radius=1.4, percent=60, threshold=2))
+              im.save(f"app/src/main/res/drawable-nodpi/bg_{name}.webp", "WEBP", quality=86, method=6)
+              print(name, im.size)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "avo-ci"; git config user.email "ci@users.noreply.github.com"
+          git add app/src/main/res/drawable-nodpi && git commit -qm "Theme backgrounds from art/urls.txt" && git push || echo "nothing new"

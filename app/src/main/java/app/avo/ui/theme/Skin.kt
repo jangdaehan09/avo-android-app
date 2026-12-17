@@ -330,17 +330,43 @@ fun DrawScope.skinDecoOutside(s: Skin, t: Float, seed: Int, radius: Float) {
     val w = size.width
     when (s.deco) {
         SkinDeco.Snow -> {
-            // snow settles on the top edge over the first half minute and stays
-            val grow = (0.35f + t / 30f).coerceAtMost(1f)
-            val r = 6.dp.toPx() * grow
-            val x0 = radius * 0.55f; val x1 = w - radius * 0.55f
+            // snow keeps settling on the top edge for a minute and a half: a lumpy, lit drift with blue shade underneath,
+            // a few icicles that grow with it, and a sparkle that wanders along the crest
+            val grow = (0.3f + t / 90f).coerceAtMost(1f)
+            val r = 9.dp.toPx() * grow
+            val x0 = radius * 0.4f; val x1 = w - radius * 0.4f
             if (x1 <= x0) return
-            drawRoundRect(Color(0xFFF7FBFF), Offset(x0, -r * 0.35f), Size(x1 - x0, r * 0.9f), CornerRadius(r / 2))
-            var x = x0 + r; var i = 0
-            while (x < x1 - r) { drawCircle(Color(0xFFF7FBFF), r * (0.7f + 0.3f * ((i * 37 + seed) % 5) / 4f), Offset(x, 0f)); x += r * 2.2f; i++ }
-            // one icicle that drips
-            val ix = x0 + (x1 - x0) * (0.2f + 0.6f * ((seed * 0.37f) % 1f))
-            drawPath(Path().apply { moveTo(ix - 3f, r * 0.4f); lineTo(ix + 3f, r * 0.4f); lineTo(ix, r * 0.4f + 9f * grow); close() }, Color(0xDDEFF6FF))
+            val rnd = Random(seed * 31 + 7)
+            val n = ((x1 - x0) / (r * 1.6f)).toInt().coerceAtLeast(2)
+            val crest = Path().apply {
+                moveTo(x0 - r * 0.2f, r * 0.25f)
+                for (i in 0..n) {
+                    val x = x0 + (x1 - x0) * i / n
+                    val bump = r * (0.55f + 0.45f * rnd.nextFloat()) * (if (i == 0 || i == n) 0.5f else 1f)
+                    val prev = x0 + (x1 - x0) * (i - 0.5f) / n
+                    quadraticTo(prev, -bump * 1.1f, x, -bump * 0.55f)
+                }
+                lineTo(x1 + r * 0.2f, r * 0.25f)
+                // the underside hugs the card's edge and droops a little between lumps
+                quadraticTo((x0 + x1) / 2, r * 0.75f, x0 - r * 0.2f, r * 0.25f)
+                close()
+            }
+            translate(0f, 2.5f) { drawPath(crest, Color(0x33203048)) }
+            drawPath(crest, Brush.verticalGradient(listOf(Color.White, Color(0xFFEFF4FB), Color(0xFFC6D4E6)), -r * 1.1f, r * 0.8f))
+            drawPath(crest, Color.White.copy(alpha = 0.9f), style = Stroke(1.1f))
+            repeat(3) { k ->
+                val ix = x0 + (x1 - x0) * ((seed * 0.37f + k * 0.29f) % 1f).coerceIn(0.08f, 0.92f)
+                val L = (6f + 10f * ((seed + k * 3) % 4) / 3f) * grow
+                drawPath(Path().apply { moveTo(ix - 3.2f, r * 0.45f); lineTo(ix + 3.2f, r * 0.45f); lineTo(ix, r * 0.45f + L); close() },
+                    Brush.verticalGradient(listOf(Color(0xEEF4FAFF), Color(0x88BFD9F5)), r * 0.45f, r * 0.45f + L))
+                // a drop that forms at the tip and falls
+                val ph = ((t * 0.35f + k * 0.7f + seed * 0.13f) % 1f)
+                drawCircle(Color(0xCCE6F2FF), 1.6f, Offset(ix, r * 0.45f + L + ph * ph * 40f))
+            }
+            val sx = x0 + (x1 - x0) * (0.5f + 0.5f * sin(t * 0.5f + seed))
+            val k = 0.5f + 0.5f * sin(t * 3f + seed)
+            drawLine(Color.White.copy(alpha = k), Offset(sx - 5f * k, -r * 0.4f), Offset(sx + 5f * k, -r * 0.4f), 1.1f)
+            drawLine(Color.White.copy(alpha = k), Offset(sx, -r * 0.4f - 7f * k), Offset(sx, -r * 0.4f + 7f * k), 1.1f)
         }
         SkinDeco.Petal -> if (seed % 3 == 1) translate(w - radius * 0.9f, 4f) {
             rotate(18f + 10f * sin(t * 1.1f + seed), Offset.Zero) {

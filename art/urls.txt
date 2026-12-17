@@ -1,0 +1,11 @@
+# theme  image URL (made with Gemini 3.1 Flash Image / Nano Banana through Figma); the art workflow turns each into res/drawable-nodpi/bg_<theme>.webp
+christmas https://www.figma.com/api/mcp/asset/aaf6b0cf-60b5-4fdd-a9a4-849c61fa275e.png
+graphite https://www.figma.com/api/mcp/asset/de4e66da-b9d4-420e-a786-d7cfe334e570.png
+white https://www.figma.com/api/mcp/asset/b15f311f-7729-4016-85de-b1bd0c07c471.png
+stone https://www.figma.com/api/mcp/asset/214bc277-04c9-475a-9288-57353491ab6b.png
+midnight https://www.figma.com/api/mcp/asset/4e631a35-fd4b-4498-9446-35bfb9ba9864.png
+halloween https://www.figma.com/api/mcp/asset/57ea7dbe-4059-4eea-ac7e-a0540c45ce7f.png
+summer https://www.figma.com/api/mcp/asset/9a5812e3-fadb-4e9d-9f2a-12f54f3fcf27.png
+spring https://www.figma.com/api/mcp/asset/00362074-8531-4736-b5fe-7092ca5a8bdf.png
+autumn https://www.figma.com/api/mcp/asset/b627e420-1b54-44f4-9539-47a9d309ab6a.png
+nature https://www.figma.com/api/mcp/asset/1d4051e8-faf4-4ce1-8d34-aa08f57a4194.png
