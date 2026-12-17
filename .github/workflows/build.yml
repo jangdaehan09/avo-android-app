@@ -25,12 +25,16 @@ jobs:
         with: { name: avo-debug-apk, path: app/build/outputs/apk/debug/*.apk }
       - name: Publish APK as a release
         if: success()
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ github.run_number }}
-          name: a:vo 디버그 빌드 ${{ github.run_number }}
-          prerelease: true
-          files: app/build/outputs/apk/debug/*.apk
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          # GitHub sometimes answers 500 to a new release; try a few times, and reuse the release if one half-made it
+          tag=build-${{ github.run_number }}
+          for i in 1 2 3 4 5; do
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "${{ github.sha }}" --prerelease --title "a:vo 디버그 빌드 ${{ github.run_number }}" --notes "${{ github.sha }}" || true
+            gh release upload "$tag" app/build/outputs/apk/debug/*.apk --clobber && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
       - name: Unit tests (pure logic, no network; reported in build.log, never blocks the APK)
         if: success()
         continue-on-error: true
