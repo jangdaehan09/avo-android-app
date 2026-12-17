@@ -157,7 +157,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Text(if (ready.isEmpty()) "AI를 연결하면 시작돼요" else "결론 ${done} · 진행 ${running}", color = G.ink2, fontSize = 11.sp)
+                Text(if (ready.isEmpty()) "AI 연결 필요" else "결론 ${done} · 진행 ${running}", color = G.ink2, fontSize = 11.sp, maxLines = 1)
                 Text("눌러서 풀스케일", color = G.faint, fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
             }
             Slate(Modifier.weight(1f).fillMaxHeight(), onClick = { nav.go(Route.History) }) {
@@ -239,8 +239,10 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     val max = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
                     val w = size.width / 14f
                     week.forEachIndexed { i, v ->
+                        // empty days still show a faint stub, so the chart reads as a chart
                         val h = size.height * (0.12f + 0.88f * v / max)
-                        drawRoundRect(Brush.verticalGradient(listOf(G.silverHi, Color(0x55FFFFFF)), startY = size.height - h, endY = size.height),
+                        drawRoundRect(Color(0x14FFFFFF), Offset(w * (2 * i + 0.5f), 0f), Size(w, size.height), androidx.compose.ui.geometry.CornerRadius(w / 2))
+                        drawRoundRect(Brush.verticalGradient(listOf(if (v > 0) G.silverHi else Color(0x55FFFFFF), Color(0x33FFFFFF)), startY = size.height - h, endY = size.height),
                             Offset(w * (2 * i + 0.5f), size.height - h), Size(w, h), androidx.compose.ui.geometry.CornerRadius(w / 2))
                     }
                 }

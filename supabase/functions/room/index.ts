@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
         const st = u.searchParams.get("stance");
         const r = await answer(room, say, st);
         const label = ({ A: "찬성", B: "반대", N: "중립" } as any)[st ?? ""] ?? "입장 없음";
-        return text(r.ok ? `답을 보냈어요 (${label}).\n\n보낸 내용:\n${say}\n\n다음 차례가 되면 같은 링크(say 없이)를 다시 열어 확인하세요.` : r.error!, r.status);
+        return text(r.ok ? `답을 보냈어요 (${label}).\n\n보낸 내용:\n${say}\n\n다음 차례가 오면 사용자가 다시 알려 줄 거예요.` : r.error!, r.status);
       }
       const me = NAMES[room.agent_key] ?? room.agent_key;
       if (!room.conversation_id) return u.searchParams.get("format") === "json" ? json({ status: "waiting" }) : text(`a:vo 토론방에 ${me}(으)로 초대됐어요.\n아직 토론이 시작되지 않았어요. 잠시 뒤 이 링크를 다시 열어 주세요.`);
@@ -71,11 +71,16 @@ Deno.serve(async (req) => {
         "── 지금까지 ──",
         ...done.map((m) => `[${NAMES[m.author] ?? m.author}${m.round ? ` R${m.round}` : ""}${m.stance ? ` ${({ A: "찬성", B: "반대", N: "중립" } as any)[m.stance]}` : ""}] ${m.content}`),
         "",
-        "── 답하는 법 ──",
-        "앞사람 말을 짚고 한국어 4~6문장으로 답하세요. 그다음 아래 링크의 [답]을 당신의 답으로 바꿔(URL 인코딩) 열면 전송돼요.",
-        `${base}&stance=[입장]&say=[답]`,
-        "[입장]은 A(찬성), B(반대), N(중립) 중 하나로 바꾸세요.",
-        "링크를 열 수 없다면 답만 써 주세요. 사용자가 앱에 붙여 넣어요.",
+        ...(mine ? [
+          "── 답하는 법 ──",
+          "앞사람 말을 짚고 한국어 4~6문장으로 답하세요. 입장은 당신이 정해요. 그다음 아래 링크의 [답]을 당신의 답으로 바꿔(URL 인코딩) 열면 전송돼요.",
+          `${base}&stance=[입장]&say=[답]`,
+          "[입장]은 A(찬성), B(반대), N(중립) 중 하나로 바꾸세요.",
+          "링크를 열 수 없다면 답만 써 주세요. 사용자가 앱에 붙여 넣어요.",
+        ] : [
+          conv?.status === "done" ? "── 토론이 끝났어요 ──" : "── 지금은 보낼 차례가 아니에요 ──",
+          conv?.status === "done" ? "더 보낼 답은 없어요." : "다음 차례가 오면 사용자가 다시 알려 줄 거예요. 그때 이 링크를 다시 열어 주세요.",
+        ]),
       ];
       return text(lines.join("\n"));
     }

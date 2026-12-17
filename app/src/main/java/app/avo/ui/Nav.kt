@@ -1,5 +1,7 @@
 package app.avo.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
@@ -61,7 +63,8 @@ fun AvoRoot(preview: String? = null) {
     SideEffect { depth = nav.stack.size }
     val theme = app.avo.ui.theme.LocalAvo.current
     val reduce by Prefs.reduceMotion.collectAsStateWithLifecycle()
-    AnimatedContent(nav.top, transitionSpec = { theme.transition(forward, reduce) }, label = "nav") { r ->
+    // an opaque floor under the screens, so a fading screen never shows the phone's wallpaper through it
+    AnimatedContent(nav.top, androidx.compose.ui.Modifier.fillMaxSize().background(theme.paper), transitionSpec = { theme.transition(forward, reduce) }, label = "nav") { r ->
         when (r) {
             Route.Onboarding -> OnboardingScreen(nav)
             Route.Login -> LoginScreen(nav)
