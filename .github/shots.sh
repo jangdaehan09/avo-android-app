@@ -18,6 +18,9 @@ shot() { # name route theme wait
   adb exec-out screencap -p > "shots/$1.png"
 }
 adb logcat -c
+# the animated home: a late shot after the opening has had time to play, plus frame timings
+shot home-graphite-late home graphite 45
+adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 14
 done
