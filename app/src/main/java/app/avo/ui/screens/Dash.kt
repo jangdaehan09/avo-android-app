@@ -252,25 +252,45 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                 } }
         }
 
-        // 2 · hero, after the AI-home reference: label, bold two-line headline, pill button, and the ASTRA
-        // character — a soft sphere with ^ ^ eyes — sitting on the card's top-right corner and spilling past it
-        Box(Modifier.fillMaxWidth().padding(top = 44.dp)) {
-            Glass(Modifier.fillMaxWidth().height(196.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
-                Column(Modifier.fillMaxSize().padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Canvas(Modifier.size(7.dp)) { val p = 0.5f + 0.5f * sin(clock.value * 3f); drawCircle(Color(if (ready.isNotEmpty()) 0xFF6DC88F else 0xFFE6B55D).copy(alpha = 0.3f + 0.7f * p)) }
-                        Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "연결 필요"}", color = G.ink2, style = G.label)
-                    }
-                    Text("여러 AI를\n한 팀으로", color = G.ink, style = ts(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp), modifier = Modifier.padding(top = 10.dp))
-                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 19.sp))
-                    Spacer(Modifier.weight(1f))
-                    PillButton("토론 시작") { nav.go(Route.NewDebate()) }
+        // 2 · ASTRA stage, after the "Listening" phone: the chrome orb big and centred on a glow, HUD rings
+        // turning around it, the status under it, a glass pill, then quick-ask chips
+        Box(Modifier.fillMaxWidth().height(300.dp).rise(1).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val t = clock.value
+                val c = Offset(size.width / 2, size.height * 0.46f)
+                val pulse = 1f + 0.06f * sin(t * (if (running > 0) 2.4f else 1.1f))
+                drawCircle(Brush.radialGradient(listOf(Color(0x40C9D2DC), Color(0x149DB4D6), Color.Transparent), c, size.height * 0.62f * pulse), size.height * 0.62f * pulse, c)
+                val r = size.height * 0.4f
+                rotate(t * 7f, c) { for (k in 0 until 4) drawArc(Color(0x55FFFFFF), k * 90f + 12f, 46f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(1.2f)) }
+                rotate(-t * 12f, c) {
+                    val r1 = r - 16f
+                    for (i in 0 until 72) { val a = i * 5f * PI.toFloat() / 180; val l = if (i % 6 == 0) 8f else 3f
+                        drawLine(Color(if (i % 6 == 0) 0x55FFFFFF else 0x22FFFFFF), c + Offset(cos(a) * r1, sin(a) * r1), c + Offset(cos(a) * (r1 - l), sin(a) * (r1 - l)), 1f) }
                 }
+                // listening ripples
+                for (k in 0..2) { val p = ((t / 3f + k / 3f) % 1f); drawCircle(Color.White.copy(alpha = 0.10f * (1 - p)), r * (0.55f + 0.5f * p), c, style = Stroke(1.2f)) }
             }
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = (-58).dp).size(184.dp).rise(2).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }) {
-                AstraBuddy(thinking = running > 0)
+            Box(Modifier.offset(y = (-12).dp)) { Orb(196.dp, thinking = running > 0) }
+            Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = G.ink, style = ts(fontSize = 17.sp, fontWeight = FontWeight.Medium))
+                Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 16.sp))
             }
         }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).rise(2), horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }
+                .clickable { nav.go(Route.NewWork) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = G.ink, modifier = Modifier.size(15.dp))
+                Text("  맞는 AI 자동 배정", color = G.ink, fontSize = 12.sp)
+                Icon(Icons.Rounded.UnfoldMore, null, tint = G.faint, modifier = Modifier.padding(start = 6.dp).size(15.dp))
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp).rise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEach { q ->
+                Text(q, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x12FFFFFF))
+                    .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }.clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
 
         // 3 · glass control card (the "22°" card): a big thin number, an ON switch, round controls
         Glass(Modifier.fillMaxWidth().padding(top = 12.dp), 2, onClick = { nav.go(Route.Agents) }, pad = 16.dp) {
@@ -356,12 +376,6 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
 
         // 6 · explore: quick-ask chips, then list rows
         Section("탐색", null, 9) {}
-        Row(Modifier.horizontalScroll(rememberScrollState()).rise(10), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("이미지 만들어줘", "간단한 게임 만들어줘", "오늘 뉴스 정리", "코드 리뷰해줘", "기획서 초안").forEach { q ->
-                Text(q, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF))
-                    .border(1.dp, Color(0x2AFFFFFF), RoundedCornerShape(50)).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-        }
         Spacer(Modifier.height(10.dp))
         val rows = all.take(3).map { c -> Triple(c.title, when { c.kind == "work" -> "작업방"; c.kind == "chat" -> "대화"; c.status == "running" -> "진행 중"; c.status == "done" -> "결론 남"; else -> c.status } + " · " + ago(c.updated_at), { nav.go(convRoute(c)) }) }
             .ifEmpty { listOf(Triple("프로젝트와 기억", "토론과 결론을 주제별로 모아 두세요", { nav.go(Route.Projects) }), Triple("AI 연결하기", "API 키 또는 초대 링크로 연결해요", { nav.go(Route.Agents) })) }
@@ -386,43 +400,6 @@ private fun Section(title: String, more: String?, i: Int, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = G.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
         if (more != null) Text(more, color = G.faint, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onMore))
-    }
-}
-
-/**
- * ASTRA as a character: a soft matte sphere with a rim light, two "^ ^" eyes that blink and glance
- * around, a slow bob, and a glow under it. Busier and quicker while a debate is running.
- */
-@Composable
-private fun AstraBuddy(thinking: Boolean) {
-    val clock = LocalClock.current
-    Canvas(Modifier.fillMaxSize()) {
-        val t = clock.value
-        val r = size.minDimension * 0.36f
-        val bob = sin(t * (if (thinking) 2.6f else 1.3f)) * r * 0.06f
-        val c = Offset(center.x, center.y + bob)
-        // glow and shadow
-        drawCircle(Brush.radialGradient(listOf(Color(0x55C9D6C4), Color.Transparent), c, r * 1.6f), r * 1.6f, c)
-        drawOval(Brush.radialGradient(listOf(Color(0x66000000), Color.Transparent), Offset(center.x, center.y + r * 1.12f), r * 0.8f),
-            Offset(center.x - r * 0.8f, center.y + r * 1.0f), Size(r * 1.6f, r * 0.26f))
-        // body: matte sage-silver with a soft key light up-left and a rim light down-right
-        drawCircle(Brush.radialGradient(listOf(Color(0xFFE4E9E1), Color(0xFFA7B1A5), Color(0xFF5A6359), Color(0xFF2A2F2A)), c + Offset(-r * 0.35f, -r * 0.45f), r * 1.55f), r, c)
-        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color(0x66E8F0FF)), c + Offset(-r * 0.25f, -r * 0.25f), r * 1.25f), r, c)
-        drawCircle(Brush.radialGradient(listOf(Color(0xAAFFFFFF), Color.Transparent), c + Offset(-r * 0.42f, -r * 0.5f), r * 0.32f), r * 0.32f, c + Offset(-r * 0.42f, -r * 0.5f))
-        // eyes: "^ ^" arcs that glance and blink
-        val glance = Offset(sin(t * 0.45f) * r * 0.12f, cos(t * 0.31f) * r * 0.05f)
-        val bt = t % 4.2f
-        val blink = if (bt > 4.0f) 1f - kotlin.math.abs((bt - 4.1f) / 0.1f) else 0f
-        val eh = r * 0.17f * (1f - 0.85f * blink)
-        val ew = r * 0.2f
-        listOf(-1f, 1f).forEach { side ->
-            val e = c + glance + Offset(side * r * 0.3f, -r * 0.02f)
-            val p = Path().apply { moveTo(e.x - ew / 2, e.y + eh / 2); quadraticTo(e.x, e.y - eh * 1.1f, e.x + ew / 2, e.y + eh / 2) }
-            drawPath(p, Color(0x33000000), style = Stroke(r * 0.09f, cap = StrokeCap.Round))
-            drawPath(p, Color.White, style = Stroke(r * 0.07f, cap = StrokeCap.Round))
-        }
-        // thinking: a small orbiting spark
-        if (thinking) { val a = t * 3f; drawCircle(Color(0xFFF6F7F9), r * 0.05f, c + Offset(cos(a) * r * 1.25f, sin(a) * r * 0.45f)) }
     }
 }
 
