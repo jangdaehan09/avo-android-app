@@ -47,6 +47,10 @@ class Navigator(start: Route) {
     fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
     fun reset(r: Route) { stack.clear(); stack += r }
     fun replace(r: Route) { stack[stack.lastIndex] = r }
+    /** Go to [r], but if [r] is the screen right under this one, just go back to it (no A→B→A→B pile-up). */
+    fun swap(r: Route) { if (stack.size > 1 && stack[stack.lastIndex - 1] == r) back() else replace(r) }
+    /** A bottom tab: Home, or Home with the tab on top, so Back from any tab lands on Home instead of walking every tab visited. */
+    fun tab(r: Route) { if (top == r) return; stack.clear(); stack += Route.Home; if (r != Route.Home) stack += r }
 }
 
 @Composable
@@ -62,8 +66,17 @@ fun AvoRoot(preview: String? = null) {
     SideEffect { depth = nav.stack.size }
     val theme = app.avo.ui.theme.LocalAvo.current
     val reduce by Prefs.reduceMotion.collectAsStateWithLifecycle()
+    // each screen in the stack keeps its saveable state (scroll position, typed drafts) while a screen above it is open,
+    // so Back returns to the same place in a long list instead of the top; popped screens forget theirs
+    val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val keys = remember { mutableSetOf<String>() }
+    val live = nav.stack.mapIndexed { i, r -> "$i:$r" }.toSet()
+    SideEffect { (keys - live).forEach { holder.removeState(it) }; keys.retainAll(live); keys += live }
+    val topKey = "${nav.stack.lastIndex}:${nav.top}"
     // an opaque floor under the screens, so a fading screen never shows the phone's wallpaper through it
-    AnimatedContent(nav.top, androidx.compose.ui.Modifier.fillMaxSize().background(theme.paper), transitionSpec = { theme.transition(forward, reduce) }, label = "nav") { r ->
+    AnimatedContent(nav.top to topKey, androidx.compose.ui.Modifier.fillMaxSize().background(theme.paper), transitionSpec = { theme.transition(forward, reduce) }, label = "nav",
+        contentKey = { it.second }) { (r, key) ->
+        holder.SaveableStateProvider(key) {
         when (r) {
             Route.Onboarding -> OnboardingScreen(nav)
             Route.Login -> LoginScreen(nav)
@@ -89,6 +102,7 @@ fun AvoRoot(preview: String? = null) {
             Route.NewWork -> NewWorkScreen(nav)
             Route.Tools -> ToolsScreen(nav)
             is Route.Work -> WorkScreen(nav, r.id, r.draft)
+        }
         }
     }
 }

@@ -204,7 +204,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             when {
                 phase is Phase.Done || (c?.status == "done" && run == null) ->
-                    GlassBtn("ASTRA 결론 보기", { nav.replace(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
+                    GlassBtn("ASTRA 결론 보기", { nav.swap(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
                 running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
@@ -449,7 +449,7 @@ fun ResultScreen(nav: Navigator, id: String) {
         k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(18.dp))
         Column(Modifier.rise(9)) {
-        GlassBtn("토론 다시 보기", { nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
+        GlassBtn("토론 다시 보기", { if (nav.stack.getOrNull(nav.stack.lastIndex - 1) == Route.Debate(id)) nav.back() else nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassBtn("기억에 저장", {
                 scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
