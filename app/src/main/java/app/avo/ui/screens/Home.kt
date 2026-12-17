@@ -82,13 +82,13 @@ fun HomeScreen(nav: Navigator) {
         Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(236.dp).themeCard(t).slab(t, heroShape, 20.dp).clip(heroShape)
             .background(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(820f, 300f), radius = 700f))
             .clickable { nav.go(Route.FullScale) }) {
-            Box(Modifier.align(Alignment.CenterEnd).offset(x = 36.dp)) { Orb(250.dp) }
-            Column(Modifier.fillMaxHeight().padding(22.dp).fillMaxWidth(0.58f)) {
+            Box(Modifier.align(Alignment.CenterEnd).offset(x = 58.dp)) { Orb(240.dp) }
+            Column(Modifier.fillMaxHeight().padding(22.dp).fillMaxWidth(0.6f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(7.dp).clip(CircleShape).background(if (ready.isNotEmpty()) t.ok else t.warn))
                     Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "AI 연결 필요"}", color = t.ink2, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp))
                 }
-                Text("여러 AI를\n하나의 지능으로", color = t.ink, style = MaterialTheme.typography.displaySmall.copy(fontSize = 27.sp, lineHeight = 33.sp), modifier = Modifier.padding(top = 14.dp))
+                Text("여러 AI를\n한 팀으로", color = t.ink, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), modifier = Modifier.padding(top = 14.dp))
                 Spacer(Modifier.weight(1f))
                 Row(Modifier.clip(RoundedCornerShape(50)).background(Mat.chrome(t.pri)).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
