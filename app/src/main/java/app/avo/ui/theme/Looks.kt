@@ -46,7 +46,7 @@ fun texBrush(@DrawableRes res: Int): ShaderBrush {
 
 /** Card surface: the theme's slab, let a little of the background through, then its grain. */
 @Composable
-fun Modifier.cardMaterial(t: AvoTheme, shape: Shape, elevation: androidx.compose.ui.unit.Dp): Modifier {
+fun Modifier.cardMaterial(t: AvoTheme, shape: androidx.compose.ui.graphics.Shape, elevation: androidx.compose.ui.unit.Dp): Modifier {
     val l = t.look()
     val tex = texBrush(l.tex)
     val fill = Brush.verticalGradient(listOf(Mat.top(t).copy(alpha = l.cardAlpha), Mat.bottom(t).copy(alpha = (l.cardAlpha + 0.06f).coerceAtMost(1f))))
@@ -60,7 +60,7 @@ private val GOLD = Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFC9A0
 /** Text colour that sits on a theme's main button. */
 fun AvoTheme.buttonInk(accent: Boolean): Color = when (look().button) {
     ButtonMat.Frost -> ink
-    ButtonMat.Velvet -> accent2.takeIf { !accent } ?: Color(0xFFF4E3B0)
+    ButtonMat.Velvet -> Color(0xFFF4E3B0)
     ButtonMat.Neon -> accent
     ButtonMat.Gold -> Color(0xFF1A1206)
     ButtonMat.Petal -> Color(0xFF4A2030)
@@ -70,7 +70,7 @@ fun AvoTheme.buttonInk(accent: Boolean): Color = when (look().button) {
 
 /** The main button's finish, drawn per theme: chrome, frosted glass, stone, velvet, candy, pumpkin, sea glass, petal, wood, leaf, neon, pixel, gold foil, crystal. */
 @Composable
-fun Modifier.buttonMaterial(t: AvoTheme, shape: Shape, accent: Boolean): Modifier {
+fun Modifier.buttonMaterial(t: AvoTheme, shape: androidx.compose.ui.graphics.Shape, accent: Boolean): Modifier {
     val l = t.look()
     val base = if (accent) t.accent else t.pri
     val sh = Mat.shadowColor(t)
