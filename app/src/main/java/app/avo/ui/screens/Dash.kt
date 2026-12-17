@@ -131,6 +131,7 @@ private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean =
     val clock = LocalClock.current
     return this
         .clip(shape)
+        .background(app.avo.ui.GlassSmoke)
         .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
         .drawWithContent {
             drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
@@ -242,12 +243,12 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     }) {
         // 1 · greeting: avatar, hello, bell
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).glass(22.dp, 0).clickable(onClickLabel = "설정") { nav.go(Route.Settings) }.semantics { contentDescription = "설정" }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).glass(24.dp, 0).clickable(onClickLabel = "설정") { nav.go(Route.Settings) }.semantics { contentDescription = "설정" }, contentAlignment = Alignment.Center) {
                 Text((name ?: "a").take(1).uppercase(), color = G.ink, style = ts(fontSize = 17.sp, fontWeight = FontWeight.Light))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(if (name != null) "$hi, $name" else hi, color = G.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("오늘은 어떤 일을 맡길까요?", color = G.faint, fontSize = 12.sp)
+                Text("오늘은 어떤 일을 맡길까요?", color = G.ink2, fontSize = 12.sp)
             }
             Box { RoundGlyph(Icons.Rounded.NotificationsNone, "알림") { nav.go(Route.Inbox) }
                 if (unread > 0) Canvas(Modifier.align(Alignment.TopEnd).size(14.dp)) {
@@ -281,7 +282,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).rise(2), horizontalArrangement = Arrangement.Center) {
-            Row(Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF)).drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }
+            Row(Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(app.avo.ui.GlassSmoke).background(Color(0x14FFFFFF)).drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }
                 .clickable { nav.go(Route.NewWork) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.AutoAwesome, null, tint = G.ink, modifier = Modifier.size(15.dp))
                 Text("  맞는 AI 자동 배정", color = G.ink, fontSize = 12.sp)
@@ -290,8 +291,10 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
         }
         FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp).rise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEach { q ->
-                Text(q, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x12FFFFFF))
-                    .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }.clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                Box(Modifier.heightIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null) { ask(q) }, contentAlignment = Alignment.Center) {
+                    Text(q, color = G.ink, fontSize = 12.sp, modifier = Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(app.avo.ui.GlassSmoke).background(Color(0x12FFFFFF))
+                        .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }.wrapContentHeight().padding(horizontal = 14.dp, vertical = 9.dp))
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -301,7 +304,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("ASTRA 코어", color = G.ink, fontSize = 15.sp)
-                    Text("연결된 AI · 결론 $done · 진행 $running", color = G.faint, fontSize = 11.sp)
+                    Text("결론 $done · 진행 중 $running", color = G.ink2, fontSize = 11.sp)
                 }
                 Toggle(astraOn) { astraOn = it }
             }
@@ -430,10 +433,13 @@ private fun PillButton(label: String, small: Boolean = false, onClick: () -> Uni
 @Composable
 private fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
-    Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(50)).background(Color(if (on) 0x40FFFFFF else 0x18FFFFFF))
-        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).toggleable(on, role = Role.Switch, onValueChange = onChange).padding(3.dp)) {
-        Text(if (on) "ON" else "OFF", color = G.ink2, fontSize = 9.sp, modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
-        Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(CircleShape).background(Brush.radialGradient(listOf(G.silverHi, G.silverMid))))
+    // 48dp touch band around the 28dp switch; ON is a silver track, OFF a dark one, so the two never look alike
+    Box(Modifier.toggleable(on, interactionSource = null, indication = null, role = Role.Switch, onValueChange = onChange).padding(vertical = 10.dp)) {
+    Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(50)).background(Color(if (on) 0xCCC9CED6.toInt() else 0x660A0B0E))
+        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).padding(3.dp)) {
+        Text(if (on) "ON" else "OFF", color = if (on) Color(0xFF1A1C20) else G.ink2, fontSize = 10.sp, modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
+        Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(CircleShape).background(Brush.radialGradient(if (on) listOf(Color(0xFF55585E), Color(0xFF1A1C20)) else listOf(G.silverHi, G.silverMid))))
+    }
     }
 }
 
@@ -444,7 +450,7 @@ private fun RoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.4f, stiffness = 800f), label = "key")
     val clock = LocalClock.current
-    Box(Modifier.size(38.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape)
+    Box(Modifier.size(44.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape)
         .background(Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x06FFFFFF))))
         .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value); rotate(clock.value * (30f + i * 9f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x99FFFFFF)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
         .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
@@ -495,7 +501,7 @@ private fun RoundGlyph(icon: ImageVector, label: String, onClick: () -> Unit) {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "g")
-    Box(Modifier.size(40.dp).graphicsLayer { scaleX = s; scaleY = s }.glass(20.dp, label.length, pressed).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = s; scaleY = s }.glass(24.dp, label.length, pressed).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = G.ink2, modifier = Modifier.size(18.dp))
     }
 }
