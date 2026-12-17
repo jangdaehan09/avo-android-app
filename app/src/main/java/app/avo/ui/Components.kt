@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +66,7 @@ fun Screen(
     val t = avo
     Box(Modifier.fillMaxSize().background(t.paper)) {
         Image(LocalBackdrop.current, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        PhotoVeil()
         ThemeBackdrop(Modifier.fillMaxSize())
         backdrop?.invoke()
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
@@ -73,13 +75,40 @@ fun Screen(
                 Text(title.orEmpty(), style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 actions()
             }
-            val m = Modifier.weight(1f).fillMaxWidth().let { if (scroll) it.verticalScroll(rememberScrollState()) else it }
+            // scrolling content fades out at its edges instead of being cut by a hard line under the header and above the bars
+            val m = Modifier.weight(1f).fillMaxWidth().let { if (scroll) it.scrollFade(top = 10.dp, bottom = if (bottom != null || tab != null) 28.dp else 16.dp).verticalScroll(rememberScrollState()) else it }
             Column(m.padding(horizontal = 20.dp), content = content)
             bottom?.invoke()
             if (tab != null && nav != null) TabBar(tab, nav)
         }
     }
 }
+
+/**
+ * A quiet veil between the theme photo and everything else: darker (or lighter, on light themes) behind the status bar
+ * and the header, and a touch over the whole picture, so titles and greetings stay readable over busy photos
+ * (chrome ribbons, leaves, moons). The living effects are drawn above it, so they keep their full brightness.
+ */
+@Composable
+private fun PhotoVeil() {
+    val t = avo
+    val c = if (t.dark) Color.Black else Color.White
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(c.copy(alpha = if (t.dark) 0.16f else 0.10f))
+        drawRect(Brush.verticalGradient(listOf(c.copy(alpha = if (t.dark) 0.55f else 0.5f), c.copy(alpha = 0f)), startY = 0f, endY = 190.dp.toPx()))
+    }
+}
+
+/** Fades content out over [top] and [bottom] at the edges of a scrolling area. */
+fun Modifier.scrollFade(top: Dp, bottom: Dp): Modifier = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val h = size.height
+        if (h <= 0f) return@drawWithContent
+        val a = (top.toPx() / h).coerceIn(0f, 0.4f); val b = (1f - bottom.toPx() / h).coerceIn(0.6f, 1f)
+        drawRect(Brush.verticalGradient(0f to Color.Transparent, a to Color.Black, b to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+    }
 
 /** Floating smoked-glass tab bar; the current tab sits in a chrome capsule. */
 @Composable
@@ -132,9 +161,9 @@ private fun SkinTabBar(current: Tab, nav: Navigator) {
 @Composable
 fun GlassIcon(icon: ImageVector, label: String, onClick: () -> Unit, badge: Int = 0, iconMod: Modifier = Modifier) {
     val t = avo
-    Box(Modifier.size(44.dp).slab(t, CircleShape, 8.dp, Mat.glass(t)).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).slab(t, CircleShape, 8.dp, Mat.glass(t)).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = t.ink, modifier = iconMod.size(20.dp))
-        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(9.dp).size(8.dp).clip(CircleShape).background(t.accent))
+        if (badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(8.dp).clip(CircleShape).background(t.accent))
     }
 }
 
@@ -202,7 +231,7 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(50) else t.ctlShape()
     Row(
         modifier.let { if (selected) it.buttonMaterial(t, shape, false) else it.slab(t, shape, 2.dp, Mat.glass(t)) }.clip(shape)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.let { it(); Spacer(Modifier.width(6.dp)) }
@@ -273,9 +302,9 @@ fun AgentFace(key: String, size: Dp = 36.dp, ring: Boolean = false) {
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, more: String? = null, onMore: (() -> Unit)? = null) {
     val t = avo
-    Row(modifier.fillMaxWidth().padding(top = 26.dp, bottom = 10.dp, start = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 2.dp, start = 2.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        if (more != null && onMore != null) Text(more, color = t.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore))
+        if (more != null && onMore != null) Text(more, color = t.ink2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }
 

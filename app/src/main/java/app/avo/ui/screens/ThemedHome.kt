@@ -127,6 +127,8 @@ private fun Modifier.tGlass(seed: Int, pressed: Boolean = false, shape: androidx
             skinDecoOutside(s, s.time(clock.value), seed, r)
         }
         .clip(sh)
+        // the page colour under the glass (same as cards on every other screen), or busy photos show straight through the text
+        .background(t.skinBase(s))
         .background(Brush.verticalGradient(s.fill))
         .then(if (pressed) Modifier.background(s.press) else Modifier)
         .drawWithContent {
@@ -201,7 +203,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
     }) {
         // 1 · greeting
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).tRise(0), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).tGlass(0, shape = if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).tGlass(0, shape = if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
                 Text((name ?: "a").take(1).uppercase(), color = skin.ink, style = type.titleMedium.copy(fontWeight = FontWeight.Light, fontSize = 17.sp))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -229,15 +231,18 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
         }
         val pill = t.skinPill()
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).tRise(2), horizontalArrangement = Arrangement.Center) {
-            Row(Modifier.tGlass(30, shape = pill).clickable { nav.go(Route.NewWork) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = if (skin.deco == SkinDeco.Hud) t.accent else skin.ink, modifier = Modifier.size(15.dp))
-                Text("  맞는 AI 자동 배정", color = skin.ink, style = type.labelMedium)
+            Row(Modifier.heightIn(min = 40.dp).tGlass(30, shape = pill).clickable { nav.go(Route.NewWork) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = if (skin.deco == SkinDeco.Hud) t.accent else skin.ink, modifier = Modifier.size(16.dp))
+                Text("  맞는 AI 자동 배정", color = skin.ink, style = type.labelLarge.copy(fontSize = 13.sp))
                 Icon(Icons.Rounded.UnfoldMore, null, tint = skin.faint, modifier = Modifier.padding(start = 6.dp).size(15.dp))
             }
         }
-        FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp).tRise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // each chip sits in a 48dp-tall touch band; the visible pill is 36dp, so rows read 12dp apart
+        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp).tRise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEachIndexed { i, q ->
-                Text(q, color = skin.ink2, style = type.labelMedium, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
+                Box(Modifier.clickable(interactionSource = null, indication = null) { ask(q) }.padding(vertical = 6.dp)) {
+                    Text(q, color = skin.ink, style = type.labelMedium, maxLines = 1, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 10.dp))
+                }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -247,7 +252,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("ASTRA 코어", color = skin.ink, style = type.titleSmall.copy(fontSize = 15.sp))
-                    Text("연결된 AI · 결론 $done · 진행 $running", color = skin.faint, style = type.bodySmall.copy(fontSize = 11.sp))
+                    Text("연결된 AI ${ready.size} · 결론 $done · 진행 $running", color = skin.ink2, style = type.bodySmall)
                 }
                 TToggle(astraOn) { astraOn = it }
             }
@@ -298,7 +303,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(pill).background(skin.well)
                 .border(1.dp, skin.wellRim, pill).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = skin.faint, style = type.labelSmall.copy(fontSize = 10.sp))
+                    Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = skin.faint, style = type.labelSmall)
                     Text(last?.title ?: "첫 토론을 열어 보세요", color = skin.ink, style = type.bodyMedium.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 TPill(if (last != null) "이어 하기" else "시작", small = true) { if (last != null) nav.go(convRoute(last)) else nav.go(Route.NewDebate()) }
@@ -354,7 +359,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
                 }
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(title, color = skin.ink, style = type.bodyMedium.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sub, color = skin.faint, style = type.labelSmall.copy(fontSize = 10.sp), maxLines = 1)
+                    Text(sub, color = skin.faint, style = type.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = skin.faint)
             }
@@ -368,9 +373,9 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
 @Composable
 private fun TSection(title: String, more: String?, i: Int, onMore: () -> Unit) {
     val s = LocalSkin.current
-    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp).tRise(i), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).tRise(i), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = s.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        if (more != null) Text(more, color = s.faint, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore))
+        if (more != null) Text(more, color = s.ink2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }
 
@@ -421,10 +426,13 @@ private fun TToggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val x by animateFloatAsState(if (on) 1f else 0f, if (s.motion == SkinMotion.Step) snap<Float>() else spring<Float>(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
     val track = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) RoundedCornerShape(50) else t.skinPill()
     val knob = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) CircleShape else t.skinPill()
+    // a 48dp touch band around the 28dp switch
+    Box(Modifier.clickable(interactionSource = null, indication = null) { onChange(!on) }.padding(vertical = 10.dp)) {
     Box(Modifier.width(54.dp).height(28.dp).clip(track).background(if (on) t.accent.copy(alpha = if (s.dark) 0.35f else 0.25f) else s.well)
         .border(if (s.deco == SkinDeco.Pixel) 2.dp else 1.dp, s.wellRim, track).clickable { onChange(!on) }.padding(3.dp)) {
-        Text(if (on) "ON" else "OFF", color = s.ink2, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
+        Text(if (on) "ON" else "OFF", color = s.ink2, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
         Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(knob).background(Brush.radialGradient(if (on) listOf(lerpWhite(t.accent), t.accent) else listOf(Color.White, Color(0xFFB9BDC3)))))
+    }
     }
 }
 
@@ -440,12 +448,12 @@ private fun TRoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
     val sc by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.4f, stiffness = 800f), label = "key")
     val clock = LocalTClock.current
     val sh = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) CircleShape else t.skinPill()
-    Box(Modifier.size(38.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(20 + i, pressed, sh)
+    Box(Modifier.size(44.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(20 + i, pressed, sh)
         .drawWithContent { drawContent()
             if (sh == CircleShape && s.sweep.alpha > 0f) rotate(s.time(clock.value) * (30f + i * 9f)) {
                 drawArc(Brush.sweepGradient(listOf(Color.Transparent, s.rimA.copy(alpha = 0.6f)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
         .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (s.deco == SkinDeco.Hud) t.accent else s.ink, modifier = Modifier.size(17.dp))
+        Icon(icon, null, tint = if (s.deco == SkinDeco.Hud) t.accent else s.ink, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -457,8 +465,8 @@ private fun TRoundGlyph(icon: ImageVector, label: String, onClick: () -> Unit) {
     val pressed by src.collectIsPressedAsState()
     val sc by animateFloatAsState(if (pressed) 0.88f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "g")
     val sh = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) CircleShape else t.skinPill()
-    Box(Modifier.size(40.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(label.length, pressed, sh).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = s.ink2, modifier = Modifier.size(18.dp))
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(label.length, pressed, sh).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = s.ink, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -563,7 +571,7 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
                     cursorBrush = SolidColor(t.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
             }
-            Box(Modifier.size(40.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Mic, "음성", tint = s.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
                 Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                     .clip(if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).background(t.accent), contentAlignment = Alignment.Center) {

@@ -52,6 +52,12 @@ import kotlin.math.sin
 /** True when the screen should look like the graphite home: clear glass over dark graphite. */
 val AvoTheme.isGlass: Boolean get() = id == "graphite" || (id == "studio" && Prefs.studioBase == "graphite")
 
+/**
+ * Smoke under graphite glass. The glass itself is nearly clear, and over the chrome-ribbon photo text on it was
+ * unreadable; this tinted layer under every glass surface keeps the frosted look and gives text a dark ground.
+ */
+val GlassSmoke = Color(0xA60E0F12)
+
 object Silver {
     val hi = Color(0xFFF6F7F9); val mid = Color(0xFFA4A8AE); val lo = Color(0xFF3A3C40)
     val ink = Color(0xFF15161A)
@@ -172,6 +178,7 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pre
     val tone = t.glassTone()
     val clock = LocalGlassClock.current
     val base = if (t.isGlass) this.clip(shape)
+        .background(GlassSmoke)
         .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
     else this.themeCard(t).cardMaterial(t, shape, if (pressed) 2.dp else 8.dp).clip(shape)
     return base
@@ -219,7 +226,7 @@ fun GlassBtn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, k
     val fg = when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
     Row(
         modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(shape)
-            .let { if (solid) it.background(Silver.pill) else it.background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x1EFFFFFF), Color(0x08FFFFFF)))) }
+            .let { if (solid) it.background(Silver.pill) else it.background(GlassSmoke).background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x1EFFFFFF), Color(0x08FFFFFF)))) }
             .let { if (kind == Kind.Danger) it.background(t.err.copy(alpha = 0.10f)) else it }
             .drawWithContent {
                 drawContent()
@@ -255,10 +262,10 @@ fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val shape = RoundedCornerShape(50)
     Row(
         modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
-            .background(Color(0x14FFFFFF))
+            .background(GlassSmoke).background(Color(0x14FFFFFF))
             .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
             .border(1.dp, Color(0x2AFFFFFF), shape)
-            .clickable(src, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .clickable(src, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.let { it(); Spacer(Modifier.width(6.dp)) }
@@ -285,7 +292,7 @@ fun GlassField(
             keyboardOptions = KeyboardOptions(keyboardType = keyboard), interactionSource = src,
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth().clip(shape)
-                .background(Brush.verticalGradient(listOf(Color(0x38000000), Color(0x0EFFFFFF))))
+                .background(Brush.verticalGradient(listOf(Color(0xB0060708), Color(0x99121316))))
                 .border(1.dp, if (error != null) SolidColor(t.err) else Brush.verticalGradient(listOf(Color(0x30000000), Color.White.copy(alpha = 0.16f + 0.3f * lit))), shape)
                 .padding(horizontal = 18.dp, vertical = 15.dp),
             decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, color = t.muted, style = MaterialTheme.typography.bodyLarge); inner() } },
@@ -304,9 +311,10 @@ fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = tru
     }
     val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
     Box(Modifier.width(52.dp).height(30.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50))
-        .background(lerp(Color(0x18FFFFFF), Color(0x50FFFFFF), x))
+        .background(GlassSmoke).background(Silver.pill, alpha = x).background(Color(0x18FFFFFF))
         .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable(enabled = enabled) { onChange(!on) }.padding(3.dp)) {
-        Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(CircleShape).background(Brush.radialGradient(listOf(Silver.hi, Silver.mid))))
+        Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(CircleShape)
+            .background(Brush.radialGradient(if (on) listOf(Color(0xFF55585E), Silver.ink) else listOf(Silver.hi, Silver.mid))))
     }
 }
 
@@ -402,7 +410,7 @@ fun GlassBackdrop() {
 
 /** Small round glass key with an icon (send, stop, add); pops when pressed. */
 @Composable
-fun GlassKey(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, solid: Boolean = false, tint: Color? = null, enabled: Boolean = true, size: Dp = 44.dp) {
+fun GlassKey(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, solid: Boolean = false, tint: Color? = null, enabled: Boolean = true, size: Dp = 48.dp) {
     val t = avo
     val src = remember { MutableInteractionSource() }
     val s by pressScale(src, 0.86f)
@@ -411,7 +419,7 @@ fun GlassKey(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Mo
     val fill: Brush = when {
         solid && t.isGlass -> Brush.radialGradient(listOf(Silver.hi, Silver.mid))
         solid -> Mat.chrome(t.accent)
-        t.isGlass -> Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x06FFFFFF)))
+        t.isGlass -> Brush.verticalGradient(listOf(Color(0xB0303237), Color(0xA6121316)))
         else -> Mat.slab(t)
     }
     val fg = tint ?: when { solid && t.isGlass -> Silver.ink; solid -> t.accentInk; else -> t.ink }
