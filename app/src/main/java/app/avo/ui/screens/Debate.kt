@@ -182,7 +182,9 @@ fun DebateScreen(nav: Navigator, id: String) {
     var note by remember { mutableStateOf("") }
     var askStop by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
-    LaunchedEffect(id) {
+    var askResume by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) {
         runCatching {
             conv = Supa.conversation(id)
             if (run == null) history = Supa.messages(id)
@@ -211,14 +213,16 @@ fun DebateScreen(nav: Navigator, id: String) {
                     GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }, solid = note.isNotBlank())
                 }
                 c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
-                    val r = Runs.debate(c); run = r; r.start(resume = true)
+                    // a paid call, so it asks first like "토론 시작" does (unless the user turned the check off)
+                    if (Prefs.confirmPaid && DebateRun.estimateKrw(c.team, c.rounds) > 0.0) askResume = true
+                    else { val r = Runs.debate(c); run = r; r.start(resume = true) }
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
             }
         }
     }) {
         PhaseBar(phase, spent)
         if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
-        if (err != null) ErrorNote(err!!)
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
@@ -252,6 +256,10 @@ fun DebateScreen(nav: Navigator, id: String) {
     if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
     if (askStop) Confirm("토론을 멈출까요?", "지금까지 나온 말은 저장돼요. 결론은 쓰지 않아요.", "멈추기", { askStop = false; run?.stop() }, { askStop = false }, danger = true)
     menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
+    if (askResume) c?.let { cc ->
+        Confirm("이어서 진행할까요?", "남은 라운드를 이어서 해요. 예상 약 ${"%,.0f".format(DebateRun.estimateKrw(cc.team, cc.rounds))}원까지 각 AI 회사 계정에 청구될 수 있어요.",
+            "진행", { askResume = false; val r = Runs.debate(cc); run = r; r.start(resume = true) }, { askResume = false })
+    }
 }
 
 @Composable
@@ -398,7 +406,8 @@ fun ResultScreen(nav: Navigator, id: String) {
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var savedNote by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
     val k = c?.conclusion
     fun list(key: String) = (k?.get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
@@ -413,8 +422,8 @@ fun ResultScreen(nav: Navigator, id: String) {
                 Modifier.graphicsLayer { val k = 1f + 0.12f * pop * (1f - pop) * 4f; scaleX = k; scaleY = k }, tint = if (c.favorite) t.warn else t.ink)
         }
     }) {
-        if (err != null) ErrorNote(err!!)
-        if (c == null) { GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
+        if (c == null) { if (err == null) GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
         Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp).rise(0))
         GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), 1, pad = 20.dp, tint = if (t.isGlass) null else t.wash2) {
             Row(verticalAlignment = Alignment.CenterVertically) {

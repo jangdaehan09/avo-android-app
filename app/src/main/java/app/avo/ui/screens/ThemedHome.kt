@@ -1,5 +1,9 @@
 package app.avo.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -201,7 +205,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
     }) {
         // 1 · greeting
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).tRise(0), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).tGlass(0, shape = if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).tGlass(0, shape = if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).clickable(onClickLabel = "설정") { nav.go(Route.Settings) }.semantics { contentDescription = "설정" }, contentAlignment = Alignment.Center) {
                 Text((name ?: "a").take(1).uppercase(), color = skin.ink, style = type.titleMedium.copy(fontWeight = FontWeight.Light, fontSize = 17.sp))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -422,7 +426,7 @@ private fun TToggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val track = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) RoundedCornerShape(50) else t.skinPill()
     val knob = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) CircleShape else t.skinPill()
     Box(Modifier.width(54.dp).height(28.dp).clip(track).background(if (on) t.accent.copy(alpha = if (s.dark) 0.35f else 0.25f) else s.well)
-        .border(if (s.deco == SkinDeco.Pixel) 2.dp else 1.dp, s.wellRim, track).clickable { onChange(!on) }.padding(3.dp)) {
+        .border(if (s.deco == SkinDeco.Pixel) 2.dp else 1.dp, s.wellRim, track).toggleable(on, role = Role.Switch, onValueChange = onChange).padding(3.dp)) {
         Text(if (on) "ON" else "OFF", color = s.ink2, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
         Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(knob).background(Brush.radialGradient(if (on) listOf(lerpWhite(t.accent), t.accent) else listOf(Color.White, Color(0xFFB9BDC3)))))
     }
@@ -445,7 +449,7 @@ private fun TRoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
             if (sh == CircleShape && s.sweep.alpha > 0f) rotate(s.time(clock.value) * (30f + i * 9f)) {
                 drawArc(Brush.sweepGradient(listOf(Color.Transparent, s.rimA.copy(alpha = 0.6f)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
         .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = if (s.deco == SkinDeco.Hud) t.accent else s.ink, modifier = Modifier.size(17.dp))
+        Icon(icon, when (icon) { Icons.Rounded.Groups -> "작업방"; Icons.Rounded.Forum -> "토론"; Icons.Rounded.GraphicEq -> "음성"; else -> null }, tint = if (s.deco == SkinDeco.Hud) t.accent else s.ink, modifier = Modifier.size(17.dp))
     }
 }
 
