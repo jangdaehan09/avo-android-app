@@ -278,7 +278,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
                     if (c.grow > 0 && c.pts.size < 22) {
                         val last = c.pts.last()
                         c.dir += (rf() - 0.5f) * 0.7f
-                        val len = 9f + rf() * 15f
+                        val len = 5f + rf() * 9f
                         c.pts += Offset(last.x + cos(c.dir) * len, last.y + sin(c.dir) * len)
                         if (rf() < 0.14f && c.branchOf < 0) { born += Crack(mutableListOf(c.pts.last()), c.dir + (if (rnd.nextBoolean()) 0.9f else -0.9f), 1f, 0f, 1); fx += P(c.pts.last().x, c.pts.last().y, r = 5f + rf() * 6f, c = 4) }
                     } else c.grow = 0f
@@ -795,11 +795,11 @@ private class Sim(val t: AvoTheme, val level: Int) {
             if (keep < 2) continue
             val path = Path().apply { moveTo(c.pts[0].x, c.pts[0].y); for (i in 1 until keep) lineTo(c.pts[i].x, c.pts[i].y) }
             val a = 1f - heal
-            drawPath(path, c0.copy(alpha = 0.10f * a), style = Stroke(14f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(path, c1.copy(alpha = 0.25f * a), style = Stroke(5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawPath(path, Color.White.copy(alpha = 0.95f * a), style = Stroke(1.3f, join = StrokeJoin.Round))
-            translate(2.5f, 1.5f) { drawPath(path, c1.copy(alpha = 0.6f * a), style = Stroke(0.9f)) }
-            translate(-1.5f, 2f) { drawPath(path, Color(0xFF8AD8FF).copy(alpha = 0.45f * a), style = Stroke(0.8f)) }
+            drawPath(path, c0.copy(alpha = 0.08f * a), style = Stroke(6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, c1.copy(alpha = 0.2f * a), style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawPath(path, Color.White.copy(alpha = 0.85f * a), style = Stroke(0.6f, join = StrokeJoin.Round))
+            translate(1.2f, 0.7f) { drawPath(path, c1.copy(alpha = 0.55f * a), style = Stroke(0.4f)) }
+            translate(-0.7f, 1f) { drawPath(path, Color(0xFF8AD8FF).copy(alpha = 0.4f * a), style = Stroke(0.4f)) }
         }
         for (e in fx) when (e.c) {
             4 -> star4(Offset(e.x, e.y), e.r, Color.White, sin(e.life / 1.2f * PI.toFloat()))
