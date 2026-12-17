@@ -59,12 +59,14 @@ enum class Tab(val label: String, val icon: ImageVector) {
 fun Screen(
     title: String?, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {},
     bottom: @Composable (() -> Unit)? = null, scroll: Boolean = true, tab: Tab? = null, nav: Navigator? = null,
+    backdrop: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val t = avo
     Box(Modifier.fillMaxSize().background(t.paper)) {
         Image(LocalBackdrop.current, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         ThemeBackdrop(Modifier.fillMaxSize())
+        backdrop?.invoke()
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (title != null || onBack != null) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) { GlassIcon(Icons.AutoMirrored.Rounded.ArrowBack, "뒤로", onBack); Spacer(Modifier.width(12.dp)) }

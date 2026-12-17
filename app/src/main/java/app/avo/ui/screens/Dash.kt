@@ -188,17 +188,17 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     val doneFrac by animateFloatAsState(if (all.isEmpty()) 0f else done / all.size.toFloat(), tween(1400, 300, FastOutSlowInEasing), label = "dial")
 
     CompositionLocalProvider(LocalClock provides clock) {
-    Screen(null, tab = Tab.Home, nav = nav, bottom = { AskPill(ask) { nav.go(Route.Voice) } }) {
+    Screen(null, tab = Tab.Home, nav = nav, bottom = { AskPill(ask) { nav.go(Route.Voice) } }, backdrop = {
         // drifting light behind the glass, so the frost has something to show
-        Box(Modifier.fillMaxWidth().height(0.dp).drawWithContent {
+        Canvas(Modifier.fillMaxSize()) {
             val t = clock.value
-            val w = size.width
-            fun glow(c: Color, x: Float, y: Float, r: Float) = drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), Offset(x, y), r), r, Offset(x, y))
-            glow(Color(0x2E9DB4D6), w * (0.2f + 0.15f * sin(t * 0.21f)), 320f + 120f * cos(t * 0.17f), w * 0.6f)
-            glow(Color(0x24E2C9A6), w * (0.85f + 0.1f * cos(t * 0.15f)), 1100f + 160f * sin(t * 0.13f), w * 0.55f)
-            glow(Color(0x1FB9C3D0), w * (0.4f + 0.2f * sin(t * 0.11f + 2f)), 1900f, w * 0.7f)
-        })
-
+            val w = size.width; val h = size.height
+            fun glow(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x, y), r))
+            glow(Color(0x339DB4D6), w * (0.2f + 0.15f * sin(t * 0.21f)), h * (0.15f + 0.05f * cos(t * 0.17f)), w * 0.7f)
+            glow(Color(0x28E2C9A6), w * (0.85f + 0.1f * cos(t * 0.15f)), h * (0.5f + 0.07f * sin(t * 0.13f)), w * 0.6f)
+            glow(Color(0x22B9C3D0), w * (0.4f + 0.2f * sin(t * 0.11f + 2f)), h * 0.85f, w * 0.75f)
+        }
+    }) {
         // top bar
         Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
             RoundGlyph(Icons.Rounded.Search, "기록 검색") { nav.go(Route.History) }
