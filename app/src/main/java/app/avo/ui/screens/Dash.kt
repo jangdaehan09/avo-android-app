@@ -78,13 +78,19 @@ private fun rememberClock(): State<Float> {
 }
 
 private val LocalClock = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(0f) }
+/** 0→1 over the opening; every tile reads its own slice of it, so no per-tile timers are needed. */
+private val LocalIntro = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(1f) }
 
 /** Rises and fades in, a beat after the tile before it. */
 @Composable
 private fun Modifier.rise(i: Int): Modifier {
-    val a = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { delay(60L * i); a.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 140f)) }
-    return graphicsLayer { alpha = a.value.coerceIn(0f, 1f); translationY = (1f - a.value) * 60f; scaleX = 0.94f + 0.06f * a.value; scaleY = scaleX }
+    val intro = LocalIntro.current
+    return graphicsLayer {
+        // each item starts 4% later than the one before and takes 30% of the opening, with a soft overshoot
+        val x = ((intro.value - i * 0.04f) / 0.3f).coerceIn(0f, 1f)
+        val e = 1f + 2.2f * (x - 1f).let { it * it * it } + 1.2f * (x - 1f).let { it * it }
+        alpha = x; translationY = (1f - e) * 60f; scaleX = 0.94f + 0.06f * e; scaleY = scaleX
+    }
 }
 
 /** Frosted glass: milky top, clear bottom, a bright diagonal rim, and a band of light that sweeps across now and then. */
@@ -126,8 +132,8 @@ private fun Glass(modifier: Modifier, i: Int, onClick: (() -> Unit)? = null, pad
 @Composable
 private fun Count(n: Int, style: TextStyle, modifier: Modifier = Modifier, color: Color = G.ink, fmt: (Int) -> String = { "$it" }) {
     var target by remember { mutableIntStateOf(0) }
-    LaunchedEffect(n) { delay(250); target = n }
-    val v by animateIntAsState(target, tween(900, easing = FastOutSlowInEasing), label = "count")
+    SideEffect { target = n }
+    val v by animateIntAsState(target, tween(900, 250, FastOutSlowInEasing), label = "count")
     Text(fmt(v), color = color, style = style, modifier = modifier)
 }
 
@@ -182,14 +188,16 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     val today = LocalDate.now()
     val week = (6 downTo 0).map { d -> all.count { c -> c.updated_at?.let { runCatching { OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }.getOrNull() } == today.minusDays(d.toLong()) } }
     val grow = remember { Animatable(0f) }
-    LaunchedEffect(recent != null) { if (recent != null) { delay(350); grow.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) } }
+    LaunchedEffect(recent != null) { if (recent != null) grow.animateTo(1f, tween(1100, 350, FastOutSlowInEasing)) }
+    val intro = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { intro.animateTo(1f, tween(1800, easing = LinearEasing)) }
     val doneFrac by animateFloatAsState(if (all.isEmpty()) 0f else done / all.size.toFloat(), tween(1400, 300, FastOutSlowInEasing), label = "dial")
     val name = Secrets.email?.substringBefore('@')?.take(12)
     val hi = when (java.time.LocalTime.now().hour) { in 5..10 -> "좋은 아침이에요"; in 11..16 -> "좋은 오후예요"; in 17..21 -> "좋은 저녁이에요"; else -> "늦은 시간이네요" }
     val serif = TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Light)
     var astraOn by remember { mutableStateOf(true) }
 
-    CompositionLocalProvider(LocalClock provides clock) {
+    CompositionLocalProvider(LocalClock provides clock, LocalIntro provides intro.asState()) {
     Screen(null, tab = Tab.Home, nav = nav, bottom = { AskPill(ask) { nav.go(Route.Voice) } }, backdrop = {
         // drifting light behind the glass, with a deep blue pool at the bottom like the widget reference
         Canvas(Modifier.fillMaxSize()) {
