@@ -59,7 +59,7 @@ object Runs {
                 }
             }
             if (p is Phase.Stalled) {
-                val txt = "${Agents.get(p.agent)?.name}가 답하지 못했어요. 앱에서 선택해 주세요."
+                val txt = "${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요. 앱에서 선택해 주세요."
                 app.avo.DebateService.notifyDone(ctx, "확인이 필요해요", txt)
                 Prefs.pushNoti(Prefs.Noti(System.currentTimeMillis(), "확인이 필요해요", "${r.conv.title}: $txt", r.conv.id, "stalled"))
             }
@@ -258,9 +258,9 @@ fun DebateScreen(nav: Navigator, id: String) {
 private fun PhaseBar(p: Phase, spent: Double) {
     val t = avo
     val (txt, think) = when (p) {
-        is Phase.Speaking -> "${p.round}라운드 · ${Agents.get(p.agent)?.name}가 생각하는 중" to true
+        is Phase.Speaking -> "${p.round}라운드 · ${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 생각하는 중" to true
         is Phase.Waiting -> "${p.round}라운드 · ${Agents.get(p.agent)?.name} 초대 답 기다리는 중 (${p.secondsLeft}초)" to true
-        is Phase.Stalled -> "${Agents.get(p.agent)?.name}가 답하지 못했어요" to false
+        is Phase.Stalled -> "${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요" to false
         Phase.Concluding -> "ASTRA가 결론을 쓰는 중" to true
         Phase.Done -> "토론이 끝났어요" to false
         is Phase.Failed -> "멈췄어요: ${p.error}" to false
@@ -293,7 +293,7 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
     val name = Agents.get(p.agent)?.name ?: p.agent
     GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.08f)) {
         Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(p.agent, 30.dp, ring = true); Text("  $name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall) }
-        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${name}가 직접 보내면 자동으로 들어와요.",
+        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${josa(name, "이", "가")} 직접 보내면 자동으로 들어와요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
@@ -352,7 +352,7 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
 private fun StallDialog(p: Phase.Stalled, onChoice: (StallChoice) -> Unit) {
     val t = avo
     AlertDialog(onDismissRequest = {}, containerColor = t.paper2, shape = t.cardShape(),
-        title = { Text("${Agents.get(p.agent)?.name}가 답하지 못했어요", color = t.ink) },
+        title = { Text("${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요", color = t.ink) },
         text = {
             Column {
                 Text("실제 오류", color = t.muted, style = MaterialTheme.typography.labelSmall)

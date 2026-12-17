@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.ai.ChatRun
+import app.avo.ai.josa
 import app.avo.data.*
 import app.avo.ui.*
 import app.avo.ui.theme.*
@@ -54,7 +55,7 @@ fun NewChatScreen(nav: Navigator) {
         ready.forEachIndexed { i, a ->
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), 1 + i, pad = 14.dp, onClick = {
                 scope.launch {
-                    runCatching { Supa.newConversation(Conversation(kind = "chat", title = "${a.name}와 대화", team = listOf(a.key), rounds = 1)) }
+                    runCatching { Supa.newConversation(Conversation(kind = "chat", title = "${josa(a.name, "과", "와")} 대화", team = listOf(a.key), rounds = 1)) }
                         .onSuccess { nav.replace(Route.Chat(it.id)) }.onFailure { err = errText(it) }
                 }
             }) { Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(a.key, 44.dp, ring = true); Column(Modifier.weight(1f).padding(start = 14.dp)) {

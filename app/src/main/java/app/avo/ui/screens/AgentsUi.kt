@@ -230,7 +230,7 @@ fun AgentScreen(nav: Navigator, key: String) {
             1 -> {
                 // Login-like joining: one link the AI opens itself. It reads the debate from the link and answers by opening a link back.
                 val stored = Secrets.roomKey(key)
-                Text("링크 하나로 ${a.name}을(를) 토론방에 들여요. ${a.name} 앱에 링크를 보내면, 링크를 열어 토론을 읽고 답 링크를 열어 답을 보내요. 링크를 못 여는 AI는 답만 써 주고, 그 답을 토론 화면에 붙여 넣으면 돼요.",
+                Text("링크 하나로 ${josa(a.name, "을", "를")} 토론방에 들여요. ${a.name} 앱에 링크를 보내면, 링크를 열어 토론을 읽고 답 링크를 열어 답을 보내요. 링크를 못 여는 AI는 답만 써 주고, 그 답을 토론 화면에 붙여 넣으면 돼요.",
                     color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
                 if (stored == null) GlassBtn("초대 링크 만들기", { scope.launch { busy = true; err = runCatching { makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
                     Modifier.fillMaxWidth(), kind = Kind.Accent, busy = busy)
