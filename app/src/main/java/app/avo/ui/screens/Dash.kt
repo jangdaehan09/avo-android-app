@@ -57,10 +57,16 @@ import kotlin.math.sin
  * Every number on it is real app data.
  */
 
+private val PF by lazy { Face.Pretendard.family() }
+private fun ts(fontSize: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight: FontWeight? = null, letterSpacing: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
+    lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified, color: Color = Color.Unspecified, fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    fontStyle: androidx.compose.ui.text.font.FontStyle? = null) =
+    TextStyle(fontSize = fontSize, fontWeight = fontWeight, letterSpacing = letterSpacing, lineHeight = lineHeight, color = color, fontFamily = fontFamily ?: PF, fontStyle = fontStyle)
+
 private object G {
     val ink = Color(0xFFEEF0F3); val ink2 = Color(0xFFB4B8BE); val faint = Color(0xFF7C8087)
     val silverHi = Color(0xFFF6F7F9); val silverMid = Color(0xFFA4A8AE); val silverLo = Color(0xFF3A3C40)
-    val label = TextStyle(fontSize = 9.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Medium)
+    val label = ts(fontSize = 9.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Medium)
 }
 
 /** Seconds since the home opened, ticking about 30 times a second; frozen when motion is reduced. Read it only while drawing. */
@@ -93,6 +99,27 @@ private fun Modifier.rise(i: Int): Modifier {
     }
 }
 
+/**
+ * iOS-26-style liquid glass edge: a hairline rim, a thick refracting band just inside it that is bright
+ * where the light hits (top-left, with a cool tint) and again on the far corner (bottom-right, warm),
+ * and a dark lip along the bottom. The light angle drifts slowly so the edge seems to catch it.
+ */
+fun DrawScope.liquidEdge(radius: Float, t: Float) {
+    val w = size.width; val h = size.height
+    val tilt = 0.35f * sin(t * 0.35f)
+    val a = Offset(w * (0.5f - 0.5f * cos(0.8f + tilt)), h * (0.5f - 0.5f * sin(0.8f + tilt)))
+    val b = Offset(w - a.x, h - a.y)
+    fun band(inset: Float, width: Float, hi: Float) {
+        val br = Brush.linearGradient(listOf(Color(0xFFDDEBFF).copy(alpha = hi), Color.White.copy(alpha = hi * 0.15f), Color.Transparent, Color.White.copy(alpha = hi * 0.12f), Color(0xFFFFEAD2).copy(alpha = hi * 0.8f)), a, b)
+        drawRoundRect(br, Offset(inset, inset), Size(w - 2 * inset, h - 2 * inset), CornerRadius((radius - inset).coerceAtLeast(0f)), style = Stroke(width))
+    }
+    band(0.75f, 1.5f, 0.85f)       // the hairline
+    band(3f, 4f, 0.22f)            // the refracting band
+    band(7f, 6f, 0.07f)            // its soft inner falloff
+    drawRoundRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, Color(0x55000000)), startY = 0f, endY = h),
+        Offset(1.5f, 1.5f), Size(w - 3f, h - 3f), CornerRadius(radius - 1.5f), style = Stroke(1.5f))
+}
+
 /** Frosted glass: milky top, clear bottom, a bright diagonal rim, and a band of light that sweeps across now and then. */
 @Composable
 private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean = false): Modifier {
@@ -100,11 +127,11 @@ private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean =
     val clock = LocalClock.current
     return this
         .clip(shape)
-        .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x22FFFFFF), Color(0x0CFFFFFF), Color(0x14000000))))
-        .border(1.dp, Brush.linearGradient(listOf(Color(0x88FFFFFF), Color(0x14FFFFFF), Color(0x10FFFFFF), Color(0x55FFFFFF))), shape)
+        .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
         .drawWithContent {
-            drawRect(Brush.verticalGradient(listOf(Color(0x1CFFFFFF), Color.Transparent), endY = size.height * 0.35f))
+            drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
             drawContent()
+            liquidEdge(radius.toPx(), clock.value)
             // a light band crossing the glass every ~7 s, each tile a little later than the last
             val p = ((clock.value + seed * 0.37f) % 7f) / 7f * 2.2f - 0.6f
             val x = p * size.width
@@ -194,7 +221,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     val doneFrac by animateFloatAsState(if (all.isEmpty()) 0f else done / all.size.toFloat(), tween(1400, 300, FastOutSlowInEasing), label = "dial")
     val name = Secrets.email?.substringBefore('@')?.take(12)
     val hi = when (java.time.LocalTime.now().hour) { in 5..10 -> "좋은 아침이에요"; in 11..16 -> "좋은 오후예요"; in 17..21 -> "좋은 저녁이에요"; else -> "늦은 시간이네요" }
-    val serif = TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Light)
+    val serif = ts(fontFamily = SerifItalic, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
     var astraOn by remember { mutableStateOf(true) }
 
     CompositionLocalProvider(LocalClock provides clock, LocalIntro provides intro.asState()) {
@@ -212,7 +239,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
         // 1 · greeting: avatar, hello, bell
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).glass(22.dp, 0).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
-                Text((name ?: "a").take(1).uppercase(), color = G.ink, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Light))
+                Text((name ?: "a").take(1).uppercase(), color = G.ink, style = ts(fontSize = 17.sp, fontWeight = FontWeight.Light))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(if (name != null) "$hi, $name" else hi, color = G.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -225,27 +252,23 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                 } }
         }
 
-        // 2 · hero: label, headline with a serif italic line, button; the liquid ASTRA orb in its HUD on the right
-        Glass(Modifier.fillMaxWidth().height(214.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
-            Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.size(250.dp).align(Alignment.CenterEnd).offset(x = 70.dp)) {
-                    val t = clock.value
-                    val r = size.minDimension / 2 - 6f
-                    rotate(t * 8f) { for (k in 0 until 4) drawArc(Color(0x66FFFFFF), k * 90f + 10f, 50f, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), style = Stroke(1.2f)) }
-                    rotate(-t * 14f) { for (i in 0 until 72) { val a = i * 5f * PI.toFloat() / 180; val r1 = r - 14f; val r2 = r1 - (if (i % 6 == 0) 8f else 3f)
-                        drawLine(Color(if (i % 6 == 0) 0x55FFFFFF else 0x22FFFFFF), center + Offset(cos(a) * r1, sin(a) * r1), center + Offset(cos(a) * r2, sin(a) * r2), 1f) } }
-                }
-                Box(Modifier.align(Alignment.CenterEnd).offset(x = 52.dp)) { Orb(170.dp) }
-                Column(Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(20.dp)) {
+        // 2 · hero, after the AI-home reference: label, bold two-line headline, pill button, and the ASTRA
+        // character — a soft sphere with ^ ^ eyes — sitting on the card's top-right corner and spilling past it
+        Box(Modifier.fillMaxWidth().padding(top = 26.dp)) {
+            Glass(Modifier.fillMaxWidth().height(196.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
+                Column(Modifier.fillMaxSize().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Canvas(Modifier.size(8.dp)) { val p = 0.5f + 0.5f * sin(clock.value * 3f); drawCircle(Color(if (ready.isNotEmpty()) 0xFF6DC88F else 0xFFE6B55D).copy(alpha = 0.3f + 0.7f * p)) }
+                        Canvas(Modifier.size(7.dp)) { val p = 0.5f + 0.5f * sin(clock.value * 3f); drawCircle(Color(if (ready.isNotEmpty()) 0xFF6DC88F else 0xFFE6B55D).copy(alpha = 0.3f + 0.7f * p)) }
                         Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "연결 필요"}", color = G.ink2, style = G.label)
                     }
-                    Text("여러 AI를\n한 팀으로", color = G.ink, style = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Light), modifier = Modifier.padding(top = 12.dp))
-                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 2.dp))
+                    Text("여러 AI를\n한 팀으로", color = G.ink, style = ts(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp), modifier = Modifier.padding(top = 10.dp))
+                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 17.sp))
                     Spacer(Modifier.weight(1f))
                     PillButton("토론 시작") { nav.go(Route.NewDebate()) }
                 }
+            }
+            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-28).dp).size(176.dp).rise(2).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }) {
+                AstraBuddy(thinking = running > 0)
             }
         }
 
@@ -261,7 +284,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) { dial(doneFrac * grow.value, if (astraOn) clock.value else 0f) }
-                    Count(ready.size, TextStyle(fontSize = 38.sp, fontWeight = FontWeight.ExtraLight)) { "%02d".format(it) }
+                    Count(ready.size, ts(fontSize = 38.sp, fontWeight = FontWeight.ExtraLight)) { "%02d".format(it) }
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text("AI ${ready.size}명 연결됨", color = G.ink2, fontSize = 12.sp)
@@ -283,7 +306,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     val d = java.time.format.DateTimeFormatter.ofPattern("M월 d일 · E", java.util.Locale.KOREAN)
                     Text(today.format(d), color = G.ink2, fontSize = 12.sp)
                     Row(verticalAlignment = Alignment.Bottom) {
-                        Count(week.sum(), TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Light))
+                        Count(week.sum(), ts(fontSize = 26.sp, fontWeight = FontWeight.Light))
                         Text("  이번 주 활동", color = G.ink2, fontSize = 12.sp, modifier = Modifier.padding(bottom = 5.dp))
                     }
                     Canvas(Modifier.fillMaxWidth().height(22.dp).padding(top = 4.dp)) {
@@ -366,6 +389,43 @@ private fun Section(title: String, more: String?, i: Int, onMore: () -> Unit) {
     }
 }
 
+/**
+ * ASTRA as a character: a soft matte sphere with a rim light, two "^ ^" eyes that blink and glance
+ * around, a slow bob, and a glow under it. Busier and quicker while a debate is running.
+ */
+@Composable
+private fun AstraBuddy(thinking: Boolean) {
+    val clock = LocalClock.current
+    Canvas(Modifier.fillMaxSize()) {
+        val t = clock.value
+        val r = size.minDimension * 0.36f
+        val bob = sin(t * (if (thinking) 2.6f else 1.3f)) * r * 0.06f
+        val c = Offset(center.x, center.y + bob)
+        // glow and shadow
+        drawCircle(Brush.radialGradient(listOf(Color(0x55C9D6C4), Color.Transparent), c, r * 1.6f), r * 1.6f, c)
+        drawOval(Brush.radialGradient(listOf(Color(0x66000000), Color.Transparent), Offset(center.x, center.y + r * 1.12f), r * 0.8f),
+            Offset(center.x - r * 0.8f, center.y + r * 1.0f), Size(r * 1.6f, r * 0.26f))
+        // body: matte sage-silver with a soft key light up-left and a rim light down-right
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFE4E9E1), Color(0xFFA7B1A5), Color(0xFF5A6359), Color(0xFF2A2F2A)), c + Offset(-r * 0.35f, -r * 0.45f), r * 1.55f), r, c)
+        drawCircle(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color(0x66E8F0FF)), c + Offset(-r * 0.25f, -r * 0.25f), r * 1.25f), r, c)
+        drawCircle(Brush.radialGradient(listOf(Color(0xAAFFFFFF), Color.Transparent), c + Offset(-r * 0.42f, -r * 0.5f), r * 0.32f), r * 0.32f, c + Offset(-r * 0.42f, -r * 0.5f))
+        // eyes: "^ ^" arcs that glance and blink
+        val glance = Offset(sin(t * 0.45f) * r * 0.12f, cos(t * 0.31f) * r * 0.05f)
+        val bt = t % 4.2f
+        val blink = if (bt > 4.0f) 1f - kotlin.math.abs((bt - 4.1f) / 0.1f) else 0f
+        val eh = r * 0.17f * (1f - 0.85f * blink)
+        val ew = r * 0.2f
+        listOf(-1f, 1f).forEach { side ->
+            val e = c + glance + Offset(side * r * 0.3f, -r * 0.02f)
+            val p = Path().apply { moveTo(e.x - ew / 2, e.y + eh / 2); quadraticTo(e.x, e.y - eh * 1.1f, e.x + ew / 2, e.y + eh / 2) }
+            drawPath(p, Color(0x33000000), style = Stroke(r * 0.09f, cap = StrokeCap.Round))
+            drawPath(p, Color.White, style = Stroke(r * 0.07f, cap = StrokeCap.Round))
+        }
+        // thinking: a small orbiting spark
+        if (thinking) { val a = t * 3f; drawCircle(Color(0xFFF6F7F9), r * 0.05f, c + Offset(cos(a) * r * 1.25f, sin(a) * r * 0.45f)) }
+    }
+}
+
 /** Light pill button (the "Update Now" / "Join Meeting" chip). */
 @Composable
 private fun PillButton(label: String, small: Boolean = false, onClick: () -> Unit) {
@@ -404,8 +464,8 @@ private fun RoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
     val s by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.4f, stiffness = 800f), label = "key")
     val clock = LocalClock.current
     Box(Modifier.size(38.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape)
-        .background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x0AFFFFFF)))).border(1.dp, Color(0x40FFFFFF), CircleShape)
-        .drawWithContent { drawContent(); rotate(clock.value * (30f + i * 9f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x99FFFFFF)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
+        .background(Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x06FFFFFF))))
+        .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value); rotate(clock.value * (30f + i * 9f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x99FFFFFF)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
         .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, null, tint = G.ink, modifier = Modifier.size(17.dp))
     }
@@ -472,9 +532,9 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             .clip(shape)
             .background(Color(0xB016171A))
             .background(Brush.verticalGradient(listOf(Color(0x36FFFFFF), Color(0x0AFFFFFF))))
-            .border(1.2.dp, Brush.linearGradient(listOf(Color(0x99FFFFFF), Color(0x14FFFFFF), Color(0x66FFFFFF))), shape)
             .drawWithContent {
                 drawContent()
+                liquidEdge(size.height / 2, clock.value)
                 val p = (clock.value % 5f) / 5f
                 val x = size.width * (p * 1.6f - 0.3f)
                 drawRoundRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xDDFFFFFF), Color.Transparent), startX = x - 60f, endX = x + 60f),
@@ -488,7 +548,7 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.faint, fontSize = 14.sp)
-            BasicTextField(text, { text = it }, singleLine = true, textStyle = TextStyle(color = G.ink, fontSize = 14.sp),
+            BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(color = G.ink, fontSize = 14.sp),
                 cursorBrush = SolidColor(G.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
         }

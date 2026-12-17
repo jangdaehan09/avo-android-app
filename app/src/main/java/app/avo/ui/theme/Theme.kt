@@ -36,6 +36,12 @@ private fun gf(name: String) = FontFamily(
 private val families = mutableMapOf<Face, FontFamily>()
 fun Face.family(): FontFamily = families.getOrPut(this) {
     when (this) {
+        // bundled (SIL OFL), so it works offline and without Google Play services
+        Face.Pretendard -> FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.pretendard_extralight, FontWeight.ExtraLight), androidx.compose.ui.text.font.Font(R.font.pretendard_light, FontWeight.Light),
+            androidx.compose.ui.text.font.Font(R.font.pretendard_regular, FontWeight.Normal), androidx.compose.ui.text.font.Font(R.font.pretendard_medium, FontWeight.Medium),
+            androidx.compose.ui.text.font.Font(R.font.pretendard_semibold, FontWeight.SemiBold), androidx.compose.ui.text.font.Font(R.font.pretendard_semibold, FontWeight.Bold),
+        )
         Face.Sans -> gf("IBM Plex Sans KR")
         Face.GowunBatang -> gf("Gowun Batang")
         Face.GowunDodum -> gf("Gowun Dodum")
@@ -47,6 +53,8 @@ fun Face.family(): FontFamily = families.getOrPut(this) {
     }
 }
 val Mono: FontFamily by lazy { gf("IBM Plex Mono") }
+/** Display serif for short English lines ("intelligence, in motion."). */
+val SerifItalic: FontFamily by lazy { FontFamily(Font(GoogleFont("Instrument Serif"), provider, FontWeight.Normal, androidx.compose.ui.text.font.FontStyle.Italic), Font(GoogleFont("Instrument Serif"), provider, FontWeight.Normal)) }
 
 /** Corner language per theme: soft pills, cut corners (cyber), hard pixel steps (retro), bevelled facets (fracture), leaf corners (nature). */
 fun AvoTheme.cardShape(): CornerBasedShape = shapeFor(rCard)
