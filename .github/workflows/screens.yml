@@ -4,6 +4,10 @@ on:
     workflows: [build-apk]
     types: [completed]
   workflow_dispatch:
+# only the newest build gets screenshots; older ones are dropped instead of piling up
+concurrency:
+  group: screens
+  cancel-in-progress: true
 permissions:
   contents: write
   actions: read
@@ -11,6 +15,7 @@ jobs:
   shots:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Download the APK from the build run
