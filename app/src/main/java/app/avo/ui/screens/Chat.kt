@@ -26,6 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -43,19 +46,23 @@ fun NewChatScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     val ready = remember { Agents.ALL.filter { Secrets.apiKey(it.key) != null } }
     var err by remember { mutableStateOf<String?>(null) }
-    Screen("누구와 대화할까요?", onBack = { nav.back() }) {
-        Text("1:1 대화는 API 키로 연결한 AI와 할 수 있어요.", color = t.ink2, modifier = Modifier.padding(vertical = 8.dp))
+    GlassStage {
+    Screen("누구와 대화할까요?", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
+        Text("1:1 대화는 API 키로 연결한 AI와 할 수 있어요.", color = t.ink2, modifier = Modifier.padding(vertical = 8.dp).rise(0))
         if (err != null) ErrorNote(err!!)
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "AI 화면에서 키를 넣어 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
-        ready.forEach { a ->
-            GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = {
+        ready.forEachIndexed { i, a ->
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), 1 + i, pad = 14.dp, onClick = {
                 scope.launch {
                     runCatching { Supa.newConversation(Conversation(kind = "chat", title = "${a.name}와 대화", team = listOf(a.key), rounds = 1)) }
                         .onSuccess { nav.replace(Route.Chat(it.id)) }.onFailure { err = errText(it) }
                 }
-            }) { Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(a.key, 40.dp); Column(Modifier.padding(start = 12.dp)) {
-                Text(a.name, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(Agents.modelFor(a.key) ?: "", color = t.muted, style = MaterialTheme.typography.bodySmall) } } }
+            }) { Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(a.key, 44.dp, ring = true); Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                Text(a.name, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(Agents.modelFor(a.key) ?: "", color = t.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
+                Icon(Icons.Rounded.ChatBubbleOutline, null, tint = t.muted, modifier = Modifier.size(18.dp)) } }
         }
+        Spacer(Modifier.height(20.dp))
+    }
     }
 }
 
@@ -74,22 +81,32 @@ fun ChatScreen(nav: Navigator, id: String) {
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     val who = r?.conv?.team?.firstOrNull()
-    Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = { nav.back() }, scroll = false, bottom = {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    GlassStage {
+    Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() },
+        actions = { who?.let { Box(Modifier.rise(1)) { AgentFace(it, 34.dp, ring = busy) } } }, bottom = {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically) {
             GlassField(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
-            if (busy) IconButton({ r?.stop() }) { Icon(Icons.Rounded.Stop, "멈춤", tint = t.err) }
-            else IconButton({ if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, enabled = r != null) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
+            Spacer(Modifier.width(8.dp))
+            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { r?.stop() }, tint = t.err)
+            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = r != null)
         }
     }) {
         if (err != null) ErrorNote(err!!)
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(msgs, key = { it.id }) { m -> Bubble(m) }
             item {
-                if (busy) Row(verticalAlignment = Alignment.CenterVertically) { who?.let { AgentFace(it, 28.dp) }; Text("  답을 쓰는 중…", color = t.muted, style = MaterialTheme.typography.bodySmall) }
+                if (busy) Row(Modifier.popIn("typing"), verticalAlignment = Alignment.CenterVertically) {
+                    who?.let { AgentFace(it, 28.dp) }
+                    Row(Modifier.padding(start = 8.dp).glass(RoundedCornerShape(6.dp, 18.dp, 18.dp, 18.dp), 3, sweep = false).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Wave(true, Modifier.width(34.dp).height(14.dp), bars = 7)
+                        Text("  답을 쓰는 중", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 if (cerr != null) ErrorNote(cerr)
-                if (msgs.isEmpty() && !busy) Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.")
+                if (msgs.isEmpty() && !busy) Box(Modifier.rise(1)) { Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.") }
             }
         }
+    }
     }
 }
 
@@ -164,29 +181,42 @@ fun VoiceScreen(nav: Navigator) {
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko-KR").putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true))
     }
 
-    Screen("음성", onBack = { nav.back() }) {
+    GlassStage {
+    Screen("음성", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         if (agents.isEmpty()) { Empty("API로 연결한 AI가 없어요", "음성 대화는 API 키로 연결한 AI와 해요.", "AI 연결하기") { nav.go(Route.Agents) }; return@Screen }
-        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.padding(top = 8.dp).rise(0), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             agents.forEach { a -> GlassChip(a.name, agent == a.key, { agent = a.key }, leading = { AgentFace(a.key, 20.dp) }) }
         }
         val inf = rememberInfiniteTransition(label = "v")
         val pulse by inf.animateFloat(1f, 1.12f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
-        Box(Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(220.dp).scale(if (listening) 1f + level * 0.25f else 1f).clip(CircleShape).background(t.accent.copy(alpha = if (listening) 0.18f else 0.06f)))
-            Box(Modifier.size(132.dp).scale(if (listening) pulse else 1f).clip(CircleShape).background(if (listening) t.accent else t.pri)
+        val glassy = t.isGlass
+        val ring = if (glassy) Silver.hi else t.accent
+        Box(Modifier.fillMaxWidth().padding(vertical = 36.dp).rise(1), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(220.dp).scale(if (listening) 1f + level * 0.25f else 1f).clip(CircleShape).background(ring.copy(alpha = if (listening) 0.16f else 0.05f)))
+            if (glassy) Box(Modifier.size(176.dp).glass(CircleShape, 2))
+            Box(Modifier.size(132.dp).scale(if (listening) pulse else 1f).clip(CircleShape)
+                .background(if (glassy) Brush.radialGradient(listOf(Silver.hi, Silver.mid, Silver.lo)) else SolidColor(if (listening) t.accent else t.pri))
                 .clickable(enabled = available && !thinking) { if (!granted) permAsk.launch(Manifest.permission.RECORD_AUDIO) else if (listening) rec?.stopListening() else listen() },
                 contentAlignment = Alignment.Center) {
-                if (thinking) CircularProgressIndicator(color = t.priInk) else Icon(if (listening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic, "말하기", tint = if (listening) t.accentInk else t.priInk, modifier = Modifier.size(48.dp))
+                if (thinking) CircularProgressIndicator(color = if (glassy) Silver.ink else t.priInk) else Icon(if (listening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic, "말하기",
+                    tint = if (glassy) Silver.ink else if (listening) t.accentInk else t.priInk, modifier = Modifier.size(48.dp))
             }
         }
+        Wave(listening || thinking, Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 40.dp).rise(2), bars = 24)
         Text(when { !available -> "이 폰에는 음성 인식 엔진이 없어요. Google 앱을 설치하거나 켜 주세요."; !granted -> "눌러서 마이크 권한을 허용해 주세요."; listening -> "듣고 있어요…"; thinking -> "생각하는 중…"; else -> "눌러서 말하세요" },
-            color = t.ink2, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
-        if (heard.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 18.dp)) { Text("나", color = t.muted, style = MaterialTheme.typography.labelSmall); Text(heard, color = t.ink) }
-        if (answer.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            Text(Agents.get(agent!!)?.name ?: "", color = t.accent, style = MaterialTheme.typography.labelSmall); Text(answer, color = t.ink)
-            Row { TextButton({ tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "avo") }) { Text("다시 듣기", color = t.accent) }; TextButton({ tts?.stop() }) { Text("멈춤", color = t.ink2) } }
+            color = t.ink2, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).rise(3), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (heard.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 18.dp).popIn("heard"), 4) { Text("나", color = t.muted, style = MaterialTheme.typography.labelSmall); Text(heard, color = t.ink) }
+        if (answer.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 10.dp).popIn(answer.hashCode()), 5) {
+            Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(agent!!, 22.dp); Text("  ${Agents.get(agent!!)?.name ?: ""}", color = if (glassy) t.ink2 else t.accent, style = MaterialTheme.typography.labelMedium) }
+            Text(answer, color = t.ink, modifier = Modifier.padding(top = 6.dp))
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassChip("다시 듣기", false, { tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "avo") }, leading = { Icon(Icons.Rounded.Replay, null, tint = t.ink2, modifier = Modifier.size(14.dp)) })
+                GlassChip("멈춤", false, { tts?.stop() })
+            }
         }
         if (tts == null) Text("음성 읽기 엔진을 준비하는 중이거나 없어요.", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
         if (err != null) Box(Modifier.padding(top = 12.dp)) { ErrorNote(err!!) }
+        Spacer(Modifier.height(20.dp))
+    }
     }
 }
