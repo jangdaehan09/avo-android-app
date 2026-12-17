@@ -62,6 +62,8 @@ fun HomeScreen(nav: Navigator) {
         }.onFailure { err = errText(it) }
     }
 
+    if (t.id == "graphite") { DashHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }; return }
+
     Screen(null, tab = Tab.Home, nav = nav, bottom = {
         AskBar("ASTRA에게 무엇이든 물어보세요", ::ask, { nav.go(Route.Voice) }, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp))
     }) {

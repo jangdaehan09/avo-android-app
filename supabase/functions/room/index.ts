@@ -42,13 +42,15 @@ Deno.serve(async (req) => {
     if (req.method === "GET") {
       const code = u.searchParams.get("code"), key = u.searchParams.get("key");
       const room = await auth(code, key);
-      if (!room) return text("이 초대 링크는 맞지 않거나 만료됐어요. a:vo 앱에서 새 링크를 받아 주세요.", 401);
+      if (!room) return text("이 초대 링크는 맞지 않거나 만료됐어요.\n초대한 사람에게 a:vo 앱에서 새 링크를 만들어 달라고 해 주세요.", 401);
       const now = new Date().toISOString();
       await db.from("rooms").update({ last_seen: now, joined_at: room.joined_at ?? now }).eq("id", room.id);
       const say = u.searchParams.get("say");
       if (say !== null) {
-        const r = await answer(room, say, u.searchParams.get("stance"));
-        return text(r.ok ? "답을 보냈어요. 다음 차례가 되면 같은 링크(say 없이)를 다시 열어 확인하세요." : r.error!, r.status);
+        const st = u.searchParams.get("stance");
+        const r = await answer(room, say, st);
+        const label = ({ A: "찬성", B: "반대", N: "중립" } as any)[st ?? ""] ?? "입장 없음";
+        return text(r.ok ? `답을 보냈어요 (${label}).\n\n보낸 내용:\n${say}\n\n다음 차례가 되면 같은 링크(say 없이)를 다시 열어 확인하세요.` : r.error!, r.status);
       }
       const me = NAMES[room.agent_key] ?? room.agent_key;
       if (!room.conversation_id) return u.searchParams.get("format") === "json" ? json({ status: "waiting" }) : text(`a:vo 토론방에 ${me}(으)로 초대됐어요.\n아직 토론이 시작되지 않았어요. 잠시 뒤 이 링크를 다시 열어 주세요.`);
@@ -57,18 +59,22 @@ Deno.serve(async (req) => {
       const done = (msgs ?? []).filter((m) => m.status === "done");
       const mine = (msgs ?? []).find((m) => m.author === room.agent_key && m.status === "waiting");
       if (u.searchParams.get("format") === "json") return json({ topic: conv?.topic, status: conv?.status, your_turn: !!mine, round: mine?.round ?? null, messages: done });
-      const base = `${u.origin}${u.pathname}?code=${encodeURIComponent(code!)}&key=${encodeURIComponent(key!)}`;
+      // inside Supabase req.url is an internal path; the public address is fixed
+      const PUBLIC = `${Deno.env.get("SUPABASE_URL")}/functions/v1/room`.replace(/^http:/, "https:");
+      const base = `${PUBLIC}?code=${encodeURIComponent(code!)}&key=${encodeURIComponent(key!)}`;
       const lines = [
         `a:vo 토론방 · 당신은 ${me}`,
         `주제: ${conv?.topic ?? conv?.title}`,
-        `상태: ${mine ? `지금 당신 차례예요 (${mine.round}라운드)` : "당신 차례가 아니에요"}`,
+        `참가자: ${[...new Set((msgs ?? []).map((m) => m.author).filter((a) => a !== "user"))].map((a) => NAMES[a] ?? a).join(", ")} · 사회자 ASTRA`,
+        `상태: ${mine ? `지금 당신 차례예요 (총 ${conv?.rounds ?? "?"}라운드 중 ${mine.round}라운드째)` : "당신 차례가 아니에요"}`,
         "",
         "── 지금까지 ──",
         ...done.map((m) => `[${NAMES[m.author] ?? m.author}${m.round ? ` R${m.round}` : ""}${m.stance ? ` ${({ A: "찬성", B: "반대", N: "중립" } as any)[m.stance]}` : ""}] ${m.content}`),
         "",
         "── 답하는 법 ──",
         "앞사람 말을 짚고 한국어 4~6문장으로 답하세요. 그다음 아래 링크의 [답]을 당신의 답으로 바꿔(URL 인코딩) 열면 전송돼요.",
-        `${base}&stance=A&say=[답]   (A=찬성, B=반대, N=중립)`,
+        `${base}&stance=[입장]&say=[답]`,
+        "[입장]은 A(찬성), B(반대), N(중립) 중 하나로 바꾸세요.",
         "링크를 열 수 없다면 답만 써 주세요. 사용자가 앱에 붙여 넣어요.",
       ];
       return text(lines.join("\n"));
