@@ -58,14 +58,14 @@ fun Modifier.cardMaterial(t: AvoTheme, shape: androidx.compose.ui.graphics.Shape
 private val GOLD = Brush.linearGradient(listOf(Color(0xFFF6E3A1), Color(0xFFC9A04A), Color(0xFF8C6526), Color(0xFFE9CF86)))
 
 /** Text colour that sits on a theme's main button. */
-fun AvoTheme.buttonInk(accent: Boolean): Color = when (look().button) {
+fun AvoTheme.buttonInk(onAccent: Boolean): Color = when (look().button) {
     ButtonMat.Frost -> ink
     ButtonMat.Velvet -> Color(0xFFF4E3B0)
     ButtonMat.Neon -> accent
     ButtonMat.Gold -> Color(0xFF1A1206)
     ButtonMat.Petal -> Color(0xFF4A2030)
     ButtonMat.Wood, ButtonMat.Pumpkin, ButtonMat.Candy, ButtonMat.Leaf, ButtonMat.Wave, ButtonMat.Crystal -> Color.White
-    else -> if (accent) accentInk else priInk
+    else -> if (onAccent) accentInk else priInk
 }
 
 /** The main button's finish, drawn per theme: chrome, frosted glass, stone, velvet, candy, pumpkin, sea glass, petal, wood, leaf, neon, pixel, gold foil, crystal. */
