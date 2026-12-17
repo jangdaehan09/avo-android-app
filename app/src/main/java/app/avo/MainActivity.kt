@@ -18,6 +18,8 @@ class MainActivity : ComponentActivity() {
         var preview: String? = null
         if (BuildConfig.DEBUG) {
             intent?.getStringExtra("theme")?.let { Prefs.setTheme(it) }
+            // "still": freeze the motion so the software-rendered CI emulator survives a screencap
+            if (intent?.hasExtra("still") == true) Prefs.setReduce(intent.getBooleanExtra("still", false))
             preview = intent?.getStringExtra("route")
         }
         // only a fresh launch: a recreated activity or one reopened from Recents still carries the old link, which would sign a signed-out user back in
