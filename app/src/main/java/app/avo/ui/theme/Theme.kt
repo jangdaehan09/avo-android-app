@@ -24,7 +24,9 @@ val LocalFx = staticCompositionLocalOf { true }
 
 private val provider = GoogleFont.Provider("com.google.android.gms.fonts", "com.google.android.gms", R.array.com_google_android_gms_fonts_certs)
 private fun gf(name: String) = FontFamily(
+    Font(GoogleFont(name), provider, FontWeight.Light),
     Font(GoogleFont(name), provider, FontWeight.Normal),
+    Font(GoogleFont(name), provider, FontWeight.SemiBold),
     Font(GoogleFont(name), provider, FontWeight.Medium),
     Font(GoogleFont(name), provider, FontWeight.Bold),
 )
@@ -88,9 +90,9 @@ fun AvoThemeHost(content: @Composable () -> Unit) {
     fun st(size: Int, w: FontWeight = FontWeight.Normal, lh: Float = 1.5f, ls: Float = 0f) =
         TextStyle(fontFamily = fam, fontSize = (size * scale).sp, fontWeight = w, lineHeight = (size * scale * lh).sp, letterSpacing = ls.sp)
     val type = Typography(
-        displaySmall = st(30, FontWeight.Bold, 1.2f, -0.4f),
-        headlineSmall = st(23, FontWeight.Bold, 1.25f, -0.2f),
-        titleLarge = st(19, FontWeight.Bold, 1.3f),
+        displaySmall = st(32, FontWeight.Light, 1.18f, -0.6f),
+        headlineSmall = st(24, FontWeight.Normal, 1.22f, -0.3f),
+        titleLarge = st(20, FontWeight.SemiBold, 1.3f, -0.2f),
         titleMedium = st(16, FontWeight.Medium, 1.35f),
         titleSmall = st(14, FontWeight.Medium, 1.35f),
         bodyLarge = st(16, lh = 1.6f), bodyMedium = st(14, lh = 1.55f), bodySmall = st(12, lh = 1.5f),

@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
@@ -282,9 +283,10 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
     val name = when (m.author) { "user" -> "나"; "astra" -> "ASTRA"; else -> Agents.get(m.author)?.name ?: m.author }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
         if (!mine && showHead) { AgentFace(m.author, 32.dp); Spacer(Modifier.width(8.dp)) }
-        Column(Modifier.widthIn(max = 320.dp).clip(t.cardShape()).background(if (mine) t.accent.copy(alpha = 0.16f) else if (m.author == "astra") t.wash2 else t.paper2)
-            .border(1.dp, if (m.author == "astra") t.accent.copy(alpha = 0.5f) else t.rule, t.cardShape())
-            .combinedClickable(onClick = {}, onLongClick = onLong).padding(12.dp)) {
+        val bshape = if (mine) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp) else RoundedCornerShape(6.dp, 22.dp, 22.dp, 22.dp)
+        Column(Modifier.widthIn(max = 320.dp).slab(t, bshape, if (mine) 6.dp else 8.dp, if (mine) Mat.chrome(t.pri) else Mat.slab(t)).clip(bshape)
+            .let { if (m.author == "astra") it.border(1.dp, t.accent.copy(alpha = 0.6f), bshape) else it }
+            .combinedClickable(onClick = {}, onLongClick = onLong).padding(horizontal = 14.dp, vertical = 12.dp)) {
             if (showHead && !mine) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(name, color = Agents.get(m.author)?.brand ?: t.accent, style = MaterialTheme.typography.labelMedium)
                 m.round?.let { Text("  R$it", color = t.muted, style = MaterialTheme.typography.labelSmall) }
@@ -293,7 +295,7 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
             if (m.status == "waiting") Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(14.dp), color = t.accent, strokeWidth = 2.dp)
                 Text("  초대한 AI의 답을 기다려요", color = t.muted, style = MaterialTheme.typography.bodySmall)
-            } else Text(m.content, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
+            } else Text(m.content, color = if (mine) t.priInk else t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
             val src = (m.task?.get("sources") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e -> (e as? kotlinx.serialization.json.JsonObject)?.let { o -> (o.str("t") ?: "") to (o.str("u") ?: return@let null) } }
             if (src.isNotEmpty()) {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current

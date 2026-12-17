@@ -54,7 +54,7 @@ fun SettingsScreen(nav: Navigator) {
     var askOut by remember { mutableStateOf(false) }
     var askDel by remember { mutableStateOf(0) }
     var err by remember { mutableStateOf<String?>(null) }
-    Screen("설정", onBack = { nav.back() }) {
+    Screen("설정", onBack = { nav.back() }, tab = Tab.Settings, nav = nav) {
         SectionLabel("모양")
         Card(Modifier.fillMaxWidth()) {
             Row2("테마", resolveTheme(Prefs.theme.value).name, onClick = { nav.go(Route.Themes) }, trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = t.muted) })
@@ -206,74 +206,12 @@ fun UsageScreen(nav: Navigator) {
     }
 }
 
-/** The Full Scale show, the same page as the prototype, run inside a WebView. It enters right away and closes itself after its exit animation. */
-@SuppressLint("SetJavaScriptEnabled")
+/** Full Scale opens in its own screen (see FullScaleActivity); this route just launches it. */
 @Composable
 fun FullScaleScreen(nav: Navigator) {
-    val theme = Prefs.theme.collectAsStateWithLifecycle().value
-    var web by remember { mutableStateOf<WebView?>(null) }
-    BackHandler { web?.evaluateJavascript("try{exitFS()}catch(e){AvoHost.exit()}", null) }
-    AndroidView(factory = { ctx ->
-        WebView(ctx).apply {
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.mediaPlaybackRequiresUserGesture = false
-            setBackgroundColor(android.graphics.Color.BLACK)
-            webChromeClient = object : WebChromeClient() {
-                override fun onConsoleMessage(m: android.webkit.ConsoleMessage): Boolean {
-                    android.util.Log.d("AvoFS", "${m.messageLevel()} ${m.sourceId()}:${m.lineNumber()} ${m.message()}"); return true
-                }
-            }
-            addJavascriptInterface(object {
-                @JavascriptInterface fun exit() { post { nav.back() } }
-            }, "AvoHost")
-            webViewClient = object : WebViewClient() {
-                override fun onPageFinished(view: WebView, url: String) {
-                    view.evaluateJavascript("""
-                        (function(){
-                          var h=document.getElementById('home'); if(h) h.setAttribute('data-theme','$theme');
-                          var ex=window.exitFS;
-                          window.exitFS=function(){ ex(); setTimeout(function(){ AvoHost.exit(); }, 2150); };
-                          var b=document.getElementById('exitBtn'); if(b) b.onclick=window.exitFS;
-                          setTimeout(function(){ try{ enter(); }catch(e){} }, 500);
-                        })();
-                    """.trimIndent(), null)
-                }
-            }
-            loadUrl("file:///android_asset/fs/index.html")
-            web = this
-        }
-    }, modifier = Modifier.fillMaxSize().systemBarsPadding(), onRelease = { it.destroy() })
-}
-
-/** What ASTRA and the AIs may use while working. "매번 묻기" shows a confirmation before each use. */
-@Composable
-fun ToolsScreen(nav: Navigator) {
-    SyncOnLeave()
-    val t = avo
-    val rev by Prefs.toolRev.collectAsStateWithLifecycle()
-    val connected = Agents.ALL.filter { Secrets.apiKey(it.key) != null }
-    fun who(ok: (Provider?) -> Boolean) = connected.filter { ok(Agents.providerFor(it.key)) }.joinToString(", ") { it.name }.ifBlank { "연결된 AI 없음" }
-    val tools = listOf(
-        Triple("search", "웹 검색", "최신 자료를 찾아 출처와 함께 답해요 · " + who { app.avo.ai.Providers.canSearch(it) }),
-        Triple("image", "이미지 만들기", "그림, 로고, 포스터를 만들어요 (장당 약 55원) · " + who { it == Provider.GEMINI || it == Provider.OPENAI || it == Provider.XAI }),
-        Triple("files", "파일 만들기", "코드, 문서, 게임을 파일로 받아요 · 추가 비용 없음"),
-        Triple("run", "게임·웹 미리보기", "만든 HTML을 앱 안에서 바로 실행해요 · 이 폰에서만 실행"),
-    )
-    Screen("도구", onBack = { nav.back() }) {
-        Text("ASTRA와 AI들이 작업방과 토론에서 쓸 수 있는 도구예요. 돈이 드는 도구는 처음엔 매번 물어봐요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
-        tools.forEach { (id, name, sub) ->
-            val cur = remember(rev) { Prefs.tool(id) }
-            Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                Text(name, color = if (cur == "off") t.muted else t.ink, style = MaterialTheme.typography.titleSmall)
-                Text(sub, color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("allow" to "허용", "ask" to "매번 묻기", "off" to "끄기").forEach { (k, l) ->
-                        if (!(k == "ask" && (id == "files" || id == "run"))) Chip(l, cur == k, { Prefs.setTool(id, k) })
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(24.dp))
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        ctx.startActivity(android.content.Intent(ctx, app.avo.FullScaleActivity::class.java))
+        nav.back()
     }
 }

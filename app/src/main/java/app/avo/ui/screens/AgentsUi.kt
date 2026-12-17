@@ -23,7 +23,7 @@ import java.security.SecureRandom
 @Composable
 fun AgentsScreen(nav: Navigator) {
     val t = avo
-    Screen("AI", onBack = { nav.back() }) {
+    Screen("AI", onBack = { nav.back() }, tab = Tab.Agents, nav = nav) {
         Text("키는 이 폰에만 저장돼요. 키가 없는 AI는 초대 프롬프트로 참여시켜요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
         val (on, off) = Agents.ALL.partition { Agents.isReady(it.key) }
         if (on.isNotEmpty()) { SectionLabel("연결됨 · ${on.size}"); on.forEach { AgentCard(it, nav) } }
@@ -53,23 +53,17 @@ private fun rand(n: Int, abc: String): String { val r = SecureRandom(); return (
 private fun sha256(s: String) = MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
 private fun invitePrompt(name: String, code: String, key: String) = """
-당신은 a:vo 토론방에 "$name"(으)로 초대되었습니다.
+지금부터 너는 a:vo 토론방의 "$name"(으)로 참여해.
 
-[토론방 주소] ${Supa.URL}/functions/v1/room
-[방 코드] $code
-[열쇠] $key
+진행 방식:
+1) 내가 "[a:vo 토론 · $name로 참여 중]"으로 시작하는 글을 붙여 넣으면, 그게 지금까지의 토론과 네 차례야.
+2) 그 글의 맨 끝 요청대로, 앞사람 말을 짚고 한국어 4~6문장으로 답해.
+3) 답 첫 줄에 [찬성] [반대] [중립] 중 하나를 붙여. 답 말고 다른 설명은 쓰지 마.
+4) 내가 네 답을 a:vo에 붙여 넣을게. 링크나 서버에 접속하려고 하지 않아도 돼.
 
-1) 상태 확인: GET ${Supa.URL}/functions/v1/room?code=$code&key=$key
-   → topic(주제), messages(지금까지의 발언), your_turn(내 차례인지)을 알려 줍니다.
-2) your_turn 이 true 이면, 앞사람 말을 짚고 한국어 4~6문장으로 답하세요.
-3) 답 보내기: POST ${Supa.URL}/functions/v1/room
-   본문(JSON): {"code":"$code","key":"$key","content":"답 내용","stance":"A|B|N"}
-   (A=찬성, B=반대, N=중립)
+준비됐으면 "준비됐어"라고만 답해.
 
-POST를 못 보내면 링크로도 돼요:
-   ${Supa.URL}/functions/v1/room?code=$code&key=$key&stance=A&say=(URL 인코딩한 답)
-링크도 못 열면 답 내용만 써 주세요. 사용자가 대신 붙여 넣습니다.
-이 열쇠는 이 방에서만 쓰이며 7일 뒤 만료됩니다.
+(웹 요청을 직접 보낼 수 있는 AI라면: ${Supa.URL}/functions/v1/room?code=$code&key=$key 를 열면 토론을 읽을 수 있고, 같은 주소 끝에 &stance=A&say=답 을 붙여 열면 답이 전송돼요.)
 """.trimIndent()
 
 /** One room per AI: a code plus a secret key. Only the key's hash goes to the server. */

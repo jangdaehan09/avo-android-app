@@ -24,7 +24,7 @@ done
 for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork tools; do
   shot "$r" $r midnight 10
 done
-shot fullscale fullscale midnight 8
+shot fullscale fullscale midnight 9
 sleep 14; adb exec-out screencap -p > shots/fullscale-2.png
 adb logcat -d -b crash > shots/crash.txt
 adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt

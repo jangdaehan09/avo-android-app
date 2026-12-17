@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Small local settings. The account's copy lives in profiles.settings and is synced when signed in. */
 object Prefs {
     private lateinit var p: SharedPreferences
-    val theme = MutableStateFlow("white")
+    val theme = MutableStateFlow("graphite")
     val effects = MutableStateFlow(true)
     val effectLevel = MutableStateFlow(1)
     val reduceMotion = MutableStateFlow(false)
@@ -16,7 +16,7 @@ object Prefs {
 
     fun init(c: Context) {
         p = c.getSharedPreferences("avo", Context.MODE_PRIVATE)
-        theme.value = p.getString("theme", "white")!!
+        theme.value = p.getString("theme", "graphite")!!
         effects.value = p.getBoolean("fx", true)
         effectLevel.value = p.getInt("fxLevel", 1)
         reduceMotion.value = p.getBoolean("reduce", false)

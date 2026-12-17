@@ -14,12 +14,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.avo.R
+import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.*
 import app.avo.ui.*
@@ -29,153 +34,199 @@ import java.time.LocalTime
 @Composable
 fun HomeScreen(nav: Navigator) {
     val t = avo
+    val scope = rememberCoroutineScope()
     var recent by remember { mutableStateOf<List<Conversation>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     val ready = remember(nav.stack.size) { Agents.ALL.filter { Agents.isReady(it.key) } }
-    LaunchedEffect(reload) {
-        err = null
-        runCatching { Supa.conversations(limit = 6) }.onSuccess { recent = it }
-            .onFailure { e -> err = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: e.message; recent = recent ?: emptyList() }
-    }
+    val unread by Prefs.unread.collectAsStateWithLifecycle()
     val notifAsk = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {}
     LaunchedEffect(Unit) {
         // Asked once, so a finished or stuck debate can tell you while the app is closed.
         if (android.os.Build.VERSION.SDK_INT >= 33 && !Prefs.askedNotif && Supa.signedIn.value) { Prefs.askedNotif = true; notifAsk.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
     }
+    LaunchedEffect(reload) {
+        err = null
+        runCatching { Supa.conversations(limit = 6) }.onSuccess { recent = it }
+            .onFailure { e -> err = errText(e); recent = recent ?: emptyList() }
+    }
     val hi = when (LocalTime.now().hour) { in 5..10 -> "좋은 아침이에요"; in 11..16 -> "좋은 오후예요"; in 17..21 -> "좋은 저녁이에요"; else -> "늦은 시간이네요" }
-    Screen(null) {
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_mark), "a:vo", Modifier.height(24.dp), colorFilter = if (t.dark) null else ColorFilter.tint(t.ink))
-            Spacer(Modifier.weight(1f))
-            IconButton({ nav.go(Route.Voice) }) { Icon(Icons.Rounded.Mic, "음성", tint = t.ink) }
-            IconButton({ nav.go(Route.History) }) { Icon(Icons.Rounded.Search, "검색", tint = t.ink) }
-            val unread by Prefs.unread.collectAsStateWithLifecycle()
-            IconButton({ nav.go(Route.Inbox) }) {
-                BadgedBox(badge = { if (unread > 0) Badge(containerColor = t.accent, contentColor = t.accentInk) { Text("$unread") } }) {
-                    Icon(Icons.Rounded.NotificationsNone, "알림", tint = t.ink)
+    val name = Secrets.email?.substringBefore('@')?.take(12)
+
+    /** The ask bar hands the request to a quick work room, where ASTRA picks the AI that fits. */
+    fun ask(q: String) = scope.launch {
+        runCatching {
+            val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
+                ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { Secrets.apiKey(it) != null }, rounds = 1, status = "done"))
+            nav.go(Route.Work(room.id, q))
+        }.onFailure { err = errText(it) }
+    }
+
+    Screen(null, tab = Tab.Home, nav = nav, bottom = {
+        AskBar("ASTRA에게 무엇이든 물어보세요", ::ask, { nav.go(Route.Voice) }, Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp))
+    }) {
+        // greeting row
+        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(Mat.chrome(t.pri)), contentAlignment = Alignment.Center) {
+                Text((name ?: "a").take(1).uppercase(), color = t.priInk, style = MaterialTheme.typography.titleMedium)
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(if (name != null) "$hi, $name" else hi, color = t.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("오늘은 어떤 일을 맡길까요?", color = t.muted, style = MaterialTheme.typography.bodySmall)
+            }
+            GlassIcon(Icons.Rounded.NotificationsNone, "알림", { nav.go(Route.Inbox) }, badge = unread)
+        }
+
+        // hero: ASTRA core in its HUD
+        val heroShape = RoundedCornerShape(32.dp)
+        Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(236.dp).themeCard(t).slab(t, heroShape, 20.dp).clip(heroShape)
+            .background(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(820f, 300f), radius = 700f))
+            .clickable { nav.go(Route.FullScale) }) {
+            Box(Modifier.align(Alignment.CenterEnd).offset(x = 36.dp)) { Orb(250.dp) }
+            Column(Modifier.fillMaxHeight().padding(22.dp).fillMaxWidth(0.58f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (ready.isNotEmpty()) t.ok else t.warn))
+                    Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "AI 연결 필요"}", color = t.ink2, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp))
+                }
+                Text("여러 AI를\n하나의 지능으로", color = t.ink, style = MaterialTheme.typography.displaySmall.copy(fontSize = 27.sp, lineHeight = 33.sp), modifier = Modifier.padding(top = 14.dp))
+                Spacer(Modifier.weight(1f))
+                Row(Modifier.clip(RoundedCornerShape(50)).background(Mat.chrome(t.pri)).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("토론 시작", color = t.priInk, style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.priInk, modifier = Modifier.padding(start = 6.dp).size(16.dp))
                 }
             }
-            IconButton({ nav.go(Route.Settings) }) { Icon(t.settingsIcon(), "설정", tint = t.ink, modifier = if (t.id == "cyber") Modifier.spin() else Modifier) }
         }
-        val say = @Composable { center: Boolean ->
-            Column(horizontalAlignment = if (center) Alignment.CenterHorizontally else Alignment.Start) {
-                Text(hi, color = t.muted, style = MaterialTheme.typography.labelMedium)
-                Text("오늘은 무엇을\n토론할까요?", color = t.ink, style = MaterialTheme.typography.displaySmall, modifier = Modifier.padding(top = 4.dp),
-                    textAlign = if (center) androidx.compose.ui.text.style.TextAlign.Center else null)
-            }
-        }
-        when (t.hero) {
-            HeroLayout.Center -> Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.clickable { nav.go(Route.FullScale) }, contentAlignment = Alignment.Center) {
-                    if (t.id == "cyber") HudRing(t, 214.dp)
-                    Orb(184.dp)
+        if (ready.isEmpty()) Card(Modifier.fillMaxWidth().padding(top = 14.dp), onClick = { nav.go(Route.Agents) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Link, null, tint = t.accent)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("AI를 연결해 주세요", color = t.ink, style = MaterialTheme.typography.titleSmall)
+                    Text("API 키 또는 초대 링크·프롬프트로 연결해요", color = t.muted, style = MaterialTheme.typography.bodySmall)
                 }
-                Spacer(Modifier.height(10.dp)); say(true)
-            }
-            HeroLayout.Beside -> Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clickable { nav.go(Route.FullScale) }) { Orb(96.dp) }
-                Spacer(Modifier.width(14.dp)); Box(Modifier.weight(1f)) { say(false) }
-            }
-            HeroLayout.TextLeft -> Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.weight(1f)) { say(false) }
-                Box(Modifier.clickable { nav.go(Route.FullScale) }) { Orb(112.dp) }
+                Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
             }
         }
-        if (ready.isEmpty()) Card(Modifier.padding(top = 18.dp).fillMaxWidth(), onClick = { nav.go(Route.Agents) }, tint = t.accent.copy(alpha = 0.12f)) {
-            Text("아직 연결된 AI가 없어요", color = t.ink, style = MaterialTheme.typography.titleSmall)
-            Text("API 키나 초대 프롬프트로 AI를 하나 이상 연결해야 토론할 수 있어요. 눌러서 연결하기", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-        }
-        val acts = listOf(
-            Triple("작업방", Icons.Rounded.Groups) { nav.go(Route.NewWork) },
-            Triple("1:1 대화", Icons.Rounded.ChatBubbleOutline) { nav.go(Route.NewChat) },
-            Triple("AI", Icons.Rounded.Hub) { nav.go(Route.Agents) },
-            Triple("프로젝트", Icons.Rounded.FolderOpen) { nav.go(Route.Projects) },
-            Triple("기억", Icons.Rounded.Psychology) { nav.go(Route.Memory) },
-            Triple("기록", Icons.Rounded.History) { nav.go(Route.History) },
+
+        // tools
+        SectionLabel("도구", more = "모두 보기", onMore = { nav.go(Route.Tools) })
+        val tools = listOf(
+            Triple("작업방", "AI들에게 일 맡기기", Icons.Rounded.Groups) to { nav.go(Route.NewWork) },
+            Triple("토론", "여럿이 다투고 결론", Icons.Rounded.Forum) to { nav.go(Route.NewDebate()) },
+            Triple("1:1 대화", "한 AI와 깊게", Icons.Rounded.ChatBubbleOutline) to { nav.go(Route.NewChat) },
+            Triple("음성", "말로 묻고 듣기", Icons.Rounded.GraphicEq) to { nav.go(Route.Voice) },
         )
         when (t.actions) {
-            ActionLayout.Tiles -> {
-                Btn("새 토론 시작", { nav.go(Route.NewDebate()) }, Modifier.fillMaxWidth().padding(top = 18.dp), kind = Kind.Accent, icon = Icons.Rounded.Forum)
-                acts.chunked(3).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (l, i, go) -> Tile(l, i, Modifier.weight(1f), badge = if (l == "AI") ready.size.takeIf { it > 0 }?.toString() else null, onClick = go) }
-                    }
-                }
+            ActionLayout.List -> Card(Modifier.fillMaxWidth(), pad = 6.dp) {
+                tools.forEachIndexed { i, (m, go) -> if (i > 0) Divider(); ToolRow(m.first, m.second, m.third, go) }
             }
-            ActionLayout.List -> Card(Modifier.fillMaxWidth().padding(top = 18.dp), pad = 0.dp) {
-                Row(Modifier.fillMaxWidth().clickable { nav.go(Route.NewDebate()) }.background(t.accent).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Forum, null, tint = t.accentInk); Text("  새 토론 시작", color = t.accentInk, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                    Icon(Icons.Rounded.ChevronRight, null, tint = t.accentInk)
-                }
-                acts.forEach { (l, i, go) ->
-                    Divider()
-                    Row(Modifier.fillMaxWidth().clickable(onClick = go).padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(i, null, tint = t.accent, modifier = Modifier.size(20.dp)); Text("  $l", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
-                    }
-                }
-            }
-            ActionLayout.WideFirst -> {
-                Card(Modifier.fillMaxWidth().padding(top = 18.dp).height(96.dp), onClick = { nav.go(Route.NewDebate()) }, tint = t.accent) {
-                    Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Forum, null, tint = t.accentInk, modifier = Modifier.size(28.dp))
-                        Column(Modifier.padding(start = 14.dp)) { Text("새 토론 시작", color = t.accentInk, style = MaterialTheme.typography.titleMedium)
-                            Text("주제를 던지면 ASTRA가 진행해요", color = t.accentInk.copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall) }
-                    }
-                }
-                acts.chunked(2).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { (l, i, go) -> Tile(l, i, Modifier.weight(1f), badge = if (l == "AI") ready.size.takeIf { it > 0 }?.toString() else null, onClick = go) }
-                    }
+            else -> tools.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { (m, go) -> Tile(m.first, m.third, Modifier.weight(1f), sub = m.second, onClick = go) }
                 }
             }
         }
+
+        // explore: quick asks
+        SectionLabel("탐색")
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("이미지 만들어줘", "간단한 게임 만들어줘", "오늘 뉴스 정리", "코드 리뷰해줘", "기획서 초안").forEach { q ->
+                Chip(q, false, { nav.go(Route.NewWork) })
+            }
+        }
+        Card(Modifier.fillMaxWidth().padding(top = 14.dp), onClick = { nav.go(Route.Projects) }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconDisc(Icons.Rounded.FolderOpen)
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text("프로젝트와 기억", color = t.ink, style = MaterialTheme.typography.titleSmall)
+                    Text("토론과 결론을 주제별로 모아 두세요", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
+            }
+            Divider()
+            Row(Modifier.fillMaxWidth().clickable { nav.go(Route.Memory) }.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconDisc(Icons.Rounded.Psychology)
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text("기억", color = t.ink, style = MaterialTheme.typography.titleSmall)
+                    Text("ASTRA가 기억할 나에 대한 것들", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
+            }
+        }
+
         if (ready.isNotEmpty()) {
-            SectionLabel("연결된 AI")
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("연결된 AI", more = "관리", onMore = { nav.go(Route.Agents) })
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 ready.forEach { a -> Column(Modifier.clickable { nav.go(Route.Agent(a.key)) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    AgentFace(a.key, 48.dp, ring = true); Text(a.name, color = t.ink2, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
+                    AgentFace(a.key, 54.dp, ring = true); Text(a.name, color = t.ink2, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
                 } }
             }
         }
-        SectionLabel("최근")
+
+        SectionLabel("최근", more = "전체", onMore = { nav.go(Route.History) })
         when {
             err != null && recent.isNullOrEmpty() -> ErrorNote(err!!) { reload++ }
             recent == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule)
-            recent!!.isEmpty() -> Empty("아직 토론이 없어요", "첫 주제를 던져 보세요. ASTRA가 진행할게요.")
-            else -> recent!!.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.kind == "work") Route.Work(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
+            recent!!.isEmpty() -> Text("아직 기록이 없어요. 위에서 첫 일을 맡겨 보세요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
+            else -> recent!!.forEach { c -> ConvRow(c) { nav.go(convRoute(c)) } }
         }
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+fun convRoute(c: Conversation): Route = when {
+    c.kind == "chat" -> Route.Chat(c.id); c.kind == "work" -> Route.Work(c.id); c.status == "done" -> Route.Result(c.id); else -> Route.Debate(c.id)
+}
+
+@Composable
+fun IconDisc(icon: ImageVector, size: androidx.compose.ui.unit.Dp = 42.dp) {
+    val t = avo
+    Box(Modifier.size(size).clip(CircleShape).background(Mat.inset(t)).border(1.dp, Mat.rim(t), CircleShape), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = t.ink, modifier = Modifier.size(size * 0.48f))
     }
 }
 
 @Composable
-fun Tile(label: String, icon: ImageVector, modifier: Modifier, badge: String? = null, onClick: () -> Unit) {
+private fun ToolRow(title: String, sub: String, icon: ImageVector, go: () -> Unit) {
     val t = avo
-    Card(modifier.height(86.dp), onClick = onClick, pad = 12.dp) {
-        Row { Icon(icon, null, tint = t.accent, modifier = Modifier.size(22.dp)); Spacer(Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().clickable(onClick = go).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconDisc(icon)
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+            Text(title, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(sub, color = t.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
+    }
+}
+
+/** Soft slab tile: icon disc on top, name and a line under it. */
+@Composable
+fun Tile(label: String, icon: ImageVector, modifier: Modifier, badge: String? = null, sub: String? = null, onClick: () -> Unit) {
+    val t = avo
+    Card(modifier.height(132.dp), onClick = onClick, pad = 16.dp) {
+        Row { IconDisc(icon); Spacer(Modifier.weight(1f))
             if (badge != null) Text(badge, color = t.accentInk, style = MaterialTheme.typography.labelSmall, modifier = Modifier.clip(CircleShape).background(t.accent).padding(horizontal = 7.dp, vertical = 2.dp)) }
         Spacer(Modifier.weight(1f))
-        Text(label, color = t.ink, style = MaterialTheme.typography.labelLarge)
+        Text(label, color = t.ink, style = MaterialTheme.typography.titleSmall)
+        if (sub != null) Text(sub, color = t.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun ConvRow(c: Conversation, onClick: () -> Unit) {
     val t = avo
-    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = onClick, pad = 14.dp) {
+    Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), onClick = onClick, pad = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(18.dp * minOf(c.team.size, 4) + 18.dp)) {
-                c.team.take(4).forEachIndexed { i, k -> Box(Modifier.padding(start = 18.dp * i)) { AgentFace(k, 32.dp) } }
+            Box(Modifier.width(18.dp * minOf(c.team.size, 4) + 20.dp)) {
+                c.team.take(4).forEachIndexed { i, k -> Box(Modifier.padding(start = 18.dp * i)) { AgentFace(k, 34.dp) } }
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(c.title, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val st = when (c.status) { "running" -> "진행 중"; "stopped" -> "중단됨"; "done" -> if (c.kind == "chat") "대화" else "결론 남"; else -> c.status }
+                val st = when { c.kind == "work" -> "작업방"; c.kind == "chat" -> "대화"; c.status == "running" -> "진행 중"; c.status == "stopped" -> "중단됨"; c.status == "done" -> "결론 남"; else -> c.status }
                 Text("$st · ${ago(c.updated_at)}", color = t.muted, style = MaterialTheme.typography.bodySmall)
             }
             if (c.favorite) Icon(Icons.Rounded.Star, "즐겨찾기", tint = t.accent, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
         }
     }
 }

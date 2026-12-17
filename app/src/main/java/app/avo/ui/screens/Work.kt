@@ -79,7 +79,7 @@ fun NewWorkScreen(nav: Navigator) {
 private enum class Mode { Auto, Team, Direct }
 
 @Composable
-fun WorkScreen(nav: Navigator, id: String) {
+fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val t = avo
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
@@ -97,6 +97,7 @@ fun WorkScreen(nav: Navigator, id: String) {
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, phase) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     val busy = phase is WorkPhase.Doing
+    var sentDraft by androidx.compose.runtime.saveable.rememberSaveable(id) { mutableStateOf(false) }
 
     fun send() {
         val q = text.trim(); if (q.isBlank()) return
@@ -118,6 +119,9 @@ fun WorkScreen(nav: Navigator, id: String) {
             else -> run.auto(q)
         }
     }
+
+    // a request typed on the home ask bar arrives here and goes straight to ASTRA's pick
+    LaunchedEffect(draft) { if (draft.isNotBlank() && !sentDraft) { sentDraft = true; text = draft; mode = Mode.Auto; send() } }
 
     Screen(c.title, onBack = { nav.back() }, scroll = false, actions = {
         Row(Modifier.padding(end = 8.dp)) { c.team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp)) { AgentFace(k, 28.dp) } } }

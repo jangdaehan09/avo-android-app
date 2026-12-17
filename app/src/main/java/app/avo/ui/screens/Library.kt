@@ -39,7 +39,7 @@ fun HistoryScreen(nav: Navigator) {
             hits = if (q.length >= 2) Supa.searchMessages(q) else emptyList()
         }.onFailure { err = errText(it); convs = convs ?: emptyList() }
     }
-    Screen("기록", onBack = { nav.back() }) {
+    Screen("기록", onBack = { nav.back() }, tab = Tab.Rooms, nav = nav) {
         Field(q, { q = it }, "제목, 주제, 발언 검색", Modifier.padding(top = 6.dp))
         if (Prefs.recentSearches.isNotEmpty() && q.isBlank()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Prefs.recentSearches.forEach { s -> Chip(s, false, { q = s }) }

@@ -36,7 +36,7 @@ sealed interface Route {
     data object Inbox : Route
     data object NewWork : Route
     data object Tools : Route
-    data class Work(val id: String) : Route
+    data class Work(val id: String, val draft: String = "") : Route
 }
 
 class Navigator(start: Route) {
@@ -87,7 +87,7 @@ fun AvoRoot(preview: String? = null) {
             Route.Inbox -> InboxScreen(nav)
             Route.NewWork -> NewWorkScreen(nav)
             Route.Tools -> ToolsScreen(nav)
-            is Route.Work -> WorkScreen(nav, r.id)
+            is Route.Work -> WorkScreen(nav, r.id, r.draft)
         }
     }
 }

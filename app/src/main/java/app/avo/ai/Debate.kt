@@ -53,7 +53,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         val name = Agents.get(agent)?.name ?: agent
         val body = prompt(agent, round).filter { it.role != "system" }.joinToString("\n") { it.text }
         return "[a:vo 토론 · ${name}로 참여 중]\n" + prompt(agent, round).first().text + "\n\n--- 지금까지 ---\n" + body +
-            "\n\n위 흐름을 이어서 ${name}로서 답만 써 주세요."
+            "\n\n${round}라운드 네 차례야. 링크에 접속하지 말고, 위 흐름을 이어서 ${name}로서 답만 써 줘. 첫 줄에 [찬성] [반대] [중립] 중 하나."
     }
 
     /** The user pastes the invited AI's answer; the waiting turn picks it up on its next check. */
