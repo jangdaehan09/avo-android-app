@@ -53,6 +53,7 @@ fun HomeScreen(nav: Navigator) {
 
     /** The ask bar hands the request to a quick work room, where ASTRA picks the AI that fits. */
     var asking by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     fun ask(q: String) {
         // one request at a time: a double tap on a chip must not open the room twice or make two rooms
         if (asking) return
@@ -62,7 +63,11 @@ fun HomeScreen(nav: Navigator) {
                 val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
                     ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
                 nav.go(Route.Work(room.id, q))
-            }.onFailure { err = errText(it) }
+            }.onFailure {
+                err = errText(it)
+                // the error card sits at the bottom of home, out of sight from the ask bar and chips: say it where the user is looking
+                android.widget.Toast.makeText(ctx, "보내지 못했어요 · ${errText(it)}", android.widget.Toast.LENGTH_LONG).show()
+            }
             asking = false
         }
     }
