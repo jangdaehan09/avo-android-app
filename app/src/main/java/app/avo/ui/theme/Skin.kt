@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.font.FontFamily
@@ -395,7 +396,7 @@ fun DrawScope.buddy(s: Skin, t0: Float, thinking: Boolean, accent: Color) {
             if (s.bodyKind == BuddyBody.Crystal) {
                 // facets: a few planes meeting off-centre, each catching the light differently
                 val clip = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r)) }
-                androidx.compose.ui.graphics.drawscope.clipPath(clip) {
+                clipPath(clip) {
                     val k = c + Offset(r * 0.15f, -r * 0.1f)
                     for (i in 0 until 7) {
                         val a = i * 0.9f + 0.3f
