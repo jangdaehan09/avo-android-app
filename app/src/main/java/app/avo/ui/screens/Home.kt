@@ -52,12 +52,19 @@ fun HomeScreen(nav: Navigator) {
     }
 
     /** The ask bar hands the request to a quick work room, where ASTRA picks the AI that fits. */
-    fun ask(q: String) = scope.launch {
-        runCatching {
-            val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
-                ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
-            nav.go(Route.Work(room.id, q))
-        }.onFailure { err = errText(it) }
+    var asking by remember { mutableStateOf(false) }
+    fun ask(q: String) {
+        // one request at a time: a double tap on a chip must not open the room twice or make two rooms
+        if (asking) return
+        asking = true
+        scope.launch {
+            runCatching {
+                val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
+                    ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
+                nav.go(Route.Work(room.id, q))
+            }.onFailure { err = errText(it) }
+            asking = false
+        }
     }
 
     if (t.id == "graphite") { DashHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }; return }
