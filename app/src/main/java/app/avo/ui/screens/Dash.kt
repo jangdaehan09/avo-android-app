@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -72,7 +71,7 @@ private fun rememberClock(): State<Float> {
         var start = 0L; var last = 0L
         while (true) withFrameNanos { n ->
             if (start == 0L) start = n
-            if (n - last >= 32_000_000L) { last = n; value = (n - start) / 1e9f }
+            if (n - last >= 40_000_000L) { last = n; value = (n - start) / 1e9f }
         }
     }
 }
@@ -93,7 +92,6 @@ private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean =
     val shape = RoundedCornerShape(radius)
     val clock = LocalClock.current
     return this
-        .shadow(if (pressed) 4.dp else 14.dp, shape, ambientColor = Color.Black, spotColor = Color(0xAA000000))
         .clip(shape)
         .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x22FFFFFF), Color(0x0CFFFFFF), Color(0x14000000))))
         .border(1.dp, Brush.linearGradient(listOf(Color(0x88FFFFFF), Color(0x14FFFFFF), Color(0x10FFFFFF), Color(0x55FFFFFF))), shape)
@@ -418,7 +416,7 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     val pop by animateFloatAsState(if (hasText) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "send")
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).fillMaxWidth().height(56.dp).rise(16)
-            .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black).clip(shape)
+            .clip(shape)
             .background(Color(0xB016171A))
             .background(Brush.verticalGradient(listOf(Color(0x36FFFFFF), Color(0x0AFFFFFF))))
             .border(1.2.dp, Brush.linearGradient(listOf(Color(0x99FFFFFF), Color(0x14FFFFFF), Color(0x66FFFFFF))), shape)
