@@ -334,14 +334,16 @@ fun Orb(size: Dp, thinking: Boolean = false, hud: Boolean = size >= 120.dp) {
     val t = avo
     val fx = LocalFx.current
     val inf = rememberInfiniteTransition(label = "orb")
-    val p by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (thinking) 900 else 3400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
-    val spin by inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (thinking) 6000 else 28000, easing = LinearEasing)), label = "s")
+    // states read only in layer/draw lambdas, so the orb animates without recomposing every frame
+    val pS = inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (thinking) 900 else 3400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "b")
+    val spinS = inf.animateFloat(0f, 360f, infiniteRepeatable(tween(if (thinking) 6000 else 28000, easing = LinearEasing)), label = "s")
     val ring = if (t.dark) Color.White else t.ink
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxSize(0.92f).scale(0.92f + p * 0.12f).clip(CircleShape)
+        Box(Modifier.fillMaxSize(0.92f).graphicsLayer { val k = 0.92f + pS.value * 0.12f; scaleX = k; scaleY = k }.clip(CircleShape)
             .background(Brush.radialGradient(listOf(t.accent.copy(alpha = if (thinking) 0.45f else 0.26f), Color.Transparent))))
         if (hud) Canvas(Modifier.fillMaxSize()) {
             val c = center; val r = this.size.minDimension / 2f
+            val spin = spinS.value
             // tick ring
             rotate(if (fx) spin * 0.25f else 0f, c) {
                 for (i in 0 until 72) {
@@ -362,7 +364,7 @@ fun Orb(size: Dp, thinking: Boolean = false, hud: Boolean = size >= 120.dp) {
                 }
             }
         }
-        Image(painterResource(R.drawable.astra_orb), "ASTRA", Modifier.fillMaxSize(if (hud) 0.58f else 0.82f).scale(0.98f + p * 0.03f).rotate(if (fx) spin * 0.05f else 0f))
+        Image(painterResource(R.drawable.astra_orb), "ASTRA", Modifier.fillMaxSize(if (hud) 0.58f else 0.82f).graphicsLayer { val k = 0.98f + pS.value * 0.03f; scaleX = k; scaleY = k; rotationZ = if (fx) spinS.value * 0.05f else 0f })
     }
 }
 

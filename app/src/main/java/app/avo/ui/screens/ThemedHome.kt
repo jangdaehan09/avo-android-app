@@ -5,6 +5,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -213,27 +214,32 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
                 } }
         }
 
-        // 2 · hero with ASTRA in the theme's costume on its top-right corner
-        Box(Modifier.fillMaxWidth().padding(top = 26.dp)) {
-            TGlass(Modifier.fillMaxWidth().height(196.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
-                Column(Modifier.fillMaxSize().padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Canvas(Modifier.size(7.dp)) { val p = 0.5f + 0.5f * sin(clock.value * 3f); drawCircle((if (ready.isNotEmpty()) t.ok else t.warn).copy(alpha = 0.3f + 0.7f * p)) }
-                        Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "연결 필요"}", color = skin.ink2, style = label)
-                    }
-                    Text("여러 AI를\n한 팀으로", color = skin.ink, style = type.headlineSmall.copy(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-                        modifier = Modifier.padding(top = 10.dp))
-                    Text(skin.tagline, color = skin.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = if (skin.taglineFont != null) TextStyle(fontFamily = skin.taglineFont, fontStyle = if (skin.taglineFont == SerifItalic) FontStyle.Italic else FontStyle.Normal, fontSize = if (skin.taglineFont == SerifItalic) 17.sp else 13.sp)
-                        else type.labelLarge.copy(fontSize = 13.sp))
-                    Spacer(Modifier.weight(1f))
-                    TPill("토론 시작") { nav.go(Route.NewDebate()) }
-                }
-            }
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-28).dp).size(176.dp).tRise(2).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }) {
-                Canvas(Modifier.fillMaxSize()) { buddy(skin, clock.value, running > 0, t.accent) }
+        // 2 · ASTRA stage: the chrome orb big and centred on the theme's glow, the theme's rings turning around it,
+        // status and the theme's English line under it, then the auto-assign pill and quick-ask chips
+        Box(Modifier.fillMaxWidth().height(300.dp).tRise(1).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }, contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) { stage(skin, t.accent, skin.time(clock.value), running > 0) }
+            Box(Modifier.offset(y = (-12).dp)) { Orb(196.dp, thinking = running > 0) }
+            Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = skin.ink, style = type.titleMedium.copy(fontSize = 17.sp))
+                Text(skin.tagline, color = skin.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = if (skin.taglineFont != null) TextStyle(fontFamily = skin.taglineFont, fontStyle = if (skin.taglineFont == SerifItalic) FontStyle.Italic else FontStyle.Normal, fontSize = if (skin.taglineFont == SerifItalic) 16.sp else 13.sp)
+                    else type.labelLarge.copy(fontSize = 13.sp))
             }
         }
+        val pill = t.skinPill()
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).tRise(2), horizontalArrangement = Arrangement.Center) {
+            Row(Modifier.tGlass(30, shape = pill).clickable { nav.go(Route.NewWork) }.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = if (skin.deco == SkinDeco.Hud) t.accent else skin.ink, modifier = Modifier.size(15.dp))
+                Text("  맞는 AI 자동 배정", color = skin.ink, style = type.labelMedium)
+                Icon(Icons.Rounded.UnfoldMore, null, tint = skin.faint, modifier = Modifier.padding(start = 6.dp).size(15.dp))
+            }
+        }
+        FlowRow(Modifier.fillMaxWidth().padding(top = 14.dp).tRise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEachIndexed { i, q ->
+                Text(q, color = skin.ink2, style = type.labelMedium, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
 
         // 3 · control card: a big thin number in a turning dial, an ON switch, round keys
         TGlass(Modifier.fillMaxWidth().padding(top = 12.dp), 2, onClick = { nav.go(Route.Agents) }, pad = 16.dp) {
@@ -331,13 +337,6 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
 
         // 6 · explore: quick-ask chips, then the latest rooms
         TSection("탐색", null, 9) {}
-        Row(Modifier.horizontalScroll(rememberScrollState()).tRise(10), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val pill = t.skinPill()
-            listOf("이미지 만들어줘", "간단한 게임 만들어줘", "오늘 뉴스 정리", "코드 리뷰해줘", "기획서 초안").forEach { q ->
-                Text(q, color = skin.ink2, style = type.labelMedium, modifier = Modifier.clip(pill).background(skin.well)
-                    .border(if (skin.deco == SkinDeco.Pixel) 2.dp else 1.dp, skin.wellRim, pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
-            }
-        }
         Spacer(Modifier.height(10.dp))
         val rows = all.take(3).map { c -> Triple(c.title, when { c.kind == "work" -> "작업방"; c.kind == "chat" -> "대화"; c.status == "running" -> "진행 중"; c.status == "done" -> "결론 남"; else -> c.status } + " · " + ago(c.updated_at), { nav.go(convRoute(c)) }) }
             .ifEmpty { listOf(Triple("프로젝트와 기억", "토론과 결론을 주제별로 모아 두세요", { nav.go(Route.Projects) }), Triple("AI 연결하기", "API 키 또는 초대 링크로 연결해요", { nav.go(Route.Agents) })) }
@@ -556,10 +555,7 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     val bg = if (s.dark) androidx.compose.ui.graphics.lerp(t.paper, Color.Black, 0.2f).copy(alpha = 0.72f) else Color.White.copy(alpha = 0.78f)
     Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).fillMaxWidth().height(56.dp).tRise(16)) {
         Row(Modifier.fillMaxSize().background(bg, shape).tGlass(16, shape = shape).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                val clock = LocalTClock.current
-                Canvas(Modifier.fillMaxSize()) { buddy(s.copy(hat = BuddyHat.None), clock.value, false, t.accent) }
-            }
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Orb(30.dp) }
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = s.faint, style = MaterialTheme.typography.bodyMedium)
                 BasicTextField(text, { text = it }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = s.ink),
@@ -573,6 +569,71 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
                     Icon(Icons.Rounded.ArrowUpward, "보내기", tint = t.accentInk, modifier = Modifier.size(18.dp))
                 }
             }
+        }
+    }
+}
+
+/**
+ * The stage around the orb, in the theme's manner: a glow that breathes, a tick ring and arc segments turning,
+ * listening ripples, and the theme's own orbiters — snowflakes, petals, leaves, fireflies of a lantern, stars,
+ * gold diamonds, neon HUD brackets, pixel blocks, or ring segments that crack apart and mend.
+ */
+private fun DrawScope.stage(s: Skin, accent: Color, t: Float, busy: Boolean) {
+    val c = Offset(size.width / 2, size.height * 0.46f)
+    val pulse = 1f + 0.06f * sin(t * (if (busy) 2.4f else 1.1f))
+    val g = size.height * 0.62f * pulse
+    val glow = if (s.deco == SkinDeco.Pixel) accent.copy(alpha = 0.12f) else s.glow[0].copy(alpha = (s.glow[0].alpha * 1.4f).coerceAtMost(0.5f))
+    drawCircle(Brush.radialGradient(listOf(glow, accent.copy(alpha = 0.06f), Color.Transparent), c, g), g, c)
+    val ring = if (s.dark) s.rimA else s.ink
+    val r = size.height * 0.4f
+    val square = s.deco == SkinDeco.Pixel || s.deco == SkinDeco.Hud
+    // arc segments; fracture's split and mend
+    rotate(t * 7f, c) {
+        for (k in 0 until 4) {
+            val gap = if (s.deco == SkinDeco.Crack) 10f * (0.5f + 0.5f * sin(t * 0.8f + k * 1.7f)) else 0f
+            drawArc(ring.copy(alpha = 0.4f), k * 90f + 12f + gap, 46f - gap, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r),
+                style = Stroke(if (square) 2.5f else 1.2f, cap = if (square) StrokeCap.Butt else StrokeCap.Round))
+        }
+    }
+    rotate(-t * 12f, c) {
+        val r1 = r - 16f
+        for (i in 0 until 72) { val a = i * 5f * PI.toFloat() / 180; val l = if (i % 6 == 0) 8f else 3f
+            drawLine(ring.copy(alpha = if (i % 6 == 0) 0.4f else 0.16f), c + Offset(cos(a) * r1, sin(a) * r1), c + Offset(cos(a) * (r1 - l), sin(a) * (r1 - l)), if (square) 2f else 1f) }
+    }
+    if (s.deco == SkinDeco.Gold) { drawCircle(Color(0xFFDEB866).copy(alpha = 0.45f), r + 8f, c, style = Stroke(0.8f)); drawCircle(Color(0xFFDEB866).copy(alpha = 0.3f), r + 12f, c, style = Stroke(0.6f)) }
+    // listening ripples (retro pulses in hard rings)
+    for (k in 0..2) {
+        val p0 = ((t / 3f + k / 3f) % 1f); val p = if (s.motion == SkinMotion.Step) floor(p0 * 5f) / 5f else p0
+        drawCircle(ring.copy(alpha = 0.12f * (1 - p)), r * (0.55f + 0.5f * p), c, style = Stroke(if (square) 2f else 1.2f))
+    }
+    // the theme's orbiters
+    val n = when (s.deco) { SkinDeco.Snow, SkinDeco.Stars, SkinDeco.Petal, SkinDeco.Stitch, SkinDeco.Leafy -> 6; SkinDeco.Lantern, SkinDeco.Gold, SkinDeco.Hud, SkinDeco.Pixel, SkinDeco.Waves -> 4; else -> 0 }
+    for (i in 0 until n) {
+        val a = t * (0.35f + (i % 2) * 0.12f) + i * (2f * PI.toFloat() / n)
+        val rr = r + 18f + 8f * sin(t * 0.7f + i)
+        val o = c + Offset(cos(a) * rr, sin(a) * rr * 0.92f)
+        when (s.deco) {
+            SkinDeco.Snow -> { drawCircle(Color.White.copy(alpha = 0.85f), 3.2f, o); for (k in 0 until 3) { val b = k * PI.toFloat() / 3 + t; drawLine(Color.White.copy(alpha = 0.7f), o - Offset(cos(b) * 7f, sin(b) * 7f), o + Offset(cos(b) * 7f, sin(b) * 7f), 1.2f) } }
+            SkinDeco.Stars -> { val k = 0.5f + 0.5f * sin(t * 2f + i * 1.3f); drawCircle(Color(0xFFFAF1DC).copy(alpha = 0.4f + 0.6f * k), 2f, o)
+                drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(7f * k, 0f), o + Offset(7f * k, 0f), 1f); drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(0f, 7f * k), o + Offset(0f, 7f * k), 1f) }
+            SkinDeco.Petal -> rotate(a * 57f + t * 40f, o) { drawOval(Color(0xFFF7B6C8), Offset(o.x - 9f, o.y - 5f), Size(18f, 10f)); drawOval(Color(0x88FFFFFF), Offset(o.x - 6f, o.y - 3f), Size(7f, 3f)) }
+            SkinDeco.Stitch -> rotate(a * 57f + t * 30f, o) { androidx.compose.ui.graphics.drawscope.translate(o.x, o.y) { leaf(10f, if (i % 2 == 0) Color(0xFFEA6F2F) else Color(0xFFEFA831)) } }
+            SkinDeco.Leafy -> rotate(a * 57f, o) { androidx.compose.ui.graphics.drawscope.translate(o.x, o.y) { leaf(9f, if (i % 2 == 0) Color(0xFF6CB26F) else Color(0xFFA0B747)) } }
+            SkinDeco.Lantern -> { val f = flicker(t, i); drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC070).copy(alpha = 0.7f * f), Color.Transparent), o, 14f), 14f, o); drawCircle(Color(0xFFFFE08A).copy(alpha = f), 2.5f, o) }
+            SkinDeco.Gold -> { val p = androidx.compose.ui.graphics.Path().apply { moveTo(o.x, o.y - 6f); lineTo(o.x + 4f, o.y); lineTo(o.x, o.y + 6f); lineTo(o.x - 4f, o.y); close() }; drawPath(p, Color(0xFFFADB90)) }
+            SkinDeco.Hud -> { val f = flicker(t, i); val L = 9f; val col = (if (i % 2 == 0) accent else s.rimB).copy(alpha = 0.8f * f)
+                drawLine(col, o + Offset(-L, -L), o + Offset(-L / 3, -L), 1.5f); drawLine(col, o + Offset(-L, -L), o + Offset(-L, -L / 3), 1.5f)
+                drawLine(col, o + Offset(L, L), o + Offset(L / 3, L), 1.5f); drawLine(col, o + Offset(L, L), o + Offset(L, L / 3), 1.5f) }
+            SkinDeco.Pixel -> { val q = Offset(floor(o.x / 8f) * 8f, floor(o.y / 8f) * 8f); drawRect(if (i % 2 == 0) accent else s.ink, q, Size(8f, 8f)) }
+            SkinDeco.Waves -> drawCircle(Color(0xFF46AEC5).copy(alpha = 0.5f), 5f + 2f * sin(t * 2f + i), o, style = Stroke(1.5f))
+            else -> {}
+        }
+    }
+    if (s.deco == SkinDeco.Hud) { // HUD brackets framing the stage
+        val L = 22f; val m = r + 30f; val col = accent.copy(alpha = 0.6f * flicker(t, 9))
+        for ((sx, sy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
+            val p = c + Offset(sx * m, sy * m * 0.8f)
+            drawLine(col, p, p - Offset(sx * L, 0f), 2f); drawLine(col, p, p - Offset(0f, sy * L), 2f)
         }
     }
 }
