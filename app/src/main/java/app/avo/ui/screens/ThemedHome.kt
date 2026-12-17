@@ -252,7 +252,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("ASTRA 코어", color = skin.ink, style = type.titleSmall.copy(fontSize = 15.sp))
-                    Text("연결된 AI ${ready.size} · 결론 $done · 진행 $running", color = skin.ink2, style = type.bodySmall)
+                    Text("결론 $done · 진행 중 $running", color = skin.ink2, style = type.bodySmall)
                 }
                 TToggle(astraOn) { astraOn = it }
             }

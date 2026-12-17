@@ -148,7 +148,7 @@ private fun GlassConvRow(c: Conversation, i: Int, onDelete: (() -> Unit)? = null
                 }
             }
             if (c.favorite) Icon(Icons.Rounded.Star, "즐겨찾기", tint = t.warn, modifier = Modifier.size(16.dp))
-            if (onDelete != null) IconButton(onDelete, Modifier.size(36.dp)) { Icon(Icons.Rounded.DeleteOutline, "삭제", tint = t.muted, modifier = Modifier.size(18.dp)) }
+            if (onDelete != null) IconButton(onDelete, Modifier.size(48.dp)) { Icon(Icons.Rounded.DeleteOutline, "삭제", tint = t.muted, modifier = Modifier.size(18.dp)) }
             else Icon(Icons.Rounded.ChevronRight, null, tint = t.muted)
         }
     }

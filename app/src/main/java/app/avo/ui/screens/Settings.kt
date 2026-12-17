@@ -173,7 +173,7 @@ fun StudioScreen(nav: Navigator) {
         }
         GlassSection("강조색", 2)
         FlowRow(Modifier.rise(3), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SWATCHES.forEach { c -> Box(Modifier.size(36.dp).clip(CircleShape).background(Color(c)).border(if (c == accent) 3.dp else 1.dp, if (c == accent) t.ink else t.rule2, CircleShape).clickable { accent = c; apply() }) }
+            SWATCHES.forEach { c -> Box(Modifier.size(44.dp).clip(CircleShape).background(Color(c)).border(if (c == accent) 3.dp else 1.dp, if (c == accent) t.ink else t.rule2, CircleShape).clickable { accent = c; apply() }) }
         }
         GlassSection("모서리 · ${radius}", 4)
         Slider(modifier = Modifier.rise(5), value = radius.toFloat(), onValueChange = { radius = it.toInt(); apply() }, valueRange = 0f..32f,
