@@ -1,0 +1,430 @@
+package app.avo.ui
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.avo.data.Prefs
+import app.avo.ui.theme.*
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * Liquid-glass parts shared by every screen except the home (which has its own copies in Dash.kt).
+ * On graphite they are the home's frosted glass: translucent fill, a refracting rim lit cool at the top-left
+ * and warm at the bottom-right, a dark lip, and a band of light that crosses now and then. On other themes the
+ * card keeps the theme's own material and colours, and only the rim and the passing light are added, tinted
+ * to the theme. Motion (rising in, press springs, light passes) stops when "reduce motion" is on.
+ */
+
+/** True when the screen should look like the graphite home: clear glass over dark graphite. */
+val AvoTheme.isGlass: Boolean get() = id == "graphite" || (id == "studio" && Prefs.studioBase == "graphite")
+
+object Silver {
+    val hi = Color(0xFFF6F7F9); val mid = Color(0xFFA4A8AE); val lo = Color(0xFF3A3C40)
+    val ink = Color(0xFF15161A)
+    val pill = Brush.verticalGradient(listOf(Color(0xFFF2F3F5), Color(0xFFB9BDC3)))
+}
+
+/** The colours glass is lit with on a theme. */
+class GlassTone(val cool: Color, val warm: Color, val lip: Color, val sweep: Color, val strength: Float)
+
+fun AvoTheme.glassTone(): GlassTone = when {
+    isGlass -> GlassTone(Color(0xFFDDEBFF), Color(0xFFFFEAD2), Color(0x55000000), Color(0x16FFFFFF), 1f)
+    dark -> GlassTone(lerp(Color.White, fx.getOrElse(0) { accent }, 0.35f), lerp(Color.White, accent, 0.45f), Color(0x44000000), Color(0x12FFFFFF), 0.75f)
+    else -> GlassTone(Color.White, lerp(Color.White, accent, 0.4f), ink.copy(alpha = 0.10f), Color(0x40FFFFFF), 0.9f)
+}
+
+/** Seconds since the screen opened, ticking about 25 times a second; frozen when motion is reduced. Read it only while drawing. */
+@Composable
+fun rememberGlassClock(): State<Float> {
+    val reduce by Prefs.reduceMotion.collectAsStateWithLifecycle()
+    return produceState(0f, reduce) {
+        if (reduce) return@produceState
+        var start = 0L; var last = 0L
+        while (true) withFrameNanos { n ->
+            if (start == 0L) start = n
+            if (n - last >= 40_000_000L) { last = n; value = (n - start) / 1e9f }
+        }
+    }
+}
+
+val LocalGlassClock = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(0f) }
+/** 0→1 over the screen's opening; each item reads its own slice of it. */
+val LocalGlassIntro = staticCompositionLocalOf<State<Float>> { mutableFloatStateOf(1f) }
+
+/** Gives everything inside one clock and one opening animation. Wrap a whole screen in it. */
+@Composable
+fun GlassStage(content: @Composable () -> Unit) {
+    val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
+    val clock = rememberGlassClock()
+    val intro = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(Unit) { if (reduce) intro.snapTo(1f) else intro.animateTo(1f, tween(1500, easing = LinearEasing)) }
+    CompositionLocalProvider(LocalGlassClock provides clock, LocalGlassIntro provides intro.asState()) { content() }
+}
+
+/** Rises and fades in, a beat after the item before it. */
+@Composable
+fun Modifier.rise(i: Int): Modifier {
+    val intro = LocalGlassIntro.current
+    val k = i.coerceIn(0, 14)
+    return graphicsLayer {
+        val x = ((intro.value - k * 0.045f) / 0.32f).coerceIn(0f, 1f)
+        val e = 1f + 2.2f * (x - 1f).let { it * it * it } + 1.2f * (x - 1f).let { it * it }
+        alpha = x; translationY = (1f - e) * 48f; scaleX = 0.95f + 0.05f * e; scaleY = scaleX
+    }
+}
+
+/** One-off entrance for items that arrive later (chat bubbles): slides up and settles on a spring. */
+@Composable
+fun Modifier.popIn(key: Any): Modifier {
+    val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
+    val a = remember(key) { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(key) { if (!reduce) a.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 260f)) }
+    return graphicsLayer {
+        val v = a.value
+        alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * 36f; scaleX = 0.96f + 0.04f * v; scaleY = scaleX
+    }
+}
+
+/** Press feedback: the element sinks a little and springs back. */
+@Composable
+fun pressScale(src: MutableInteractionSource, to: Float = 0.96f): State<Float> {
+    val pressed by src.collectIsPressedAsState()
+    return animateFloatAsState(if (pressed) to else 1f, spring(dampingRatio = 0.5f, stiffness = 650f), label = "press")
+}
+
+/**
+ * iOS-26-style liquid glass edge, for any shape: a hairline rim, a refracting band just inside it that is bright
+ * where the light hits (top-left, cool) and again on the far corner (bottom-right, warm), and a dark lip along
+ * the bottom. The light angle drifts slowly so the edge seems to catch it.
+ */
+fun DrawScope.glassEdge(shape: androidx.compose.ui.graphics.Shape, t: Float, tone: GlassTone) {
+    val w = size.width; val h = size.height
+    if (w < 4f || h < 4f) return
+    val tilt = 0.35f * sin(t * 0.35f)
+    val a = Offset(w * (0.5f - 0.5f * cos(0.8f + tilt)), h * (0.5f - 0.5f * sin(0.8f + tilt)))
+    val b = Offset(w - a.x, h - a.y)
+    fun band(inset: Float, width: Float, hi0: Float) {
+        val hi = hi0 * tone.strength
+        val br = Brush.linearGradient(listOf(tone.cool.copy(alpha = hi), Color.White.copy(alpha = hi * 0.15f), Color.Transparent, Color.White.copy(alpha = hi * 0.12f), tone.warm.copy(alpha = hi * 0.8f)), a, b)
+        val o = shape.createOutline(Size(w - 2 * inset, h - 2 * inset), layoutDirection, this)
+        translate(inset, inset) { drawOutline(o, br, style = Stroke(width)) }
+    }
+    band(0.75f, 1.5f, 0.85f)
+    band(3f, 4f, 0.22f)
+    band(7f, 6f, 0.07f)
+    val o = shape.createOutline(Size(w - 3f, h - 3f), layoutDirection, this)
+    translate(1.5f, 1.5f) { drawOutline(o, Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent, tone.lip), startY = 0f, endY = h), style = Stroke(1.5f)) }
+}
+
+/** A band of light crossing the surface every ~7 s; [seed] staggers it between cards. */
+fun DrawScope.lightPass(t: Float, seed: Int, color: Color) {
+    val p = ((t + seed * 0.37f) % 7f) / 7f * 2.2f - 0.6f
+    val x = p * size.width
+    drawRect(Brush.linearGradient(listOf(Color.Transparent, color, Color.Transparent),
+        start = Offset(x - size.width * 0.35f, 0f), end = Offset(x + size.width * 0.1f, size.height)))
+}
+
+/** The shape glass cards take on a theme. */
+@Composable
+fun glassShape(radius: Dp = 22.dp): androidx.compose.ui.graphics.Shape = avo.let { if (it.isGlass) RoundedCornerShape(radius) else it.cardShape() }
+
+/**
+ * Glass surface. Graphite: milky top, clear bottom, liquid rim and a passing light. Other themes: the theme's
+ * own card material and ornaments, with the same rim and light tinted to the theme.
+ */
+@Composable
+fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pressed: Boolean = false, tint: Color? = null, sweep: Boolean = true): Modifier {
+    val t = avo
+    val tone = t.glassTone()
+    val clock = LocalGlassClock.current
+    val base = if (t.isGlass) this.clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
+    else this.themeCard(t).cardMaterial(t, shape, if (pressed) 2.dp else 8.dp).clip(shape)
+    return base
+        .let { if (tint != null) it.background(tint) else it }
+        .drawWithContent {
+            if (t.isGlass) drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
+            drawContent()
+            glassEdge(shape, clock.value, tone)
+            if (sweep) lightPass(clock.value, seed, tone.sweep)
+        }
+}
+
+/** The card used on every screen but the home: glass, rising in on the opening, springing when pressed. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun GlassCard(
+    modifier: Modifier = Modifier, i: Int = 0, onClick: (() -> Unit)? = null, onLongClick: (() -> Unit)? = null,
+    pad: Dp = 16.dp, tint: Color? = null, radius: Dp = 22.dp, content: @Composable ColumnScope.() -> Unit,
+) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val s by pressScale(src, 0.97f)
+    val shape = glassShape(radius)
+    Column(
+        modifier.rise(i).graphicsLayer { scaleX = s; scaleY = s }.glass(shape, i, pressed, tint)
+            .let { if (onClick != null || onLongClick != null) it.combinedClickable(src, null, onClick = onClick ?: {}, onLongClick = onLongClick) else it }
+            .padding(pad), content = content,
+    )
+}
+
+/** Silver pill (main action), glass pill (quiet) on graphite; the theme's own buttons elsewhere. */
+@Composable
+fun GlassBtn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.Primary, enabled: Boolean = true, busy: Boolean = false, icon: ImageVector? = null) {
+    val t = avo
+    if (!t.isGlass) { Btn(text, onClick, modifier, kind, enabled, busy, icon); return }
+    val haptic = LocalHapticFeedback.current
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val s by pressScale(src, 0.95f)
+    val clock = LocalGlassClock.current
+    val tone = t.glassTone()
+    val shape = RoundedCornerShape(50)
+    val solid = kind == Kind.Primary || kind == Kind.Accent
+    val fg = when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
+    Row(
+        modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(shape)
+            .let { if (solid) it.background(Silver.pill) else it.background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x1EFFFFFF), Color(0x08FFFFFF)))) }
+            .let { if (kind == Kind.Danger) it.background(t.err.copy(alpha = 0.10f)) else it }
+            .drawWithContent {
+                drawContent()
+                if (solid) {
+                    val p = (clock.value % 3.5f) / 3.5f; val x = size.width * (p * 2f - 0.5f)
+                    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x88FFFFFF), Color.Transparent), startX = x - 50f, endX = x + 50f))
+                } else glassEdge(shape, clock.value, tone)
+            }
+            .clickable(src, null, enabled = enabled && !busy) { if (Prefs.haptics.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
+            .padding(horizontal = 22.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
+        else {
+            if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
+            Text(text, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+        }
+    }
+}
+
+/** Filter/choice chip: a clear glass capsule that turns silver when picked. */
+@Composable
+fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leading: @Composable (() -> Unit)? = null) {
+    val t = avo
+    val src = remember { MutableInteractionSource() }
+    val s by pressScale(src, 0.92f)
+    if (!t.isGlass) {
+        Box(modifier.graphicsLayer { scaleX = s; scaleY = s }) { Chip(text, selected, onClick, leading = leading) }
+        return
+    }
+    val sel by animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "chip")
+    val fg by animateColorAsState(if (selected) Silver.ink else t.ink2, tween(260), label = "chipInk")
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
+            .background(Color(0x14FFFFFF))
+            .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
+            .border(1.dp, Color(0x2AFFFFFF), shape)
+            .clickable(src, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.let { it(); Spacer(Modifier.width(6.dp)) }
+        Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    }
+}
+
+/** Text well pressed into the glass; its rim brightens while typing. */
+@Composable
+fun GlassField(
+    value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, secret: Boolean = false,
+    keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, minLines: Int = 1, error: String? = null, mono: Boolean = false,
+) {
+    val t = avo
+    if (!t.isGlass) { Field(value, onChange, placeholder, modifier, secret, keyboard, singleLine, minLines, error); return }
+    val src = remember { MutableInteractionSource() }
+    val focused by src.collectIsFocusedAsState()
+    val lit by animateFloatAsState(if (focused) 1f else 0f, tween(300), label = "focus")
+    val shape = RoundedCornerShape(20.dp)
+    val style = MaterialTheme.typography.bodyLarge.copy(color = t.ink).let { if (mono) it.copy(fontFamily = Mono, fontSize = 14.sp) else it }
+    Column(modifier) {
+        BasicTextField(
+            value, onChange, singleLine = singleLine, minLines = minLines, textStyle = style, cursorBrush = SolidColor(Silver.hi),
+            keyboardOptions = KeyboardOptions(keyboardType = keyboard), interactionSource = src,
+            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+            modifier = Modifier.fillMaxWidth().clip(shape)
+                .background(Brush.verticalGradient(listOf(Color(0x38000000), Color(0x0EFFFFFF))))
+                .border(1.dp, if (error != null) SolidColor(t.err) else Brush.verticalGradient(listOf(Color(0x30000000), Color.White.copy(alpha = 0.16f + 0.3f * lit))), shape)
+                .padding(horizontal = 18.dp, vertical = 15.dp),
+            decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, color = t.muted, style = MaterialTheme.typography.bodyLarge); inner() } },
+        )
+        if (error != null) Text(error, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, start = 6.dp))
+    }
+}
+
+/** ON/OFF switch: a glass track with a silver ball that slides on a spring. Other themes get Material's switch in theme colours. */
+@Composable
+fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
+    val t = avo
+    if (!t.isGlass) {
+        Switch(on, onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk, uncheckedTrackColor = t.wash2, uncheckedBorderColor = t.rule2))
+        return
+    }
+    val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
+    Box(Modifier.width(52.dp).height(30.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50))
+        .background(lerp(Color(0x18FFFFFF), Color(0x50FFFFFF), x))
+        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable(enabled = enabled) { onChange(!on) }.padding(3.dp)) {
+        Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(CircleShape).background(Brush.radialGradient(listOf(Silver.hi, Silver.mid))))
+    }
+}
+
+/** Slider colours: silver on graphite, the accent elsewhere. */
+@Composable
+fun glassSliderColors(): SliderColors {
+    val t = avo
+    return if (t.isGlass) SliderDefaults.colors(thumbColor = Silver.hi, activeTrackColor = Color(0xFFD5D8DD), inactiveTrackColor = Color(0x22FFFFFF), activeTickColor = Color(0x5515161A), inactiveTickColor = Color(0x44FFFFFF))
+    else SliderDefaults.colors(thumbColor = t.accent, activeTrackColor = t.accent, inactiveTrackColor = t.rule2)
+}
+
+/** Section heading that rises in with the rest. */
+@Composable
+fun GlassSection(text: String, i: Int = 0, more: String? = null, onMore: (() -> Unit)? = null) =
+    SectionLabel(text, Modifier.rise(i), more, onMore)
+
+/**
+ * A thin liquid progress bar. With [frac] it fills to that share (and the fill shines); without it a glowing
+ * segment glides back and forth, for "working on it".
+ */
+@Composable
+fun GlassProgress(modifier: Modifier = Modifier, frac: Float? = null, color: Color? = null) {
+    val t = avo
+    val clock = LocalGlassClock.current
+    val fill = color ?: if (t.isGlass) Silver.hi else t.accent
+    val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
+    val shown by animateFloatAsState(frac ?: 0f, tween(900, easing = FastOutSlowInEasing), label = "bar")
+    // an indeterminate bar still has to move with reduce-motion on, or it would look stuck; keep it slow then
+    val idle = rememberInfiniteTransition(label = "idle")
+    val slide by idle.animateFloat(0f, 1f, infiniteRepeatable(tween(if (reduce) 3200 else 1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "slide")
+    Canvas(modifier.fillMaxWidth().height(6.dp)) {
+        val r = CornerRadius(size.height / 2)
+        drawRoundRect(if (t.dark) Color(0x1AFFFFFF) else t.ink.copy(alpha = 0.08f), cornerRadius = r)
+        if (frac != null) {
+            val w = size.width * shown.coerceIn(0f, 1f)
+            drawRoundRect(Brush.horizontalGradient(listOf(fill.copy(alpha = 0.55f), fill), endX = w.coerceAtLeast(1f)), size = Size(w, size.height), cornerRadius = r)
+            val p = (clock.value % 2.8f) / 2.8f; val x = w * (p * 1.6f - 0.3f)
+            if (w > 0f) drawRoundRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.6f), Color.Transparent), startX = x - 30f, endX = x + 30f), size = Size(w, size.height), cornerRadius = r)
+        } else {
+            val seg = size.width * 0.32f
+            val x = (size.width - seg) * slide
+            drawRoundRect(fill.copy(alpha = 0.25f), Offset(x - 12f, -2f), Size(seg + 24f, size.height + 4f), CornerRadius(size.height))
+            drawRoundRect(Brush.horizontalGradient(listOf(fill.copy(alpha = 0f), fill, fill.copy(alpha = 0f)), startX = x, endX = x + seg), Offset(x, 0f), Size(seg, size.height), r)
+        }
+    }
+}
+
+/** Voice-waveform bars that breathe while something is talking or thinking, and lie flat when not. */
+@Composable
+fun Wave(active: Boolean, modifier: Modifier = Modifier, bars: Int = 18, color: Color? = null) {
+    val t = avo
+    val clock = LocalGlassClock.current
+    val c = color ?: if (t.isGlass) Silver.hi else t.accent
+    val amp by animateFloatAsState(if (active) 1f else 0.12f, tween(500), label = "amp")
+    Canvas(modifier) {
+        val gap = size.width / bars
+        val bw = (gap * 0.45f).coerceAtLeast(2f)
+        for (i in 0 until bars) {
+            val tt = clock.value
+            val v = 0.5f + 0.5f * sin(tt * 5.2f + i * 0.7f) * cos(tt * 2.1f + i * 0.31f)
+            val h = size.height * (0.14f + 0.86f * v * amp)
+            val x = gap * i + (gap - bw) / 2
+            val mid = 1f - kotlin.math.abs(i - bars / 2f) / (bars / 2f)
+            drawRoundRect(c.copy(alpha = 0.35f + 0.6f * mid), Offset(x, (size.height - h) / 2), Size(bw, h), CornerRadius(bw / 2))
+        }
+    }
+}
+
+/** A number that counts up to its value. */
+@Composable
+fun Count(n: Int, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fmt: (Int) -> String = { "$it" }) {
+    var target by remember { mutableIntStateOf(0) }
+    SideEffect { target = n }
+    val v by animateIntAsState(target, tween(900, 200, FastOutSlowInEasing), label = "count")
+    Text(fmt(v), color = color, style = style, modifier = modifier)
+}
+
+/** Drifting light behind the glass on graphite (the same pools as the home); nothing on other themes. */
+@Composable
+fun GlassBackdrop() {
+    val t = avo
+    if (!t.isGlass) return
+    val clock = LocalGlassClock.current
+    Canvas(Modifier.fillMaxSize()) {
+        val tt = clock.value
+        val w = size.width; val h = size.height
+        fun glow(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x, y), r))
+        glow(Color(0x26B9C6B0), w * (0.85f + 0.08f * sin(tt * 0.21f)), h * (0.18f + 0.04f * cos(tt * 0.17f)), w * 0.7f)
+        glow(Color(0x1ED8DCE2), w * (0.1f + 0.1f * cos(tt * 0.15f)), h * (0.5f + 0.06f * sin(tt * 0.13f)), w * 0.6f)
+        glow(Color(0x301C3FA8), w * (0.5f + 0.2f * sin(tt * 0.11f + 2f)), h * 1.02f, w * 0.9f)
+    }
+}
+
+/** Small round glass key with an icon (send, stop, add); pops when pressed. */
+@Composable
+fun GlassKey(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, solid: Boolean = false, tint: Color? = null, enabled: Boolean = true, size: Dp = 44.dp) {
+    val t = avo
+    val src = remember { MutableInteractionSource() }
+    val s by pressScale(src, 0.86f)
+    val clock = LocalGlassClock.current
+    val tone = t.glassTone()
+    val fill: Brush = when {
+        solid && t.isGlass -> Brush.radialGradient(listOf(Silver.hi, Silver.mid))
+        solid -> Mat.chrome(t.accent)
+        t.isGlass -> Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x06FFFFFF)))
+        else -> Mat.slab(t)
+    }
+    val fg = tint ?: when { solid && t.isGlass -> Silver.ink; solid -> t.accentInk; else -> t.ink }
+    Box(modifier.size(size).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(CircleShape).background(fill)
+        .drawWithContent { drawContent(); if (!solid) glassEdge(CircleShape, clock.value, tone) }
+        .clickable(src, null, enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = fg, modifier = Modifier.size(size * 0.45f))
+    }
+}
+
+/** A short coloured tag (stance, status): a tinted glass capsule. */
+@Composable
+fun Tag(text: String, color: Color, modifier: Modifier = Modifier) {
+    Text(text, color = color, style = MaterialTheme.typography.labelSmall, maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.14f)).border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 2.dp))
+}
