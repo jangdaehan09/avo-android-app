@@ -23,7 +23,7 @@ shot() { # name route theme wait
 adb logcat -c
 # --- diagnosis: is it the app or the emulator? ---
 diag() { sleep "$2"; if alive; then echo "DIAG ALIVE after $1" >> shots/focus.txt; else echo "DIAG DEAD after $1" >> shots/focus.txt; fi; }
-curl -sL -o /tmp/old.apk https://github.com/jangdaehan09/avo-android-app/releases/download/build-28/avo-build-28.apk || true
+curl -sL -o /tmp/old.apk https://github.com/jangdaehan09/avo-android-app/releases/download/build-28/app-debug.apk || true
 if [ -s /tmp/old.apk ]; then
   adb install -r -d /tmp/old.apk
   adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme graphite > /dev/null; diag old-graphite-home 60
