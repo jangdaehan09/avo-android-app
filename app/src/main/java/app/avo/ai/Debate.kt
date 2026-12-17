@@ -53,7 +53,12 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     /** Text to paste into an invited AI's own app when it can't call the room itself. */
     fun handoffText(agent: String, round: Int): String {
         val name = Agents.get(agent)?.name ?: agent
-        val body = prompt(agent, round).filter { it.role != "system" }.joinToString("\n") { it.text }
+        // The pasted copy has no chat roles, so label every line; the AI's own earlier answers are marked "(너)".
+        val body = messages.value.filter { it.status == "done" }.takeLast(24).joinToString("\n") { m ->
+            val who = when (m.author) { "user" -> "사용자"; "astra" -> "ASTRA"; agent -> "$name(너)"; else -> Agents.get(m.author)?.name ?: m.author }
+            val tag = listOfNotNull(m.round?.let { "R$it" }, m.stance?.let { mapOf("A" to "찬성", "B" to "반대", "N" to "중립")[it] }).joinToString(" ")
+            "[$who${if (tag.isEmpty()) "" else " $tag"}] ${m.content}"
+        }
         return "[a:vo 토론 · ${josa(name, "으로", "로")} 참여 중]\n" + prompt(agent, round).first().text + "\n\n--- 지금까지 ---\n" + body.ifBlank { "(아직 발언 없음)" } +
             "\n\n총 ${conv.rounds}라운드 중 ${round}라운드째, 네 차례야. 링크에 접속하지 말고 ${josa(name, "으로서", "로서")} 답만 써 줘.\n첫 줄: [찬성] [반대] [중립] 중 하나 / 둘째 줄부터: 답"
     }
