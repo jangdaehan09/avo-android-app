@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: flows
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   flows:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
