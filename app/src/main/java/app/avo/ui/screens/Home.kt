@@ -77,23 +77,40 @@ fun HomeScreen(nav: Navigator) {
             GlassIcon(Icons.Rounded.NotificationsNone, "알림", { nav.go(Route.Inbox) }, badge = unread)
         }
 
-        // hero: ASTRA core in its HUD
+        // hero: ASTRA core in its HUD; where it sits depends on the theme
         val heroShape = RoundedCornerShape(32.dp)
-        Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(236.dp).themeCard(t).cardMaterial(t, heroShape, 20.dp).clip(heroShape)
+        val status = @Composable {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(if (ready.isNotEmpty()) t.ok else t.warn))
+                Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "AI 연결 필요"}", color = t.ink2, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp))
+            }
+        }
+        val start = @Composable {
+            Row(Modifier.themePrimary(t).buttonMaterial(t, RoundedCornerShape(50), false).clip(RoundedCornerShape(50)).themePrimaryInner(t).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("토론 시작", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.buttonInk(false), modifier = Modifier.padding(start = 6.dp).size(16.dp))
+            }
+        }
+        val headline = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp)
+        val hero = Modifier.fillMaxWidth().padding(top = 20.dp).themeCard(t).cardMaterial(t, heroShape, 20.dp).clip(heroShape)
             .background(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(820f, 300f), radius = 700f))
-            .clickable { nav.go(Route.FullScale) }) {
-            Box(Modifier.align(Alignment.CenterEnd).offset(x = 58.dp)) { Orb(240.dp) }
-            Column(Modifier.fillMaxHeight().padding(22.dp).fillMaxWidth(0.6f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(if (ready.isNotEmpty()) t.ok else t.warn))
-                    Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "AI 연결 필요"}", color = t.ink2, style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp))
-                }
-                Text("여러 AI를\n한 팀으로", color = t.ink, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), modifier = Modifier.padding(top = 14.dp))
-                Spacer(Modifier.weight(1f))
-                Row(Modifier.themePrimary(t).buttonMaterial(t, RoundedCornerShape(50), false).clip(RoundedCornerShape(50)).themePrimaryInner(t).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("토론 시작", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.buttonInk(false), modifier = Modifier.padding(start = 6.dp).size(16.dp))
+            .clickable { nav.go(Route.FullScale) }
+        when (t.hero) {
+            HeroLayout.Center -> Column(hero.padding(vertical = 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                status(); Orb(220.dp)
+                Text("여러 AI를 한 팀으로", color = t.ink, style = headline.copy(fontSize = 26.sp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Spacer(Modifier.height(14.dp)); start()
+            }
+            HeroLayout.Beside -> Row(hero.height(200.dp).padding(end = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.offset(x = (-34).dp)) { Orb(210.dp) }
+                Column(Modifier.offset(x = (-34).dp)) { status(); Text("여러 AI를\n한 팀으로", color = t.ink, style = headline.copy(fontSize = 26.sp, lineHeight = 32.sp), modifier = Modifier.padding(vertical = 10.dp)); start() }
+            }
+            HeroLayout.TextLeft -> Box(hero.height(236.dp)) {
+                Box(Modifier.align(Alignment.CenterEnd).offset(x = 58.dp)) { Orb(240.dp) }
+                Column(Modifier.fillMaxHeight().padding(22.dp).fillMaxWidth(0.6f)) {
+                    status(); Text("여러 AI를\n한 팀으로", color = t.ink, style = headline, modifier = Modifier.padding(top = 14.dp))
+                    Spacer(Modifier.weight(1f)); start()
                 }
             }
         }
