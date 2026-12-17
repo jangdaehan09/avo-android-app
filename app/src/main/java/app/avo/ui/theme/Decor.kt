@@ -48,13 +48,11 @@ fun Modifier.themeCard(t: AvoTheme): Modifier = when (t.id) {
 /** Outside the button's clip: snow that overhangs, the retro block shadow. */
 fun Modifier.themePrimary(t: AvoTheme): Modifier = when (t.id) {
     "christmas" -> snowCap(t)
-    "retro" -> drawBehind { drawRect(t.ink, Offset(3.dp.toPx(), 3.dp.toPx()), size) }
     else -> this
 }
 
 /** Inside the button's clip: pumpkin rib, light passes. */
 fun Modifier.themePrimaryInner(t: AvoTheme): Modifier = when (t.id) {
-    "halloween" -> drawWithContent { drawContent(); drawRect(Color.Black.copy(alpha = 0.22f), Offset(0f, size.height - 6.dp.toPx()), Size(size.width, 6.dp.toPx())) }
     "cyber" -> sheen(t, 4000)
     "luxury" -> sheen(t, 7000)
     else -> this

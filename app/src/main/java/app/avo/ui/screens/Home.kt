@@ -67,8 +67,8 @@ fun HomeScreen(nav: Navigator) {
     }) {
         // greeting row
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(46.dp).clip(CircleShape).background(Mat.chrome(t.pri)), contentAlignment = Alignment.Center) {
-                Text((name ?: "a").take(1).uppercase(), color = t.priInk, style = MaterialTheme.typography.titleMedium)
+            Box(Modifier.size(46.dp).buttonMaterial(t, CircleShape, false).clip(CircleShape), contentAlignment = Alignment.Center) {
+                Text((name ?: "a").take(1).uppercase(), color = t.buttonInk(false), style = MaterialTheme.typography.titleMedium)
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(if (name != null) "$hi, $name" else hi, color = t.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -79,7 +79,7 @@ fun HomeScreen(nav: Navigator) {
 
         // hero: ASTRA core in its HUD
         val heroShape = RoundedCornerShape(32.dp)
-        Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(236.dp).themeCard(t).slab(t, heroShape, 20.dp).clip(heroShape)
+        Box(Modifier.fillMaxWidth().padding(top = 20.dp).height(236.dp).themeCard(t).cardMaterial(t, heroShape, 20.dp).clip(heroShape)
             .background(Brush.radialGradient(listOf(t.accent.copy(alpha = 0.16f), Color.Transparent), center = androidx.compose.ui.geometry.Offset(820f, 300f), radius = 700f))
             .clickable { nav.go(Route.FullScale) }) {
             Box(Modifier.align(Alignment.CenterEnd).offset(x = 58.dp)) { Orb(240.dp) }
@@ -90,10 +90,10 @@ fun HomeScreen(nav: Navigator) {
                 }
                 Text("여러 AI를\n한 팀으로", color = t.ink, style = MaterialTheme.typography.displaySmall.copy(fontSize = 30.sp, lineHeight = 36.sp), modifier = Modifier.padding(top = 14.dp))
                 Spacer(Modifier.weight(1f))
-                Row(Modifier.clip(RoundedCornerShape(50)).background(Mat.chrome(t.pri)).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                Row(Modifier.themePrimary(t).buttonMaterial(t, RoundedCornerShape(50), false).clip(RoundedCornerShape(50)).themePrimaryInner(t).clickable { nav.go(Route.NewDebate()) }.padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("토론 시작", color = t.priInk, style = MaterialTheme.typography.labelLarge)
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.priInk, modifier = Modifier.padding(start = 6.dp).size(16.dp))
+                    Text("토론 시작", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.buttonInk(false), modifier = Modifier.padding(start = 6.dp).size(16.dp))
                 }
             }
         }

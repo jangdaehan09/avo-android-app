@@ -62,7 +62,8 @@ fun Screen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val t = avo
-    Box(Modifier.fillMaxSize().background(t.paper).background(Mat.page(t))) {
+    Box(Modifier.fillMaxSize().background(t.paper)) {
+        Image(painterResource(t.look().bg), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         ThemeBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (title != null || onBack != null) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -88,12 +89,12 @@ fun TabBar(current: Tab, nav: Navigator) {
         Tab.entries.forEach { tb ->
             val on = tb == current
             Row(Modifier.weight(if (on) 1.5f else 1f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
-                .let { if (on) it.background(Mat.chrome(t.pri)) else it }
+                .let { if (on) it.buttonMaterial(t, RoundedCornerShape(24.dp), false) else it }
                 .clickable(enabled = !on) {
                     when (tb) { Tab.Home -> nav.reset(Route.Home); Tab.Rooms -> nav.go(Route.History); Tab.Agents -> nav.go(Route.Agents); Tab.Settings -> nav.go(Route.Settings) }
                 }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Icon(tb.icon, tb.label, tint = if (on) t.priInk else t.muted, modifier = Modifier.size(22.dp))
-                if (on) Text("  ${tb.label}", color = t.priInk, style = MaterialTheme.typography.labelLarge)
+                Icon(tb.icon, tb.label, tint = if (on) t.buttonInk(false) else t.muted, modifier = Modifier.size(22.dp))
+                if (on) Text("  ${tb.label}", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -118,7 +119,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     val s by animateFloatAsState(if (pressed) 0.98f else 1f, label = "press")
     val shape = t.cardShape()
     Column(
-        modifier.scale(s).themeCard(t).slab(t, shape, if (pressed) 4.dp else 12.dp).clip(shape)
+        modifier.scale(s).themeCard(t).cardMaterial(t, shape, if (pressed) 4.dp else 12.dp).clip(shape)
             .let { if (tint != null) it.background(tint) else it }
             .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
             .padding(pad), content = content,
@@ -132,17 +133,17 @@ enum class Kind { Primary, Accent, Quiet, Danger }
 fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.Primary, enabled: Boolean = true, busy: Boolean = false, icon: ImageVector? = null) {
     val t = avo
     val haptic = LocalHapticFeedback.current
-    val (fill, fg) = when (kind) {
-        Kind.Primary -> Mat.chrome(t.pri) to t.priInk
-        Kind.Accent -> Mat.chrome(t.accent) to t.accentInk
-        Kind.Quiet -> Mat.glass(t) to t.ink
-        Kind.Danger -> Mat.chrome(t.err) to t.errInk
-    }
+    val fg = when (kind) { Kind.Primary -> t.buttonInk(false); Kind.Accent -> t.buttonInk(true); Kind.Quiet -> t.ink; Kind.Danger -> t.errInk }
     val shape = t.ctlShape().let { if (t.rCtl < 18 && t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(26.dp) else it }
     Row(
         modifier.heightIn(min = 54.dp).let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimary(t) else it }
             .alpha(if (enabled) 1f else 0.4f)
-            .slab(t, shape, if (kind == Kind.Quiet) 6.dp else 12.dp, fill).clip(shape)
+            .let { when (kind) {
+                Kind.Primary -> it.buttonMaterial(t, shape, false)
+                Kind.Accent -> it.buttonMaterial(t, shape, true)
+                Kind.Quiet -> it.slab(t, shape, 6.dp, Mat.glass(t))
+                Kind.Danger -> it.slab(t, shape, 10.dp, Mat.chrome(t.err))
+            } }.clip(shape)
             .let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimaryInner(t) else it }
             .clickable(enabled = enabled && !busy) { if (Prefs.haptics.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
             .padding(horizontal = 22.dp, vertical = 14.dp),
@@ -161,12 +162,12 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val t = avo
     val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(50) else t.ctlShape()
     Row(
-        modifier.slab(t, shape, if (selected) 8.dp else 2.dp, if (selected) Mat.chrome(t.pri) else Mat.glass(t)).clip(shape)
+        modifier.let { if (selected) it.buttonMaterial(t, shape, false) else it.slab(t, shape, 2.dp, Mat.glass(t)) }.clip(shape)
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading?.let { it(); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = if (selected) t.priInk else t.ink2, style = MaterialTheme.typography.labelMedium)
+        Text(text, color = if (selected) t.buttonInk(false) else t.ink2, style = MaterialTheme.typography.labelMedium)
     }
 }
 
