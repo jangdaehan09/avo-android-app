@@ -35,4 +35,8 @@ alter publication supabase_realtime add table public.messages; alter publication
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on public.profiles, public.projects, public.agents, public.conversations, public.messages, public.memories, public.rooms to authenticated;
 grant select, insert on public.usage_log to authenticated;
+-- the server functions (invite room, account deletion) run as service_role
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
 select 'a:vo schema ready' as result;

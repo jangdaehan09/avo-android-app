@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -21,6 +22,8 @@ import app.avo.data.Prefs
 
 val LocalAvo = staticCompositionLocalOf { THEMES[1] }
 val LocalFx = staticCompositionLocalOf { true }
+/** The theme's painted background, decoded once and shared by every screen. */
+val LocalBackdrop = staticCompositionLocalOf<androidx.compose.ui.graphics.painter.Painter> { error("no backdrop") }
 
 private val provider = GoogleFont.Provider("com.google.android.gms.fonts", "com.google.android.gms", R.array.com_google_android_gms_fonts_certs)
 private fun gf(name: String) = FontFamily(
@@ -98,7 +101,13 @@ fun AvoThemeHost(content: @Composable () -> Unit) {
         bodyLarge = st(16, lh = 1.6f), bodyMedium = st(14, lh = 1.55f), bodySmall = st(12, lh = 1.5f),
         labelLarge = st(14, FontWeight.Medium, 1.2f), labelMedium = st(12, FontWeight.Medium, 1.2f), labelSmall = st(11, FontWeight.Medium, 1.2f, 0.3f),
     )
-    CompositionLocalProvider(LocalAvo provides t, LocalFx provides (fxOn && !reduce)) {
+    val bgRes = t.look().bg
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val backdrop = remember(bgRes) {
+        val opts = android.graphics.BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
+        androidx.compose.ui.graphics.painter.BitmapPainter(android.graphics.BitmapFactory.decodeResource(ctx.resources, bgRes, opts).asImageBitmap())
+    }
+    CompositionLocalProvider(LocalAvo provides t, LocalFx provides (fxOn && !reduce), LocalBackdrop provides backdrop) {
         MaterialTheme(colorScheme = scheme, typography = type,
             shapes = Shapes(small = t.ctlShape(), medium = t.cardShape(), large = t.cardShape(), extraLarge = t.cardShape()),
             content = content)

@@ -63,7 +63,7 @@ fun Screen(
 ) {
     val t = avo
     Box(Modifier.fillMaxSize().background(t.paper)) {
-        Image(painterResource(t.look().bg), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+        Image(LocalBackdrop.current, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
         ThemeBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (title != null || onBack != null) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

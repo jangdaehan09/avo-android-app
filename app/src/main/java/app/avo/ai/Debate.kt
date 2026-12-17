@@ -52,8 +52,8 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     fun handoffText(agent: String, round: Int): String {
         val name = Agents.get(agent)?.name ?: agent
         val body = prompt(agent, round).filter { it.role != "system" }.joinToString("\n") { it.text }
-        return "[a:vo 토론 · ${name}로 참여 중]\n" + prompt(agent, round).first().text + "\n\n--- 지금까지 ---\n" + body +
-            "\n\n${round}라운드 네 차례야. 링크에 접속하지 말고, 위 흐름을 이어서 ${name}로서 답만 써 줘. 첫 줄에 [찬성] [반대] [중립] 중 하나."
+        return "[a:vo 토론 · ${josa(name, "으로", "로")} 참여 중]\n" + prompt(agent, round).first().text + "\n\n--- 지금까지 ---\n" + body.ifBlank { "(아직 발언 없음)" } +
+            "\n\n총 ${conv.rounds}라운드 중 ${round}라운드째, 네 차례야. 링크에 접속하지 말고 ${josa(name, "으로서", "로서")} 답만 써 줘.\n첫 줄: [찬성] [반대] [중립] 중 하나 / 둘째 줄부터: 답"
     }
 
     /** The user pastes the invited AI's answer; the waiting turn picks it up on its next check. */
@@ -123,11 +123,11 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         val def = Agents.get(agent)
         val names = team.value.joinToString(", ") { Agents.get(it)?.name ?: it }
         val sys = """
-            너는 a:vo 토론방의 ${def?.name ?: agent}야. 역할: ${def?.role ?: "토론 참여"}.
-            참가자: $names. 사회자는 ASTRA. 지금은 ${conv.rounds}라운드 중 ${round}라운드.
+            너는 a:vo 토론방의 ${josa(def?.name ?: agent, "이야", "야")}. 역할: ${def?.role ?: "토론 참여"}.
+            참가자: $names. 사회자는 ASTRA. 총 ${conv.rounds}라운드 중 ${round}라운드째.
             주제: ${conv.topic ?: conv.title}
             규칙: 한국어로 4~6문장, 앞사람 말을 짚고 네 입장을 분명히. 근거 없는 수치는 만들지 마. 모르면 모른다고 해.
-            첫 줄에 [찬성] [반대] [중립] 중 하나를 붙여.
+            첫 줄에는 [찬성] [반대] [중립] 중 하나만, 둘째 줄부터 답.
         """.trimIndent() + (if (memo.isNotEmpty()) "\n\n사용자가 기억해 달라고 한 것:\n" + memo.joinToString("\n") { "- $it" } else "")
         val turns = mutableListOf(Turn("system", sys))
         messages.value.filter { it.status == "done" }.takeLast(24).forEach { m ->
@@ -139,7 +139,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     }
 
     private fun stanceOf(t: String): Pair<String?, String> {
-        val s = t.trimStart()
+        val s = t.trimStart().replace("［", "[").replace("］", "]")
         return when {
             s.startsWith("[찬성]") -> "A" to s.removePrefix("[찬성]").trim()
             s.startsWith("[반대]") -> "B" to s.removePrefix("[반대]").trim()
@@ -266,4 +266,16 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
         }
     }
     fun stop() { job?.cancel(); busy.value = false }
+}
+
+/** Korean particle that fits the word's last syllable: josa("피클", "이야", "야") -> "피클이야", josa("뮤즈", "이야", "야") -> "뮤즈야". */
+fun josa(word: String, withBatchim: String, without: String): String {
+    val c = word.lastOrNull { it.isLetterOrDigit() }
+    val rieul = c != null && c in '가'..'힣' && (c - '가') % 28 == 8   // 피클 → 피클로, not 피클으로
+    return word + if (hasBatchim(word) && !(rieul && withBatchim.startsWith("으로"))) withBatchim else without
+}
+fun hasBatchim(word: String): Boolean {
+    val c = word.lastOrNull { it.isLetterOrDigit() } ?: return false
+    if (c in '가'..'힣') return (c - '가') % 28 != 0
+    return c.lowercaseChar() in "lmnr" || c.isDigit() && c in "0136789"
 }

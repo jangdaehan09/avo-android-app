@@ -30,7 +30,11 @@ fun ThemeBackdrop(modifier: Modifier = Modifier) {
     var frame by remember { mutableLongStateOf(0L) }
     LaunchedEffect(sim) {
         var last = 0L
-        while (true) withFrameNanos { n -> if (last != 0L) sim.step(((n - last) / 1e9f).coerceAtMost(0.05f)); last = n; frame = n }
+        // about 30 frames a second is plenty for drifting snow and leaves, and halves the drawing work
+        while (true) withFrameNanos { n ->
+            if (last == 0L) last = n
+            if (n - last >= 32_000_000L) { sim.step(((n - last) / 1e9f).coerceAtMost(0.06f)); last = n; frame = n }
+        }
     }
     Canvas(modifier) {
         frame // read so the canvas redraws every frame
