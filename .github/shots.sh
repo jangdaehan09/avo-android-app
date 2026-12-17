@@ -21,6 +21,20 @@ shot() { # name route theme wait
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
 adb logcat -c
+# --- diagnosis: is it the app or the emulator? ---
+diag() { sleep "$2"; if alive; then echo "DIAG ALIVE after $1" >> shots/focus.txt; else echo "DIAG DEAD after $1" >> shots/focus.txt; fi; }
+curl -sL -o /tmp/old.apk https://github.com/jangdaehan09/avo-android-app/releases/download/build-28/avo-build-28.apk || true
+if [ -s /tmp/old.apk ]; then
+  adb install -r -d /tmp/old.apk
+  adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme graphite > /dev/null; diag old-graphite-home 60
+  adb exec-out screencap -p > shots/diag-old.png
+  adb install -r -d apk/*.apk
+fi
+adb shell am force-stop $PKG; adb shell am start -n $PKG/app.avo.MainActivity --es route settings --es theme midnight > /dev/null; diag new-settings-midnight 25
+adb exec-out screencap -p > shots/diag-settings.png
+adb shell am force-stop $PKG; adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme midnight > /dev/null; diag new-home-midnight 45
+adb exec-out screencap -p > shots/diag-home-midnight.png
+# ---
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 14
 done
