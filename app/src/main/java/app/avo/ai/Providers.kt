@@ -22,9 +22,15 @@ object Providers {
                     if (sys.isNotBlank()) add(buildJsonObject { put("role", "system"); put("content", sys) })
                     conv.forEach { t -> add(buildJsonObject { put("role", t.role); put("content", t.text) }) }
                 }
-                val body = buildJsonObject { put("model", model); put("messages", msgs); put("max_tokens", maxTokens) }
+                val body = buildJsonObject {
+                    put("model", model); put("messages", msgs)
+                    // OpenAI: max_tokens is deprecated and rejected by reasoning models (o-series, gpt-5 and later); the limit also covers hidden reasoning, so leave room for it
+                    if (p == Provider.OPENAI) put("max_completion_tokens", maxTokens + thinkRoom(p, model)) else put("max_tokens", maxTokens + thinkRoom(p, model))
+                }
                 val r = Net.json.parseToJsonElement(Net.call("POST", "$base/chat/completions", mapOf("Authorization" to "Bearer $key"), body, timeoutSec)).jsonObject
-                val text = r["choices"]!!.jsonArray[0].jsonObject["message"]!!.jsonObject.str("content").orEmpty()
+                val choice = (r["choices"] as? JsonArray)?.firstOrNull() as? JsonObject
+                val text = (choice?.get("message") as? JsonObject)?.str("content").orEmpty()
+                if (text.isBlank()) throw HttpError(200, "{\"message\":\"${p.label}가 빈 답을 보냈어요 (${choice?.str("finish_reason") ?: "이유 없음"})\"}", p.name.lowercase())
                 val u = r["usage"] as? JsonObject
                 Reply(text.trim(), u?.int("prompt_tokens") ?: 0, u?.int("completion_tokens") ?: 0)
             }
@@ -38,6 +44,7 @@ object Providers {
                     mapOf("x-api-key" to key, "anthropic-version" to "2023-06-01"), body, timeoutSec)).jsonObject
                 val blocks = r["content"]!!.jsonArray.mapNotNull { it as? JsonObject }
                 val text = blocks.filter { it.str("type") == "text" }.mapNotNull { it.str("text") }.joinToString("")
+                if (text.isBlank()) throw HttpError(200, "{\"message\":\"Claude가 빈 답을 보냈어요 (${r.str("stop_reason") ?: "이유 없음"})\"}", "anthropic")
                 val src = blocks.flatMap { b -> (b["citations"] as? JsonArray).orEmpty().mapNotNull { c -> (c as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } } +
                     blocks.filter { it.str("type") == "web_search_tool_result" }.flatMap { b -> (b["content"] as? JsonArray).orEmpty().mapNotNull { c -> (c as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } }
                 val u = r["usage"] as? JsonObject
@@ -53,7 +60,7 @@ object Providers {
                 val body = buildJsonObject {
                     if (sys.isNotBlank()) put("systemInstruction", buildJsonObject { put("parts", buildJsonArray { add(buildJsonObject { put("text", sys) }) }) })
                     put("contents", contents)
-                    put("generationConfig", buildJsonObject { put("maxOutputTokens", maxTokens) })
+                    put("generationConfig", buildJsonObject { put("maxOutputTokens", maxTokens + thinkRoom(p, model)) })   // the limit includes thinking tokens
                     if (search) put("tools", buildJsonArray { add(buildJsonObject { put("google_search", buildJsonObject {}) }) })
                 }
                 val r = Net.json.parseToJsonElement(Net.call("POST",
@@ -64,7 +71,8 @@ object Providers {
                 val u = r["usageMetadata"] as? JsonObject
                 val src = ((cand?.get("groundingMetadata") as? JsonObject)?.get("groundingChunks") as? JsonArray).orEmpty().mapNotNull { c ->
                     ((c as? JsonObject)?.get("web") as? JsonObject)?.let { w -> w.str("uri")?.let { (w.str("title") ?: it) to it } } }
-                Reply(text.trim(), u?.int("promptTokenCount") ?: 0, u?.int("candidatesTokenCount") ?: 0, src.distinctBy { it.second }.take(8))
+                // thinking tokens are billed as output but counted separately
+                Reply(text.trim(), u?.int("promptTokenCount") ?: 0, (u?.int("candidatesTokenCount") ?: 0) + (u?.int("thoughtsTokenCount") ?: 0), src.distinctBy { it.second }.take(8))
             }
         }
     }
@@ -72,7 +80,7 @@ object Providers {
     /** OpenAI searches only through its Responses API. */
     private suspend fun openaiSearch(key: String, model: String, sys: String, conv: List<Turn>, maxTokens: Int, timeoutSec: Long): Reply {
         val body = buildJsonObject {
-            put("model", model); if (sys.isNotBlank()) put("instructions", sys); put("max_output_tokens", maxTokens)
+            put("model", model); if (sys.isNotBlank()) put("instructions", sys); put("max_output_tokens", maxTokens + thinkRoom(Provider.OPENAI, model))
             put("input", buildJsonArray { conv.forEach { t -> add(buildJsonObject { put("role", if (t.role == "assistant") "assistant" else "user"); put("content", t.text) }) } })
             put("tools", buildJsonArray { add(buildJsonObject { put("type", "web_search") }) })
         }
@@ -80,6 +88,7 @@ object Providers {
         val parts = (r["output"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.filter { it.str("type") == "message" }
             .flatMap { (it["content"] as? JsonArray).orEmpty().mapNotNull { c -> c as? JsonObject } }.filter { it.str("type") == "output_text" }
         val text = parts.mapNotNull { it.str("text") }.joinToString("")
+        if (text.isBlank()) throw HttpError(200, "{\"message\":\"OpenAI가 빈 답을 보냈어요 (${(r["incomplete_details"] as? JsonObject)?.str("reason") ?: r.str("status") ?: "이유 없음"})\"}", "openai")
         val src = parts.flatMap { (it["annotations"] as? JsonArray).orEmpty().mapNotNull { a -> (a as? JsonObject)?.let { o -> o.str("url")?.let { u -> (o.str("title") ?: u) to u } } } }
         val u = r["usage"] as? JsonObject
         return Reply(text.trim(), u?.int("input_tokens") ?: 0, u?.int("output_tokens") ?: 0, src.distinctBy { it.second }.take(8))
@@ -126,8 +135,13 @@ object Providers {
             Provider.XAI -> pool.filter { it.startsWith("grok") }
             Provider.DEEPSEEK -> pool.filter { it.contains("chat") }.ifEmpty { pool }
         }.ifEmpty { pool }
-        val light = when (p) { Provider.OPENAI -> "mini"; Provider.ANTHROPIC -> "sonnet"; Provider.GEMINI -> "flash"; Provider.XAI -> "mini"; Provider.DEEPSEEK -> "chat" }
-        return (fam.filter { it.contains(light) }.ifEmpty { fam }).sortedWith(compareByDescending<String> { ver(it) }.thenBy { it.length }).firstOrNull()
+        // everyday tiers in order of preference; without one of these the newest (often the most expensive) model would be picked
+        val light = when (p) {
+            Provider.OPENAI -> listOf("mini", "terra", "luna"); Provider.ANTHROPIC -> listOf("sonnet", "haiku"); Provider.GEMINI -> listOf("flash")
+            Provider.XAI -> listOf("mini", "fast"); Provider.DEEPSEEK -> listOf("flash", "chat")
+        }
+        val tier = light.firstNotNullOfOrNull { w -> fam.filter { it.contains(w) }.takeIf { it.isNotEmpty() } } ?: fam
+        return tier.sortedWith(compareByDescending<String> { ver(it) }.thenBy { it.length }).firstOrNull()
     }
 
     /** Image models this provider offers on the user's account, best first. */
@@ -170,5 +184,51 @@ object Providers {
     }
 
     /** Estimated won for a reply, used for the cost note and the monthly cap. Prices are rough list prices in USD per 1M tokens. */
-    fun costKrw(p: Provider, inTok: Int, outTok: Int): Double = (inTok * p.inPer1M + outTok * p.outPer1M) / 1_000_000.0 * 1400.0
+    fun costKrw(p: Provider, inTok: Int, outTok: Int, model: String? = null): Double {
+        val (i, o) = price(p, model)
+        return (inTok * i + outTok * o) / 1_000_000.0 * 1400.0
+    }
+
+    /**
+     * USD per 1M tokens (input, output) for the model actually used. Checked against each company's price page in Dec 2026.
+     * An unknown model gets the company's pricier everyday rate, so the monthly cap errs on the safe side.
+     */
+    fun price(p: Provider, model: String?): Pair<Double, Double> {
+        val m = model?.lowercase() ?: return p.inPer1M to p.outPer1M
+        fun has(vararg w: String) = w.any { m.contains(it) }
+        return when (p) {
+            Provider.ANTHROPIC -> when {
+                has("haiku-5") -> 0.10 to 0.50; has("haiku-4") -> 1.0 to 5.0; has("haiku") -> 1.0 to 5.0
+                has("sonnet-5") -> 2.0 to 10.0; has("sonnet") -> 3.0 to 15.0
+                has("opus-5-5") -> 4.0 to 20.0; has("opus") -> 5.0 to 25.0
+                has("fable-5-2", "mythos-5-2") -> 8.0 to 40.0; has("fable", "mythos") -> 10.0 to 50.0
+                else -> 3.0 to 15.0
+            }
+            Provider.OPENAI -> when {
+                has("gpt-4o-mini") -> 0.15 to 0.60; has("gpt-4.1-nano", "gpt-5-nano") -> 0.10 to 0.40; has("gpt-4.1-mini") -> 0.40 to 1.60
+                has("gpt-5-mini") -> 0.25 to 2.0; has("luna") -> 0.10 to 0.50; has("terra") -> 1.0 to 5.0; has("sol") -> 2.0 to 10.0
+                has("astra") -> 8.0 to 40.0; has("chat-latest") -> 5.0 to 30.0
+                else -> 2.0 to 10.0
+            }
+            Provider.GEMINI -> when {
+                has("2.5-flash-lite", "2.0-flash-lite") -> 0.10 to 0.40; has("flash-lite") -> 0.25 to 1.50
+                has("2.5-flash", "2.0-flash") -> 0.30 to 2.50; has("gemini-3-flash") -> 0.50 to 3.0; has("flash") -> 1.50 to 9.0
+                has("2.5-pro") -> 1.25 to 10.0; else -> 2.0 to 12.0
+            }
+            Provider.XAI -> if (has("mini")) 0.30 to 0.50 else 2.0 to 6.0
+            Provider.DEEPSEEK -> if (has("pro", "reasoner")) 1.32 to 3.96 else 0.30 to 1.20   // peak-hour rates
+        }
+    }
+
+    /** Extra output room for models that think before answering; their limit counts the hidden thinking too, and a small limit leaves an empty answer. */
+    fun thinkRoom(p: Provider, model: String): Int {
+        val m = model.lowercase()
+        return when (p) {
+            Provider.OPENAI -> if (m.startsWith("gpt-4") || m.startsWith("gpt-3") || m.contains("chat-latest")) 0 else 3000
+            Provider.GEMINI -> if (m.contains("1.5") || m.contains("2.0") || m.contains("flash-lite")) 0 else 3000
+            Provider.XAI -> if (m.startsWith("grok-2") || m.startsWith("grok-3") && !m.contains("mini")) 0 else 3000
+            Provider.DEEPSEEK -> if (m.contains("chat")) 0 else 2000
+            Provider.ANTHROPIC -> 0   // thinking is off unless asked for
+        }
+    }
 }

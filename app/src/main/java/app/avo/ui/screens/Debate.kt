@@ -38,7 +38,8 @@ import kotlinx.serialization.json.*
 
 /** Debates keep running when you leave the screen; they live here until the app process ends. */
 object Runs {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // a failed network call in a background job must not crash the whole app
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + CoroutineExceptionHandler { _, e -> android.util.Log.w("avo", "background job failed", e) })
     private val debates = mutableMapOf<String, DebateRun>()
     fun debate(c: Conversation, search: Boolean = false) = debates.getOrPut(c.id) { DebateRun(c, scope, search).also { watch(it) } }
     private val active = mutableSetOf<String>()

@@ -54,8 +54,13 @@ object Supa {
         Secrets.accessToken = at
         Secrets.refreshToken = q["refresh_token"]
         Secrets.expiresAt = System.currentTimeMillis() / 1000 + (q["expires_in"]?.toIntOrNull() ?: 3600)
-        val u = Net.json.parseToJsonElement(Net.call("GET", "$URL/auth/v1/user", base() + ("Authorization" to "Bearer $at"))).jsonObject
-        Secrets.userId = u.str("id"); Secrets.email = u.str("email")
+        // The token itself carries the user id and email, so a flaky network can't leave a half-signed-in state (refresh token saved, no user id)
+        val claims = jwtClaims(at)
+        val u = if (claims?.str("sub") != null) claims
+            else runCatching { Net.json.parseToJsonElement(Net.call("GET", "$URL/auth/v1/user", base() + ("Authorization" to "Bearer $at"))).jsonObject }.getOrNull()
+        val id = u?.str("sub") ?: u?.str("id")
+        if (id == null) { Secrets.clearSession(); linkError.value = "로그인 정보를 읽지 못했어요. 링크를 다시 열거나 새로 받아 주세요."; return false }
+        Secrets.userId = id; Secrets.email = u?.str("email")
         linkError.value = null
         signedIn.value = Secrets.refreshToken != null
         return signedIn.value
@@ -64,11 +69,18 @@ object Supa {
         val r = Net.json.parseToJsonElement(Net.call("POST", "$URL/auth/v1/verify", base(), Net.obj("type" to "email", "email" to email, "token" to code))).jsonObject
         saveSession(r)
     }
+    /** Payload of a JWT (no signature check: only used to read our own user id from a token the server just gave us). */
+    fun jwtClaims(jwt: String): JsonObject? = runCatching {
+        val part = jwt.split('.')[1]
+        Net.json.parseToJsonElement(String(java.util.Base64.getUrlDecoder().decode(part.trimEnd('=')), Charsets.UTF_8)).jsonObject
+    }.getOrNull()
+
     private fun saveSession(r: JsonObject) {
         Secrets.accessToken = r.str("access_token")
         Secrets.refreshToken = r.str("refresh_token")
         Secrets.expiresAt = System.currentTimeMillis() / 1000 + (r.int("expires_in") ?: 3600)
         (r["user"] as? JsonObject)?.let { u -> Secrets.userId = u.str("id"); Secrets.email = u.str("email") }
+            ?: r.str("access_token")?.let { jwtClaims(it) }?.str("sub")?.let { Secrets.userId = it }
         signedIn.value = Secrets.refreshToken != null
     }
     private suspend fun token(): String = refreshLock.withLock {
@@ -146,6 +158,7 @@ object Supa {
 
     suspend fun messages(convId: String) = select("messages", "conversation_id=eq.$convId&select=*&order=created_at.asc").decode<Message>()
     suspend fun addMessage(m: Message): Message = Net.json.decodeFromJsonElement(insert("messages", m.encode()))
+    suspend fun message(id: String) = select("messages", "id=eq.$id&select=*").decode<Message>().firstOrNull()
     suspend fun patchMessage(id: String, patch: Map<String, Any?>) = update("messages", "id=eq.$id", JsonObject(patch.mapValues { it.value.toJson() }))
     suspend fun deleteMessage(id: String) = delete("messages", "id=eq.$id")
     suspend fun searchMessages(q: String) = select("messages", "select=*&content=ilike.*${enc(q)}*&order=created_at.desc&limit=30").decode<Message>()

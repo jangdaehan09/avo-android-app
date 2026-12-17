@@ -31,6 +31,8 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     private var job: Job? = null
     private var choice: CompletableDeferred<StallChoice>? = null
     private val userNotes = mutableListOf<String>()
+    /** Answers pasted by hand, kept until the waiting turn has saved them (so a failed upload is not lost). */
+    private val pasted = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     fun start(resume: Boolean = false) {
         if (job?.isActive == true) return
@@ -57,10 +59,9 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     }
 
     /** The user pastes the invited AI's answer; the waiting turn picks it up on its next check. */
-    fun pasteAnswer(agent: String, text: String) = scope.launch {
-        val slot = messages.value.lastOrNull { it.author == agent && it.status == "waiting" } ?: return@launch
-        val (stance, content) = stanceOf(text)
-        Supa.patchMessage(slot.id, mapOf("content" to content.take(6000), "stance" to stance, "status" to "done"))
+    fun pasteAnswer(agent: String, text: String) {
+        if (text.isBlank()) return
+        pasted[agent] = text   // the waiting loop saves it on its next check, retrying if the network drops
     }
 
     fun answerStall(c: StallChoice) { choice?.complete(c) }
@@ -68,16 +69,18 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     /** The user's own line, which every AI sees from the next turn on. */
     fun interject(text: String) = scope.launch {
         userNotes += text
-        val m = Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text))
-        messages.value = messages.value + m
+        // offline: keep the app alive; the line is simply not saved
+        runCatching { Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text)) }
+            .onSuccess { m -> messages.value = messages.value + m }
     }
 
     fun stop() = scope.launch {
         job?.cancel(); choice?.complete(StallChoice.Stop)
         messages.value.filter { it.status == "waiting" || it.status == "thinking" }.forEach { runCatching { Supa.deleteMessage(it.id) } }
         messages.value = messages.value.filter { it.status == "done" || it.status == "error" }
-        Supa.patchConversation(conv.id, mapOf("status" to "stopped"))
-        phase.value = Phase.Done
+        runCatching { Supa.patchConversation(conv.id, mapOf("status" to "stopped")) }
+        // Idle, not Done: a stopped debate has no conclusion, so no "결론이 나왔어요" notice and no result button
+        phase.value = Phase.Idle
     }
 
     private var memo: List<String> = emptyList()
@@ -138,15 +141,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         return turns
     }
 
-    private fun stanceOf(t: String): Pair<String?, String> {
-        val s = t.trimStart().replace("［", "[").replace("］", "]")
-        return when {
-            s.startsWith("[찬성]") -> "A" to s.removePrefix("[찬성]").trim()
-            s.startsWith("[반대]") -> "B" to s.removePrefix("[반대]").trim()
-            s.startsWith("[중립]") -> "N" to s.removePrefix("[중립]").trim()
-            else -> null to s
-        }
-    }
+    private fun stanceOf(t: String): Pair<String?, String> = parseStance(t)
 
     private suspend fun callApi(agent: String, round: Int) {
         val p = Agents.providerFor(agent) ?: error("${Agents.get(agent)?.name ?: agent}: 연결된 API 키가 없어요")
@@ -158,7 +153,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         val task = if (r.sources.isEmpty()) null else buildJsonObject { put("sources", JsonArray(r.sources.map { (t, u) -> buildJsonObject { put("t", t); put("u", u) } })) }
         val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, stance = stance, content = text, task = task))
         messages.value = messages.value + m
-        val cost = Providers.costKrw(p, r.inTok, r.outTok)
+        val cost = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(agent))
         spentKrw.value += cost
         Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = cost))
     }
@@ -166,28 +161,48 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     /** An invited AI answers through the room function; we leave a waiting turn and watch for it. */
     private suspend fun waitForInvite(agent: String, round: Int) {
         Supa.room(agent)?.let { if (it.conversation_id != conv.id) Supa.patchRoom(it.id, mapOf("conversation_id" to conv.id)) }
-        val slot = Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, status = "waiting"))
-        messages.value = messages.value + slot
+        // Reuse a waiting turn left from before (resume): the room function answers the oldest waiting turn, so a second one would never be filled.
+        val slot = messages.value.firstOrNull { it.author == agent && it.round == round && it.status == "waiting" }
+            ?: Supa.addMessage(Message(conversation_id = conv.id, author = agent, round = round, status = "waiting")).also { messages.value = messages.value + it }
+        pasted.remove(agent)   // an answer pasted for an earlier turn must not fill this one
         val limit = 600   // people copy and paste by hand, so invite turns get ten minutes
         var left = limit
-        while (left > 0) {
-            phase.value = Phase.Waiting(agent, round, left)
-            delay(3000); left -= 3
-            val now = Supa.messages(conv.id).firstOrNull { it.id == slot.id }
-            if (now != null && now.status == "done") {
-                messages.value = messages.value.map { if (it.id == slot.id) now else it }
-                return
+        var ok = false
+        try {
+            while (left > 0) {
+                phase.value = Phase.Waiting(agent, round, left)
+                delay(3000); left -= 3
+                pasted[agent]?.let { text ->
+                    val (stance, content) = stanceOf(text)
+                    val saved = runCatching { Supa.patchMessage(slot.id, mapOf("content" to content.take(6000), "stance" to stance, "status" to "done")) }.isSuccess
+                    if (saved) {
+                        pasted.remove(agent)
+                        messages.value = messages.value.map { if (it.id == slot.id) it.copy(content = content.take(6000), stance = stance, status = "done") else it }
+                        ok = true; return
+                    }
+                }
+                // one dropped poll must not end a ten-minute wait
+                val now = runCatching { Supa.message(slot.id) }.getOrNull()
+                if (now != null && now.status == "done") {
+                    messages.value = messages.value.map { if (it.id == slot.id) now else it }
+                    ok = true; return
+                }
+            }
+            throw HttpError(408, "{\"message\":\"${limit}초 동안 초대한 AI가 답하지 않았어요\"}", "invite")
+        } finally {
+            if (!ok) withContext(NonCancellable) {
+                // a leftover waiting turn would swallow the invited AI's next answer
+                runCatching { Supa.deleteMessage(slot.id) }
+                messages.value = messages.value.filter { it.id != slot.id }
             }
         }
-        Supa.deleteMessage(slot.id)
-        messages.value = messages.value.filter { it.id != slot.id }
-        throw HttpError(408, "{\"message\":\"${limit}초 동안 초대한 AI가 답하지 않았어요\"}", "invite")
     }
 
     private suspend fun conclude() {
         phase.value = Phase.Concluding
-        val brain = Prefs.astraBrain?.takeIf { Secrets.apiKey(it) != null } ?: team.value.firstOrNull { Secrets.apiKey(it) != null }
-            ?: Agents.ALL.map { it.key }.firstOrNull { Secrets.apiKey(it) != null }
+        fun usable(k: String) = Secrets.apiKey(k) != null && Agents.providerFor(k) != null
+        val brain = Prefs.astraBrain?.takeIf { usable(it) } ?: team.value.firstOrNull { usable(it) }
+            ?: Agents.ALL.map { it.key }.firstOrNull { usable(it) }
         if (brain == null) {
             Supa.patchConversation(conv.id, mapOf("status" to "done"))
             phase.value = Phase.Failed("ASTRA 결론을 쓸 AI가 없어요. API로 연결한 AI가 하나 필요해요.")
@@ -205,7 +220,7 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         """.trimIndent()
         val r = Providers.chat(p, Secrets.apiKey(brain)!!, Agents.modelFor(brain)!!,
             listOf(Turn("system", sys), Turn("user", "주제: ${conv.topic ?: conv.title}\n\n$transcript")), maxTokens = 900, timeoutSec = 90)
-        val cost = Providers.costKrw(p, r.inTok, r.outTok); spentKrw.value += cost
+        val cost = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(brain)); spentKrw.value += cost
         Supa.logUsage(Usage(conversation_id = conv.id, agent_key = "astra", input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = cost))
         val raw = r.text.substringAfter('{', "").substringBeforeLast('}', "")
         val obj = runCatching { Net.json.parseToJsonElement("{$raw}").jsonObject }.getOrNull()
@@ -224,10 +239,11 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
             for (r in 1..rounds) team.forEachIndexed { i, a ->
                 val p = Agents.providerFor(a) ?: return@forEachIndexed
                 if (Secrets.apiKey(a) == null) return@forEachIndexed
-                total += Providers.costKrw(p, 700 + ((r - 1) * team.size + i) * 220, 260)
+                total += Providers.costKrw(p, 700 + ((r - 1) * team.size + i) * 220, 260, Agents.modelFor(a))
             }
-            val brain = team.firstOrNull { Secrets.apiKey(it) != null }?.let { Agents.providerFor(it) }
-            if (brain != null) total += Providers.costKrw(brain, 600 + rounds * team.size * 240, 500)
+            val brainKey = (Prefs.astraBrain?.let { listOf(it) }.orEmpty() + team).firstOrNull { Secrets.apiKey(it) != null && Agents.providerFor(it) != null }
+            val brain = brainKey?.let { Agents.providerFor(it) }
+            if (brain != null) total += Providers.costKrw(brain, 600 + rounds * team.size * 240, 500, Agents.modelFor(brainKey))
             return total
         }
     }
@@ -257,7 +273,7 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
                 val r = Providers.chat(p, key, Agents.modelFor(agent)!!, turns, maxTokens = 1200, timeoutSec = 90)
                 val m = Supa.addMessage(Message(conversation_id = conv.id, author = agent, content = r.text))
                 messages.value = messages.value + m
-                Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok)))
+                Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(agent))))
                 Supa.patchConversation(conv.id, mapOf("status" to "done"))
             } catch (e: CancellationException) { throw e
             } catch (e: HttpError) { error.value = "${e.short()} · ${e.detail()}"
@@ -267,6 +283,25 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
     }
     fun stop() { job?.cancel(); busy.value = false }
 }
+
+/**
+ * Reads the stance tag on an AI's first line. Models write it many ways: [찬성], ［찬성］, 【찬성】, (찬성), **[찬성]**, "입장: [찬성]", "[찬성] 저는…".
+ * Returns A/B/N (or null) and the text without the tag.
+ */
+fun parseStance(t: String): Pair<String?, String> {
+    val s = t.trimStart().replace("［", "[").replace("］", "]")
+    val first = s.substringBefore('\n')
+    val m = STANCE.find(first) ?: run {
+        // the word alone on the first line: "찬성", "**반대**", "입장: 중립"
+        val bare = first.trim().trim('*', '#', '_', ' ').removePrefix("입장").trim().trimStart(':', '：').trim().trim('*', ' ')
+        val c = when (bare) { "찬성" -> "A"; "반대" -> "B"; "중립" -> "N"; else -> return null to s }
+        return c to s.drop(first.length).trim()
+    }
+    val code = when (m.groupValues[1]) { "찬성" -> "A"; "반대" -> "B"; else -> "N" }
+    val rest = (first.substring(m.range.last + 1).trimStart('*', ' ', ':', '-', '.', '\t') + s.drop(first.length)).trim()
+    return code to rest
+}
+private val STANCE = Regex("""^[\s*#>_]*(?:입장\s*[:：]?\s*)?[\[【(（〔<]\s*(찬성|반대|중립)\s*[\]】)）〕>]""")
 
 /** Korean particle that fits the word's last syllable: josa("피클", "이야", "야") -> "피클이야", josa("뮤즈", "이야", "야") -> "뮤즈야". */
 fun josa(word: String, withBatchim: String, without: String): String {

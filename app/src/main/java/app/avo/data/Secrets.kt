@@ -20,6 +20,8 @@ object Secrets {
         } catch (e: Exception) {
             // A broken keystore entry (rare, after a restore) would otherwise crash every launch: start clean.
             c.deleteSharedPreferences("avo_secrets")
+            // the master key itself may be the broken part; without removing it the second try throws too and every launch crashes
+            runCatching { java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS) }
             val mk = MasterKey.Builder(c).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build()
             EncryptedSharedPreferences.create(c, "avo_secrets", mk,
                 EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,

@@ -20,7 +20,8 @@ class MainActivity : ComponentActivity() {
             intent?.getStringExtra("theme")?.let { Prefs.setTheme(it) }
             preview = intent?.getStringExtra("route")
         }
-        handleLink(intent)
+        // only a fresh launch: a recreated activity or one reopened from Recents still carries the old link, which would sign a signed-out user back in
+        if (savedInstanceState == null && ((intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) handleLink(intent)
         setContent { AvoThemeHost { AvoRoot(preview) } }
     }
 
@@ -33,6 +34,6 @@ class MainActivity : ComponentActivity() {
     private fun handleLink(i: android.content.Intent?) {
         val d = i?.data ?: return
         if (d.scheme != "avo" || d.host != "login") return
-        lifecycleScope.launch { runCatching { app.avo.data.Supa.signInFromLink(d.toString()) }.onFailure { app.avo.data.Supa.linkError.value = it.message } }
+        lifecycleScope.launch { runCatching { app.avo.data.Supa.signInFromLink(d.toString()) }.onFailure { app.avo.data.Supa.linkError.value = "로그인하지 못했어요. 링크를 다시 열거나 새로 받아 주세요." } }
     }
 }

@@ -13,7 +13,8 @@ enum class Skill(val label: String) { Image("이미지"), Code("코드·게임·
 object Router {
     fun classify(text: String): Skill {
         val s = text.lowercase()
-        fun has(vararg w: String) = w.any { s.contains(it) }
+        // English words must stand alone: "app" is not in "happy", "draw" not in "drawer"
+        fun has(vararg w: String) = w.any { k -> if (k.all { it.code < 128 }) Regex("(?<![a-z])${Regex.escape(k)}(?![a-z])").containsMatchIn(s) else s.contains(k) }
         return when {
             has("그려", "그림", "이미지", "사진", "로고", "일러스트", "포스터", "썸네일", "캐릭터 디자인", "draw", "image", "picture", "logo") -> Skill.Image
             has("게임", "코드", "앱", "웹사이트", "홈페이지", "html", "프로그램", "스크립트", "함수", "버그", "game", "code", "app", "website", "python", "kotlin", "javascript") -> Skill.Code
@@ -115,8 +116,9 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     /** Several AIs together: ASTRA writes a plan first and waits for your OK (it costs money). */
     fun team(text: String) = launch {
         post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "team") }))
-        val workers = conv.team.filter { Secrets.apiKey(it) != null }
-        val brain = Prefs.astraBrain?.takeIf { Secrets.apiKey(it) != null } ?: workers.firstOrNull()
+        val workers = conv.team.filter { Secrets.apiKey(it) != null && Agents.providerFor(it) != null }
+        if (workers.isEmpty()) { astra("API로 연결된 AI가 이 방에 없어서 계획을 세울 수 없어요."); return@launch }
+        val brain = Prefs.astraBrain?.takeIf { Secrets.apiKey(it) != null && Agents.providerFor(it) != null } ?: workers.firstOrNull()
             ?: run { astra("API로 연결된 AI가 이 방에 없어서 계획을 세울 수 없어요."); return@launch }
         phase.value = WorkPhase.Doing("astra", "역할을 나누는 중")
         val p = Agents.providerFor(brain)!!
@@ -130,14 +132,14 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
         """.trimIndent()
         try {
             val r = Providers.chat(p, Secrets.apiKey(brain)!!, Agents.modelFor(brain)!!, listOf(Turn("system", sys), Turn("user", text)), maxTokens = 700)
-            Supa.logUsage(Usage(conversation_id = conv.id, agent_key = "astra", input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok)))
+            Supa.logUsage(Usage(conversation_id = conv.id, agent_key = "astra", input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(brain))))
             val raw = "{" + r.text.substringAfter('{').substringBeforeLast('}') + "}"
             val steps = Net.json.parseToJsonElement(raw).jsonObject["steps"]!!.jsonArray.mapNotNull { e ->
                 val o = e.jsonObject; val a = o.str("agent") ?: return@mapNotNull null
                 PlanStep(if (a in workers) a else workers.first(), o.str("task") ?: return@mapNotNull null)
             }.take(6)
             if (steps.isEmpty()) throw IllegalStateException("계획이 비어 있어요")
-            val est = steps.sumOf { s -> if (Router.classify(s.task) == Skill.Image && Router.canImage(s.agent)) 60.0 else Agents.providerFor(s.agent)?.let { Providers.costKrw(it, 2500, 2500) } ?: 0.0 }
+            val est = steps.sumOf { s -> if (Router.classify(s.task) == Skill.Image && Router.canImage(s.agent)) 60.0 else Agents.providerFor(s.agent)?.let { Providers.costKrw(it, 2500, 2500, Agents.modelFor(s.agent)) } ?: 0.0 }
             astra("이렇게 나눠 볼게요.\n" + steps.mapIndexed { i, s -> "${i + 1}. ${Agents.get(s.agent)?.name}: ${s.task}" }.joinToString("\n"),
                 buildJsonObject { put("mode", "plan"); put("steps", JsonArray(steps.map { s -> buildJsonObject { put("agent", s.agent); put("task", s.task) } })) })
             phase.value = WorkPhase.PlanReady(steps, text, est)
@@ -215,10 +217,10 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
             if (search) phase.value = WorkPhase.Doing(agent, "웹에서 찾아보는 중")
             val r = Providers.chat(p, key, Agents.modelFor(agent)!!, listOf(Turn("system", sys), Turn("user", "$context\n\n요청: $task")),
                 maxTokens = if (skill == Skill.Code) 8000 else 3000, timeoutSec = 180, search = search)
-            Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok)))
+            Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(agent))))
             val (text, files) = extractFiles(r.text)
             val att = JsonArray(files.map { (n, body) ->
-                val f = File(dir, n.replace(Regex("[^\\w.\\-가-힣]"), "_")).apply { writeText(body) }
+                val f = File(dir, safeName(n)).apply { writeText(body) }
                 buildJsonObject { put("name", f.name); put("mime", mimeOf(f.name)); put("local", f.absolutePath); put("size", f.length()); if (body.length < 120_000) put("text", body) }
             })
             val tag2 = if (r.sources.isEmpty()) tag else JsonObject(tag + ("sources" to JsonArray(r.sources.map { (t, u) -> buildJsonObject { put("t", t); put("u", u) } })))
@@ -238,10 +240,33 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
 
     companion object {
         fun wantsWeb(t: String) = listOf("최신", "오늘", "뉴스", "요즘", "가격", "현재", "검색", "찾아").any { t.contains(it) }
-        private val FILE = Regex("```file:([^\\n`]+)\\n([\\s\\S]*?)```")
+        /**
+         * Pulls out ```file:name blocks. Reads line by line so code blocks inside a file (```kotlin … ``` in a README) don't end it early;
+         * an unclosed last file runs to the end of the reply. Returns the text outside the files and the files.
+         */
         fun extractFiles(t: String): Pair<String, List<Pair<String, String>>> {
-            val files = FILE.findAll(t).map { it.groupValues[1].trim() to it.groupValues[2] }.toList()
-            return FILE.replace(t, "").trim() to files
+            val out = StringBuilder(); val files = mutableListOf<Pair<String, String>>()
+            var name: String? = null; val body = StringBuilder(); var depth = 0
+            fun close() { name?.takeIf { it.isNotEmpty() }?.let { files += it to body.toString().removeSuffix("\n") }; name = null; body.clear(); depth = 0 }
+            for (raw in t.split('\n')) {
+                val line = raw.removeSuffix("\r"); val f = line.trim()
+                if (name == null) {
+                    if (f.startsWith("```file:")) { name = f.removePrefix("```file:").trim().trimEnd('`').trim(); continue }
+                    out.append(raw).append('\n')
+                } else when {
+                    f == "```" && depth == 0 -> close()
+                    f == "```" -> { depth--; body.append(line).append('\n') }
+                    f.startsWith("```") -> { depth++; body.append(line).append('\n') }
+                    else -> body.append(line).append('\n')
+                }
+            }
+            close()
+            return out.toString().trim() to files
+        }
+        /** File name safe to write inside the room's folder: no slashes, never "." or "..", never empty. */
+        fun safeName(n: String): String {
+            val s = n.substringAfterLast('/').substringAfterLast('\\').replace(Regex("[^\\w.\\-가-힣]"), "_").trimStart('.')
+            return s.ifBlank { "file-${System.currentTimeMillis()}.txt" }.take(80)
         }
         fun mimeOf(n: String) = when (n.substringAfterLast('.').lowercase()) {
             "html", "htm" -> "text/html"; "css" -> "text/css"; "js" -> "text/javascript"; "json" -> "application/json"

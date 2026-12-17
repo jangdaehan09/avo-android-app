@@ -128,7 +128,7 @@ fun VoiceScreen(nav: Navigator) {
                 val rep = app.avo.ai.Providers.chat(p, Secrets.apiKey(a)!!, Agents.modelFor(a)!!,
                     listOf(app.avo.ai.Turn("system", "음성으로 읽어 줄 답이야. 한국어로 3~4문장, 목록이나 기호 없이."), app.avo.ai.Turn("user", q)), maxTokens = 400)
                 answer = rep.text
-                Supa.logUsage(Usage(agent_key = a, input_tokens = rep.inTok, output_tokens = rep.outTok, cost_krw = app.avo.ai.Providers.costKrw(p, rep.inTok, rep.outTok)))
+                Supa.logUsage(Usage(agent_key = a, input_tokens = rep.inTok, output_tokens = rep.outTok, cost_krw = app.avo.ai.Providers.costKrw(p, rep.inTok, rep.outTok, Agents.modelFor(a))))
                 tts?.speak(rep.text, TextToSpeech.QUEUE_FLUSH, null, "avo")
             } catch (e: Exception) { err = errText(e) }
             thinking = false

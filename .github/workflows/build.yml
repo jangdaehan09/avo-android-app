@@ -31,6 +31,15 @@ jobs:
           name: a:vo 디버그 빌드 ${{ github.run_number }}
           prerelease: true
           files: app/build/outputs/apk/debug/*.apk
+      - name: Unit tests (pure logic, no network; reported in build.log, never blocks the APK)
+        if: success()
+        continue-on-error: true
+        run: |
+          echo "===== UNIT TESTS =====" >> build.log
+          ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee -a build.log
+          r=${PIPESTATUS[0]}; echo "UNIT TESTS EXIT $r" >> build.log
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do grep -h -A3 "<failure" "$f" >> build.log || true; done
+          exit $r
       - name: Save the build log to the ci-log branch
         if: always()
         run: |
