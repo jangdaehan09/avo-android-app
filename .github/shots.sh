@@ -52,8 +52,8 @@ shot fullscale fullscale midnight 9
 sleep 14; adb exec-out screencap -p > shots/fullscale-2.png
 # the animated home: a late shot after the opening has had time to play, plus frame timings
 shot home-graphite-late home graphite 45
-adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
-adb logcat -d -b crash > shots/crash.txt
-adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt
-adb logcat -d -s AvoFS:D chromium:E > shots/fs-console.txt
+timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
+timeout 30 adb logcat -d -b crash > shots/crash.txt
+timeout 30 adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt
+timeout 30 adb logcat -d -s AvoFS:D chromium:E > shots/fs-console.txt
 ls -la shots
