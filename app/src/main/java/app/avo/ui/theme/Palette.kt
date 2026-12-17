@@ -20,7 +20,7 @@ val THEMES: List<AvoTheme> = listOf(
         paper=Color(0xFF0A0C0F),paper2=Color(0xFF131518),paper3=Color(0xFF1C2023),ink=Color(0xFFE5E8EC),ink2=Color(0xFFA6ABB1),muted=Color(0xFF82878C),
         rule=Color(0x17E5E8EC),rule2=Color(0x29E5E8EC),wash=Color(0x0AE5E8EC),wash2=Color(0x12E5E8EC),accent=Color(0xFFDE8F57),accent2=Color(0xFFC9B58C),accentInk=Color(0xFF211208),
         pri=Color(0xFFDBDEE2),priInk=Color(0xFF0F1215),ok=Color(0xFF6DC88F),err=Color(0xFFEC5A5E),errInk=Color(0xFF1D0C0B),warn=Color(0xFFE6B55D),scrim=Color(0x99010202),
-        fx=listOf(Color(0xFFD4DFEB),Color(0xFFDE8F57),Color(0xFF77818C)),rCtl=12,rCard=16,shape=Shape.Round,font=Face.Sans,effect=Effect.Sheen),
+        fx=listOf(Color(0xFFD4DFEB),Color(0xFFDE8F57),Color(0xFF77818C)),rCtl=12,rCard=16,shape=Shape.Round,font=Face.Sans,effect=Effect.None),
     AvoTheme("white","화이트","기본",dark=false,
         paper=Color(0xFFF8F7F5),paper2=Color(0xFFFEFDFC),paper3=Color(0xFFF0EEEB),ink=Color(0xFF16181D),ink2=Color(0xFF4D5055),muted=Color(0xFF66696F),
         rule=Color(0x1416181D),rule2=Color(0x2416181D),wash=Color(0x0816181D),wash2=Color(0x0F16181D),accent=Color(0xFF255EBC),accent2=Color(0xFFAE6256),accentInk=Color(0xFFF6F9FC),
