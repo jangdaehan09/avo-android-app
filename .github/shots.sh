@@ -38,6 +38,18 @@ for r in settings agent; do
 done
 # the animated home: a late shot after the opening has had time to play, plus frame timings
 shot home-graphite-late home graphite 45
+# the living theme effects, with motion on, after they've had time to build up (snow drifts, leaf carpets); last, in case motion is too much for the emulator
+live() { # name theme wait
+  alive || { echo "EMULATOR GONE before $1" >> shots/focus.txt; return; }
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme "$2" --ez still false > /dev/null
+  sleep "$3"
+  adb exec-out screencap -p > "shots/$1.png"
+  alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
+}
+for th in christmas graphite white stone midnight halloween summer spring autumn nature cyber retro luxury fracture; do
+  live "fx-$th" $th 25
+done
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
 timeout 30 adb logcat -d -b crash > shots/crash.txt
 timeout 30 adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt
