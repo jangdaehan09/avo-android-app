@@ -85,6 +85,7 @@ fun Screen(
 @Composable
 fun TabBar(current: Tab, nav: Navigator) {
     val t = avo
+    if (t.id != "graphite") { SkinTabBar(current, nav); return }
     val shape = RoundedCornerShape(30.dp)
     Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(64.dp).slab(t, shape, 18.dp, Mat.glass(t)).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically) {
@@ -96,6 +97,31 @@ fun TabBar(current: Tab, nav: Navigator) {
                     when (tb) { Tab.Home -> nav.reset(Route.Home); Tab.Rooms -> nav.go(Route.History); Tab.Agents -> nav.go(Route.Agents); Tab.Settings -> nav.go(Route.Settings) }
                 }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(tb.icon, tb.label, tint = if (on) t.buttonInk(false) else t.muted, modifier = Modifier.size(22.dp))
+                if (on) Text("  ${tb.label}", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
+            }
+        }
+    }
+}
+
+/** The tab bar in the theme's glass: no drop shadow, the current tab in the theme's button finish. */
+@Composable
+private fun SkinTabBar(current: Tab, nav: Navigator) {
+    val t = avo
+    val skin = remember(t) { t.skin() }
+    val shape = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) RoundedCornerShape(30.dp) else t.skinPill()
+    val inner = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) RoundedCornerShape(24.dp) else t.skinPill()
+    val base = if (skin.dark) androidx.compose.ui.graphics.lerp(t.paper, Color.Black, 0.2f).copy(alpha = 0.8f) else Color.White.copy(alpha = 0.82f)
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp).fillMaxWidth().height(64.dp).skinCard(skin, shape, base, seed = 5).padding(6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Tab.entries.forEach { tb ->
+            val on = tb == current
+            val icon = if (tb == Tab.Settings) t.settingsIcon().takeIf { it != Icons.Rounded.Settings } ?: tb.icon else tb.icon
+            Row(Modifier.weight(if (on) 1.5f else 1f).fillMaxHeight()
+                .let { if (on) it.buttonMaterial(t, inner, false) else it }.clip(inner)
+                .clickable(enabled = !on) {
+                    when (tb) { Tab.Home -> nav.reset(Route.Home); Tab.Rooms -> nav.go(Route.History); Tab.Agents -> nav.go(Route.Agents); Tab.Settings -> nav.go(Route.Settings) }
+                }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, tb.label, tint = if (on) t.buttonInk(false) else skin.ink2, modifier = Modifier.size(22.dp))
                 if (on) Text("  ${tb.label}", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
             }
         }
@@ -119,6 +145,17 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.98f else 1f, label = "press")
+    if (t.id != "graphite") {
+        val skin = remember(t) { t.skin() }
+        val shape = remember(t, skin) { t.skinShape(skin) }
+        Column(
+            modifier.scale(s).skinCard(skin, shape, t.skinBase(skin), pressed)
+                .let { if (tint != null) it.background(tint) else it }
+                .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
+                .padding(pad), content = content,
+        )
+        return
+    }
     val shape = t.cardShape()
     Column(
         modifier.scale(s).themeCard(t).cardMaterial(t, shape, if (pressed) 4.dp else 12.dp).clip(shape)

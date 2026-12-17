@@ -3,6 +3,11 @@ package app.avo.ui.theme
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -525,3 +530,25 @@ private fun DrawScope.hat(s: Skin, c: Offset, r: Float, t: Float, accent: Color)
         else -> {}
     }
 }
+
+/**
+ * The theme's glass as a still surface, for cards on every other screen: an under-layer of the page colour so text
+ * stays readable over busy backdrops, the skin's fill, its rim and its ornaments (snow caps stay, cracks don't move).
+ * No elevation shadow: on translucent glass it shows through and costs a redraw.
+ */
+fun Modifier.skinCard(s: Skin, shape: androidx.compose.ui.graphics.Shape, base: Color, pressed: Boolean = false, seed: Int = 2): Modifier =
+    this.then(if (s.deco == SkinDeco.Pixel) Modifier.drawBehind { pixelShadow(shape, s.ink) } else Modifier)
+        .drawWithContent { drawContent(); skinDecoOutside(s, 30f, seed, (shape as? CornerBasedShape)?.topStart?.toPx(size, this) ?: 0f) }
+        .clip(shape)
+        .background(base)
+        .background(Brush.verticalGradient(s.fill))
+        .then(if (pressed) Modifier.background(s.press) else Modifier)
+        .drawWithContent {
+            if (s.sheen.alpha > 0f) drawRect(Brush.verticalGradient(listOf(s.sheen, Color.Transparent), endY = size.height * 0.3f))
+            drawContent()
+            skinDecoInside(s, shape, 0f, seed, s.rimA)
+            skinEdge(s, shape, 0f, seed)
+        }
+
+/** What sits under a skin card so it reads over the backdrop. */
+fun AvoTheme.skinBase(s: Skin): Color = if (s.dark) androidx.compose.ui.graphics.lerp(paper2, paper, 0.3f).copy(alpha = 0.62f) else paper2.copy(alpha = 0.55f)
