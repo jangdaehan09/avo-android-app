@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -617,8 +618,8 @@ private fun DrawScope.stage(s: Skin, accent: Color, t: Float, busy: Boolean) {
             SkinDeco.Stars -> { val k = 0.5f + 0.5f * sin(t * 2f + i * 1.3f); drawCircle(Color(0xFFFAF1DC).copy(alpha = 0.4f + 0.6f * k), 2f, o)
                 drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(7f * k, 0f), o + Offset(7f * k, 0f), 1f); drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(0f, 7f * k), o + Offset(0f, 7f * k), 1f) }
             SkinDeco.Petal -> rotate(a * 57f + t * 40f, o) { drawOval(Color(0xFFF7B6C8), Offset(o.x - 9f, o.y - 5f), Size(18f, 10f)); drawOval(Color(0x88FFFFFF), Offset(o.x - 6f, o.y - 3f), Size(7f, 3f)) }
-            SkinDeco.Stitch -> rotate(a * 57f + t * 30f, o) { androidx.compose.ui.graphics.drawscope.translate(o.x, o.y) { leaf(10f, if (i % 2 == 0) Color(0xFFEA6F2F) else Color(0xFFEFA831)) } }
-            SkinDeco.Leafy -> rotate(a * 57f, o) { androidx.compose.ui.graphics.drawscope.translate(o.x, o.y) { leaf(9f, if (i % 2 == 0) Color(0xFF6CB26F) else Color(0xFFA0B747)) } }
+            SkinDeco.Stitch -> rotate(a * 57f + t * 30f, o) { translate(o.x, o.y) { leaf(10f, if (i % 2 == 0) Color(0xFFEA6F2F) else Color(0xFFEFA831)) } }
+            SkinDeco.Leafy -> rotate(a * 57f, o) { translate(o.x, o.y) { leaf(9f, if (i % 2 == 0) Color(0xFF6CB26F) else Color(0xFFA0B747)) } }
             SkinDeco.Lantern -> { val f = flicker(t, i); drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC070).copy(alpha = 0.7f * f), Color.Transparent), o, 14f), 14f, o); drawCircle(Color(0xFFFFE08A).copy(alpha = f), 2.5f, o) }
             SkinDeco.Gold -> { val p = androidx.compose.ui.graphics.Path().apply { moveTo(o.x, o.y - 6f); lineTo(o.x + 4f, o.y); lineTo(o.x, o.y + 6f); lineTo(o.x - 4f, o.y); close() }; drawPath(p, Color(0xFFFADB90)) }
             SkinDeco.Hud -> { val f = flicker(t, i); val L = 9f; val col = (if (i % 2 == 0) accent else s.rimB).copy(alpha = 0.8f * f)
