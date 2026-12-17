@@ -243,7 +243,7 @@ fun FullScaleScreen(nav: Navigator) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(Unit) {
         ctx.startActivity(android.content.Intent(ctx, app.avo.FullScaleActivity::class.java))
-        nav.back()
+        if (!nav.back()) nav.reset(Route.Home)  // opened as the first screen: leave a home behind, not a blank page
     }
 }
 

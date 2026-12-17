@@ -5,6 +5,7 @@ set -x
 O=flows; mkdir -p $O
 PKG=app.avo.debug
 ACT=$PKG/app.avo.MainActivity
+adb root; sleep 5; adb wait-for-device
 adb install -r apk/*.apk
 sleep 40
 adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_BACK
@@ -53,12 +54,20 @@ shot() { # shot name — screenshot + what is focused + whether the app is alive
   alive && note "SHOT $f | alive | $focus" || note "SHOT $f | APP DEAD | $focus"
   local c=$(adb logcat -d -b crash | wc -l)
   if [ "$c" != "${CRASHES:-0}" ]; then note "!!! NEW CRASH LINES after $f"; adb logcat -d -b crash > "$O/$f-crash.txt"; CRASHES=$c; fi
-  if adb shell dumpsys window | grep -q "Application Not Responding\|isn't responding"; then note "!!! ANR DIALOG at $f"; fi
+  if adb shell dumpsys window | grep -q "Application Not Responding\|isn't responding"; then
+    note "!!! ANR DIALOG at $f: $(adb shell dumpsys window | grep -m2 "Not Responding" | tr -d '\r')"
+    adb shell dumpsys activity anr > "$O/$f-anr.txt" 2>&1
+    adb shell "ls -la /data/anr; cat /data/anr/anr_* 2>/dev/null | head -300" >> "$O/$f-anr.txt" 2>&1
+    adb logcat -d | grep -E "ANR in|Reason:|am_anr" | tail -20 >> "$O/$f-anr.txt"
+    adb shell input keyevent KEYCODE_ENTER; sleep 3   # leave the dialog ("wait" / close)
+  fi
+  adb get-state > /dev/null 2>&1 || { note "!!! EMULATOR GONE after $f"; exit 1; }
 }
 xy() { # xy label [exact] — prints centre, scrolling down up to 4 times to find it
   for s in 0 1 2 3 4; do
     dump || return 1
-    local p=$(python3 /tmp/find.py /tmp/ui.xml "$1" $2) && { echo $p; return 0; }
+    local p
+    p=$(python3 /tmp/find.py /tmp/ui.xml "$1" $2) && [ -n "$p" ] && { echo $p; return 0; }
     [ "${NOSCROLL:-}" = 1 ] && return 1
     adb shell input swipe 540 1700 540 900 400; sleep 3
   done

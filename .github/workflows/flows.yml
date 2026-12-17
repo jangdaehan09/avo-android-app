@@ -47,11 +47,17 @@ jobs:
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/flows.sh
+      - name: Keep the walk-through as an artifact too
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: flows, path: flows, retention-days: 5 }
       - name: Save the walk-through to the flows-shots branch
         if: always()
         run: |
+          # a run that died early (emulator lost) must not wipe a complete earlier walk-through
+          n=$(ls flows/*.png 2>/dev/null | wc -l); [ "$n" -lt 40 ] && B=flows-shots-partial || B=flows-shots
           mkdir -p /tmp/s && cp -r flows/. /tmp/s/ 2>/dev/null || true
           echo "${{ github.event.workflow_run.head_sha || github.sha }}" > /tmp/s/sha.txt
           git config user.name "avo-ci"; git config user.email "ci@users.noreply.github.com"
-          git checkout --orphan flows-shots && git rm -rf . -q
-          cp -r /tmp/s/. . && git add -A && git commit -qm "flows ${{ github.run_number }}" && git push -f origin flows-shots
+          git checkout --orphan $B && git rm -rf . -q
+          cp -r /tmp/s/. . && git add -A && git commit -qm "flows ${{ github.run_number }}" && git push -f origin $B

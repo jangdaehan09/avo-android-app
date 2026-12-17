@@ -57,7 +57,14 @@ class FullScaleActivity : ComponentActivity() {
         }
         setContentView(web)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { web.evaluateJavascript("try{exitFS()}catch(e){AvoHost.exit()}", null) }
+            private var leaving = false
+            override fun handleOnBackPressed() {
+                // a second back, or a page that never calls AvoHost.exit(), must not leave the user stuck here
+                if (leaving) { finish(); return }
+                leaving = true
+                web.evaluateJavascript("try{exitFS()}catch(e){AvoHost.exit()}", null)
+                web.postDelayed({ if (!isFinishing) finish() }, 3500)
+            }
         })
         web.loadUrl("file:///android_asset/fs/index.html")
     }
