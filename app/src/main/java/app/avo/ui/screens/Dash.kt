@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -180,219 +181,263 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     val done = all.count { it.status == "done" }
     val today = LocalDate.now()
     val week = (6 downTo 0).map { d -> all.count { c -> c.updated_at?.let { runCatching { OffsetDateTime.parse(it).atZoneSameInstant(ZoneId.systemDefault()).toLocalDate() }.getOrNull() } == today.minusDays(d.toLong()) } }
-    // charts grow in once the data is here
     val grow = remember { Animatable(0f) }
     LaunchedEffect(recent != null) { if (recent != null) { delay(350); grow.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) } }
     val doneFrac by animateFloatAsState(if (all.isEmpty()) 0f else done / all.size.toFloat(), tween(1400, 300, FastOutSlowInEasing), label = "dial")
+    val name = Secrets.email?.substringBefore('@')?.take(12)
+    val hi = when (java.time.LocalTime.now().hour) { in 5..10 -> "좋은 아침이에요"; in 11..16 -> "좋은 오후예요"; in 17..21 -> "좋은 저녁이에요"; else -> "늦은 시간이네요" }
+    val serif = TextStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic, fontWeight = FontWeight.Light)
+    var astraOn by remember { mutableStateOf(true) }
 
     CompositionLocalProvider(LocalClock provides clock) {
     Screen(null, tab = Tab.Home, nav = nav, bottom = { AskPill(ask) { nav.go(Route.Voice) } }, backdrop = {
-        // drifting light behind the glass, so the frost has something to show
+        // drifting light behind the glass, with a deep blue pool at the bottom like the widget reference
         Canvas(Modifier.fillMaxSize()) {
             val t = clock.value
             val w = size.width; val h = size.height
             fun glow(c: Color, x: Float, y: Float, r: Float) = drawRect(Brush.radialGradient(listOf(c, c.copy(alpha = 0f)), Offset(x, y), r))
-            glow(Color(0x339DB4D6), w * (0.2f + 0.15f * sin(t * 0.21f)), h * (0.15f + 0.05f * cos(t * 0.17f)), w * 0.7f)
-            glow(Color(0x28E2C9A6), w * (0.85f + 0.1f * cos(t * 0.15f)), h * (0.5f + 0.07f * sin(t * 0.13f)), w * 0.6f)
-            glow(Color(0x22B9C3D0), w * (0.4f + 0.2f * sin(t * 0.11f + 2f)), h * 0.85f, w * 0.75f)
+            glow(Color(0x2EB9C6B0), w * (0.85f + 0.08f * sin(t * 0.21f)), h * (0.2f + 0.04f * cos(t * 0.17f)), w * 0.7f)
+            glow(Color(0x24D8DCE2), w * (0.1f + 0.1f * cos(t * 0.15f)), h * (0.45f + 0.06f * sin(t * 0.13f)), w * 0.6f)
+            glow(Color(0x3A1C3FA8), w * (0.5f + 0.2f * sin(t * 0.11f + 2f)), h * 1.02f, w * 0.9f)
         }
     }) {
-        // top bar
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 16.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
-            RoundGlyph(Icons.Rounded.Search, "기록 검색") { nav.go(Route.History) }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("a:vo", color = G.ink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Light, letterSpacing = 3.sp))
-                Canvas(Modifier.width(44.dp).height(2.dp)) {
-                    val p = (clock.value % 4f) / 4f
-                    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xAAFFFFFF), Color.Transparent), startX = size.width * (p * 2 - 1), endX = size.width * (p * 2)), Offset(0f, 1f), Offset(size.width, 1f), 1.5f)
-                }
+        // 1 · greeting: avatar, hello, bell
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).glass(22.dp, 0).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
+                Text((name ?: "a").take(1).uppercase(), color = G.ink, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Light))
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(if (name != null) "$hi, $name" else hi, color = G.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("오늘은 어떤 일을 맡길까요?", color = G.faint, fontSize = 12.sp)
             }
             Box { RoundGlyph(Icons.Rounded.NotificationsNone, "알림") { nav.go(Route.Inbox) }
                 if (unread > 0) Canvas(Modifier.align(Alignment.TopEnd).size(14.dp)) {
                     val p = (clock.value % 1.6f) / 1.6f
                     drawCircle(Color(0xFFE6B55D).copy(alpha = 1f - p), 3f + 9f * p); drawCircle(Color(0xFFE6B55D), 4f)
                 } }
-            Spacer(Modifier.width(8.dp))
-            RoundGlyph(Icons.Rounded.Tune, "설정") { nav.go(Route.Settings) }
         }
 
-        // row 1: connected AIs · ASTRA dial · running
-        Row(Modifier.fillMaxWidth().height(206.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Glass(Modifier.weight(1f).fillMaxHeight(), 1, onClick = { nav.go(Route.Agents) }) {
-                Cap("연결된 AI")
-                Count(ready.size, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Light), Modifier.padding(vertical = 6.dp))
-                val shown = ready.take(4)
-                if (shown.isEmpty()) {
-                    Spacer(Modifier.weight(1f)); Knob(28.dp); Text("연결하기", color = G.ink2, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)); Spacer(Modifier.weight(1f))
-                } else shown.forEachIndexed { i, a ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Knob(22.dp, lit = true, phase = i * 1.3f)
-                        Text(a.name, color = G.ink2, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 10.dp))
-                    }
-                }
-            }
-            Glass(Modifier.weight(1.25f).fillMaxHeight(), 2, onClick = { nav.go(Route.FullScale) }) {
-                Cap("ASTRA")
-                Box(Modifier.padding(top = 8.dp).size(112.dp), contentAlignment = Alignment.Center) {
-                    Canvas(Modifier.fillMaxSize()) { dial(doneFrac * grow.value, clock.value) }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Count(all.size, TextStyle(fontSize = 34.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = 1.sp)) { "%02d".format(it) }
-                        Text("최근 방", color = G.faint, fontSize = 9.sp)
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Text(if (ready.isEmpty()) "AI 연결 필요" else "결론 $done · 진행 $running", color = G.ink2, fontSize = 11.sp, maxLines = 1)
-                Text("눌러서 풀스케일", color = G.faint, fontSize = 9.sp, modifier = Modifier.padding(top = 2.dp))
-            }
-            Glass(Modifier.weight(1f).fillMaxHeight(), 3, onClick = { nav.go(Route.History) }) {
-                Cap("진행 중")
-                Count(running, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Light), Modifier.padding(vertical = 6.dp))
-                Canvas(Modifier.size(64.dp)) {
-                    val r = size.minDimension / 2 - 4f
-                    val t = clock.value
-                    drawCircle(Color(0x26FFFFFF), r, style = Stroke(1.2f))
-                    // radar: waves go out faster while something is running
-                    val speed = if (running > 0) 1.4f else 3.5f
-                    for (k in 0..1) { val p = ((t / speed + k * 0.5f) % 1f); drawCircle(Color.White.copy(alpha = 0.22f * (1 - p)), r * p, style = Stroke(1.2f)) }
-                    rotate(t * (if (running > 0) 90f else 25f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x40FFFFFF)), center), -60f, 60f, true, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r)) }
-                    drawCircle(G.silverHi.copy(alpha = if (running > 0) 1f else 0.5f), 3.5f)
-                }
-                Spacer(Modifier.weight(1f))
-                Text(if (running > 0) "토론이 돌고 있어요" else "쉬는 중", color = G.ink2, fontSize = 10.sp, textAlign = TextAlign.Center)
-            }
-        }
-
-        // row 2: activity wave over the last 7 days, drawn in and gently breathing
-        Glass(Modifier.fillMaxWidth().padding(top = 10.dp).height(78.dp), 4, onClick = { nav.go(Route.History) }, pad = 0.dp) {
+        // 2 · hero: label, headline with a serif italic line, button; the liquid ASTRA orb in its HUD on the right
+        Glass(Modifier.fillMaxWidth().height(214.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
             Box(Modifier.fillMaxSize()) {
-                Canvas(Modifier.fillMaxSize()) {
+                Canvas(Modifier.size(250.dp).align(Alignment.CenterEnd).offset(x = 70.dp)) {
                     val t = clock.value
-                    val g = grow.value
-                    val max = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-                    val pts = week.mapIndexed { i, v ->
-                        val idle = 0.05f * sin(t * 1.2f + i * 0.9f)
-                        Offset(size.width * (i + 0.5f) / 7f, size.height * (0.72f - (0.5f * v / max) * g + idle))
-                    }
-                    val p = Path().apply {
-                        moveTo(0f, pts.first().y)
-                        pts.forEachIndexed { i, o -> if (i == 0) lineTo(o.x, o.y) else { val q = pts[i - 1]; cubicTo((q.x + o.x) / 2, q.y, (q.x + o.x) / 2, o.y, o.x, o.y) } }
-                        lineTo(size.width, pts.last().y)
-                    }
-                    val fill = Path().apply { addPath(p); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
-                    clipRect(right = size.width * g.coerceAtLeast(0.001f)) {
-                        drawPath(fill, Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x03FFFFFF))))
-                        drawPath(p, Color(0xCCFFFFFF), style = Stroke(1.6f))
-                    }
-                    // a bead running along the line
-                    if (g > 0.99f) {
-                        val bx = (t * 0.12f % 1f) * size.width
-                        val seg = ((bx / size.width) * 7f - 0.5f).coerceIn(0f, 5.999f)
-                        val a = pts[seg.toInt()]; val b = pts[seg.toInt() + 1]; val f = seg - seg.toInt()
-                        val by = a.y + (b.y - a.y) * (f * f * (3 - 2 * f))
-                        drawCircle(Color(0x33FFFFFF), 9f, Offset(bx, by)); drawCircle(G.silverHi, 3f, Offset(bx, by))
-                    }
-                    pts.forEachIndexed { i, o -> if (week[i] > 0) drawCircle(G.silverHi, 3.5f * g, o) }
+                    val r = size.minDimension / 2 - 6f
+                    rotate(t * 8f) { for (k in 0 until 4) drawArc(Color(0x66FFFFFF), k * 90f + 10f, 50f, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), style = Stroke(1.2f)) }
+                    rotate(-t * 14f) { for (i in 0 until 72) { val a = i * 5f * PI.toFloat() / 180; val r1 = r - 14f; val r2 = r1 - (if (i % 6 == 0) 8f else 3f)
+                        drawLine(Color(if (i % 6 == 0) 0x55FFFFFF else 0x22FFFFFF), center + Offset(cos(a) * r1, sin(a) * r1), center + Offset(cos(a) * r2, sin(a) * r2), 1f) } }
                 }
-                Column(Modifier.align(Alignment.TopEnd).padding(10.dp), horizontalAlignment = Alignment.End) {
-                    Cap("이번 주 활동"); Count(week.sum(), TextStyle(fontSize = 11.sp), color = G.ink2) { "${it}건" }
+                Box(Modifier.align(Alignment.CenterEnd).offset(x = 52.dp)) { Orb(170.dp) }
+                Column(Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Canvas(Modifier.size(8.dp)) { val p = 0.5f + 0.5f * sin(clock.value * 3f); drawCircle(Color(if (ready.isNotEmpty()) 0xFF6DC88F else 0xFFE6B55D).copy(alpha = 0.3f + 0.7f * p)) }
+                        Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "연결 필요"}", color = G.ink2, style = G.label)
+                    }
+                    Text("여러 AI를\n한 팀으로", color = G.ink, style = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Light), modifier = Modifier.padding(top = 12.dp))
+                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 15.sp), modifier = Modifier.padding(top = 2.dp))
+                    Spacer(Modifier.weight(1f))
+                    PillButton("토론 시작") { nav.go(Route.NewDebate()) }
                 }
             }
         }
 
-        // row 3: four control knobs — the tools
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(
-                Triple("작업방", Icons.Rounded.Groups, { nav.go(Route.NewWork) }),
-                Triple("토론", Icons.Rounded.Forum, { nav.go(Route.NewDebate()) }),
-                Triple("1:1", Icons.Rounded.ChatBubbleOutline, { nav.go(Route.NewChat) }),
-                Triple("음성", Icons.Rounded.GraphicEq, { nav.go(Route.Voice) }),
-            ).forEachIndexed { i, (label, icon, go) ->
-                Glass(Modifier.weight(1f).height(104.dp), 5 + i, onClick = go, pad = 8.dp) {
-                    Cap(label, G.ink2)
-                    Spacer(Modifier.weight(1f))
-                    Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                        Canvas(Modifier.fillMaxSize()) {
-                            val r = size.minDimension / 2 - 2f
-                            val t = clock.value
-                            drawCircle(Color(0x30000000), r)
-                            drawCircle(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x08FFFFFF))), r - 3f)
-                            drawCircle(Color(0x40FFFFFF), r - 3f, style = Stroke(1f))
-                            rotate(t * (18f + i * 7f) * (if (i % 2 == 0) 1 else -1)) {
-                                drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0xCCFFFFFF)), center), 0f, 120f, false, Offset(2f, 2f), Size(size.width - 4f, size.height - 4f), style = Stroke(1.6f, cap = StrokeCap.Round))
-                            }
+        // 3 · glass control card (the "22°" card): a big thin number, an ON switch, round controls
+        Glass(Modifier.fillMaxWidth().padding(top = 12.dp), 2, onClick = { nav.go(Route.Agents) }, pad = 16.dp) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("ASTRA 코어", color = G.ink, fontSize = 15.sp)
+                    Text("연결된 AI · 결론 $done · 진행 $running", color = G.faint, fontSize = 11.sp)
+                }
+                Toggle(astraOn) { astraOn = it }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) { dial(doneFrac * grow.value, if (astraOn) clock.value else 0f) }
+                    Count(ready.size, TextStyle(fontSize = 38.sp, fontWeight = FontWeight.ExtraLight)) { "%02d".format(it) }
+                }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    Text("AI ${ready.size}명 연결됨", color = G.ink2, fontSize = 12.sp)
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(Icons.Rounded.Groups to { nav.go(Route.NewWork) }, Icons.Rounded.Forum to { nav.go(Route.NewDebate()) },
+                            Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }, Icons.Rounded.Bolt to { nav.go(Route.FullScale) }).forEachIndexed { i, (ic, go) ->
+                            RoundKey(ic, i, go)
                         }
-                        Icon(icon, label, tint = G.ink, modifier = Modifier.size(18.dp).graphicsLayer { val bob = 1f + 0.06f * sin(clock.value * 2f + i); scaleX = bob; scaleY = bob })
                     }
-                    Spacer(Modifier.weight(1f))
                 }
             }
         }
 
-        // row 4: memory · conclusions (bars) · projects (ring) · recent (lines)
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(176.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Glass(Modifier.weight(1f).fillMaxHeight(), 9, onClick = { nav.go(Route.Memory) }, pad = 8.dp) {
-                Cap("기억"); Spacer(Modifier.height(8.dp))
-                repeat(3) { k -> Knob(20.dp, phase = k * 2f); Spacer(Modifier.height(6.dp)) }
-                Spacer(Modifier.weight(1f)); Text("ASTRA", color = G.faint, fontSize = 8.sp)
-            }
-            Glass(Modifier.weight(1f).fillMaxHeight(), 10, onClick = { nav.go(Route.History) }, pad = 8.dp) {
-                Cap("결론"); Count(done, TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Light), Modifier.padding(top = 4.dp))
-                Spacer(Modifier.weight(1f))
-                Canvas(Modifier.fillMaxWidth().height(64.dp)) {
-                    val t = clock.value
-                    val max = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
-                    val w = size.width / 14f
-                    week.forEachIndexed { i, v ->
-                        val stagger = ((grow.value * 1.6f) - i * 0.1f).coerceIn(0f, 1f)
-                        val h = size.height * (0.12f + 0.88f * v / max) * stagger * (1f + 0.04f * sin(t * 2f + i))
-                        drawRoundRect(Color(0x14FFFFFF), Offset(w * (2 * i + 0.5f), 0f), Size(w, size.height), CornerRadius(w / 2))
-                        drawRoundRect(Brush.verticalGradient(listOf(if (v > 0) G.silverHi else Color(0x55FFFFFF), Color(0x33FFFFFF)), startY = size.height - h, endY = size.height),
-                            Offset(w * (2 * i + 0.5f), size.height - h), Size(w, h), CornerRadius(w / 2))
+        // 4 · soft-neumorphic widget with a chrome rim: live clock, this week, and the latest room
+        ChromeWidget(Modifier.fillMaxWidth().padding(top = 12.dp).rise(3)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(84.dp)) { LiveClock() }
+                Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                    val d = java.time.format.DateTimeFormatter.ofPattern("M월 d일 · E", java.util.Locale.KOREAN)
+                    Text(today.format(d), color = G.ink2, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Count(week.sum(), TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Light))
+                        Text("  이번 주 활동", color = G.ink2, fontSize = 12.sp, modifier = Modifier.padding(bottom = 5.dp))
+                    }
+                    Canvas(Modifier.fillMaxWidth().height(22.dp).padding(top = 4.dp)) {
+                        val max = (week.maxOrNull() ?: 0).coerceAtLeast(1).toFloat()
+                        val w = size.width / 13f
+                        week.forEachIndexed { i, v ->
+                            val st = ((grow.value * 1.6f) - i * 0.1f).coerceIn(0f, 1f)
+                            val h = size.height * (0.15f + 0.85f * v / max) * st
+                            drawRoundRect(Color(0x18FFFFFF), Offset(w * 2 * i, 0f), Size(w, size.height), CornerRadius(w / 2))
+                            drawRoundRect(if (v > 0) G.silverHi else Color(0x44FFFFFF), Offset(w * 2 * i, size.height - h), Size(w, h), CornerRadius(w / 2))
+                        }
                     }
                 }
             }
-            Glass(Modifier.weight(1f).fillMaxHeight(), 11, onClick = { nav.go(Route.Projects) }, pad = 8.dp) {
-                Cap("프로젝트"); Spacer(Modifier.weight(1f))
-                Canvas(Modifier.size(56.dp)) {
-                    val t = clock.value
-                    val r = size.minDimension / 2 - 4f
-                    val breathe = 1f + 0.05f * sin(t * 1.6f)
-                    drawCircle(Color(0xCCFFFFFF), r * breathe, style = Stroke(2f))
-                    drawCircle(Color(0x22FFFFFF), (r - 8f) / breathe, style = Stroke(1f))
-                    val a = t * 1.1f
-                    drawCircle(G.silverHi, 3f, center + Offset(cos(a) * r * breathe, sin(a) * r * breathe))
+            val last = all.firstOrNull()
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF))
+                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = G.faint, fontSize = 10.sp)
+                    Text(last?.title ?: "첫 토론을 열어 보세요", color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Spacer(Modifier.weight(1f)); Text("모아 보기", color = G.faint, fontSize = 9.sp)
-            }
-            Glass(Modifier.weight(1f).fillMaxHeight(), 12, onClick = { nav.go(Route.History) }, pad = 8.dp) {
-                Cap("최근"); Spacer(Modifier.height(10.dp))
-                val lines = all.take(6)
-                if (lines.isEmpty()) Canvas(Modifier.fillMaxWidth().height(80.dp)) {
-                    val t = clock.value
-                    repeat(6) { i ->
-                        val wf = (if (i % 2 == 0) 0.9f else 0.6f) * (0.85f + 0.15f * sin(t * 1.3f + i))
-                        drawRoundRect(Color(0x26FFFFFF), Offset(0f, i * size.height / 6f + 4f), Size(size.width * wf * grow.value, 2.5f), CornerRadius(2f))
-                    }
-                } else lines.forEach { c -> Text(c.title, color = G.ink2, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) }
+                PillButton(if (last != null) "이어 하기" else "시작", small = true) { if (last != null) nav.go(convRoute(last)) else nav.go(Route.NewDebate()) }
             }
         }
 
-        if (err != null && all.isEmpty()) Box(Modifier.padding(top = 16.dp)) { ErrorNote(err, onRetry) }
-        if (all.isNotEmpty()) {
-            Text("최근 방", color = G.ink2, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 22.dp, bottom = 10.dp).rise(13))
-            all.take(4).forEachIndexed { i, c ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).rise(14 + i).glass(18.dp, 14 + i).clickable { nav.go(convRoute(c)) }.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Knob(18.dp, lit = c.status == "running", phase = i.toFloat())
-                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                        Text(c.title, color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(ago(c.updated_at), color = G.faint, fontSize = 10.sp)
+        // 5 · tools, 2×2 glass tiles
+        Section("도구", "모두 보기", 4) { nav.go(Route.Tools) }
+        listOf(
+            listOf(Triple("작업방", "AI들에게 일 맡기기", Icons.Rounded.Groups) to { nav.go(Route.NewWork) }, Triple("토론", "여럿이 다투고 결론", Icons.Rounded.Forum) to { nav.go(Route.NewDebate()) }),
+            listOf(Triple("1:1 대화", "한 AI와 깊게", Icons.Rounded.ChatBubbleOutline) to { nav.go(Route.NewChat) }, Triple("기억", "ASTRA가 기억할 것", Icons.Rounded.Psychology) to { nav.go(Route.Memory) }),
+        ).forEachIndexed { r, row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEachIndexed { c, (m, go) ->
+                    Glass(Modifier.weight(1f).height(118.dp), 5 + r * 2 + c, onClick = go, pad = 14.dp) {
+                        Column(Modifier.fillMaxSize()) {
+                            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x1EFFFFFF)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                Icon(m.third, null, tint = G.ink, modifier = Modifier.size(18.dp).graphicsLayer { val b = 1f + 0.06f * sin(clock.value * 2f + r * 2 + c); scaleX = b; scaleY = b })
+                            }
+                            Spacer(Modifier.weight(1f))
+                            Text(m.first, color = G.ink, fontSize = 15.sp)
+                            Text(m.second, color = G.faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    Icon(Icons.Rounded.ChevronRight, null, tint = G.faint)
                 }
             }
         }
+
+        // 6 · explore: quick-ask chips, then list rows
+        Section("탐색", null, 9) {}
+        Row(Modifier.horizontalScroll(rememberScrollState()).rise(10), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("이미지 만들어줘", "간단한 게임 만들어줘", "오늘 뉴스 정리", "코드 리뷰해줘", "기획서 초안").forEach { q ->
+                Text(q, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0x14FFFFFF))
+                    .border(1.dp, Color(0x2AFFFFFF), RoundedCornerShape(50)).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 8.dp))
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        val rows = all.take(3).map { c -> Triple(c.title, when { c.kind == "work" -> "작업방"; c.kind == "chat" -> "대화"; c.status == "running" -> "진행 중"; c.status == "done" -> "결론 남"; else -> c.status } + " · " + ago(c.updated_at), { nav.go(convRoute(c)) }) }
+            .ifEmpty { listOf(Triple("프로젝트와 기억", "토론과 결론을 주제별로 모아 두세요", { nav.go(Route.Projects) }), Triple("AI 연결하기", "API 키 또는 초대 링크로 연결해요", { nav.go(Route.Agents) })) }
+        rows.forEachIndexed { i, (title, sub, go) ->
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp).rise(11 + i).glass(18.dp, 11 + i).clickable(onClick = go).padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Knob(18.dp, lit = sub.startsWith("진행"), phase = i.toFloat())
+                Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                    Text(title, color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sub, color = G.faint, fontSize = 10.sp, maxLines = 1)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = G.faint)
+            }
+        }
+        if (err != null && all.isEmpty()) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err, onRetry) }
         Spacer(Modifier.height(16.dp))
     }
+    }
+}
+
+@Composable
+private fun Section(title: String, more: String?, i: Int, onMore: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = G.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        if (more != null) Text(more, color = G.faint, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onMore))
+    }
+}
+
+/** Light pill button (the "Update Now" / "Join Meeting" chip). */
+@Composable
+private fun PillButton(label: String, small: Boolean = false, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val s by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "pill")
+    val clock = LocalClock.current
+    Row(Modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(RoundedCornerShape(50))
+        .background(Brush.verticalGradient(listOf(Color(0xFFF2F3F5), Color(0xFFB9BDC3))))
+        .drawWithContent { drawContent()
+            val p = (clock.value % 3.5f) / 3.5f; val x = size.width * (p * 2f - 0.5f)
+            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x88FFFFFF), Color.Transparent), startX = x - 40f, endX = x + 40f)) }
+        .clickable(src, null, onClick = onClick).padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 7.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color(0xFF15161A), fontSize = if (small) 12.sp else 14.sp, fontWeight = FontWeight.Medium)
+        if (!small) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color(0xFF15161A), modifier = Modifier.padding(start = 6.dp).size(16.dp))
+    }
+}
+
+/** ON/OFF switch on glass; the knob slides on a spring. */
+@Composable
+private fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
+    val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
+    Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(50)).background(Color(if (on) 0x40FFFFFF else 0x18FFFFFF))
+        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable { onChange(!on) }.padding(3.dp)) {
+        Text(if (on) "ON" else "OFF", color = G.ink2, fontSize = 9.sp, modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
+        Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(CircleShape).background(Brush.radialGradient(listOf(G.silverHi, G.silverMid))))
+    }
+}
+
+/** Small round glass key with an icon; it pops when pressed. */
+@Composable
+private fun RoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
+    val src = remember { MutableInteractionSource() }
+    val pressed by src.collectIsPressedAsState()
+    val s by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.4f, stiffness = 800f), label = "key")
+    val clock = LocalClock.current
+    Box(Modifier.size(38.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(CircleShape)
+        .background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x0AFFFFFF)))).border(1.dp, Color(0x40FFFFFF), CircleShape)
+        .drawWithContent { drawContent(); rotate(clock.value * (30f + i * 9f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x99FFFFFF)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
+        .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = G.ink, modifier = Modifier.size(17.dp))
+    }
+}
+
+/** Soft neumorphic slab with a polished chrome rim (the widget reference). */
+@Composable
+private fun ChromeWidget(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(30.dp)
+    val clock = LocalClock.current
+    Column(modifier.clip(shape)
+        .background(Brush.verticalGradient(listOf(Color(0xFF2B2D31), Color(0xFF141518))))
+        .border(1.5.dp, Brush.linearGradient(listOf(Color(0xCCFFFFFF), Color(0x22FFFFFF), Color(0x11FFFFFF), Color(0x88FFFFFF))), shape)
+        .drawWithContent {
+            drawRect(Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color.Transparent), endY = size.height * 0.3f))
+            drawContent()
+            val p = (clock.value % 6f) / 6f
+            val x = size.width * (p * 1.6f - 0.3f)
+            drawRoundRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0xCCFFFFFF), Color.Transparent), startX = x - 80f, endX = x + 80f), cornerRadius = CornerRadius(30.dp.toPx()), style = Stroke(1.5.dp.toPx()))
+        }.padding(16.dp), content = content)
+}
+
+/** A real clock face with a sweeping second hand. */
+@Composable
+private fun LiveClock() {
+    val clock = LocalClock.current
+    Canvas(Modifier.fillMaxSize()) {
+        clock.value // tick
+        val now = java.time.LocalTime.now()
+        val r = size.minDimension / 2 - 2f
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF3A3C41), Color(0xFF17181B))), r)
+        drawCircle(Color(0x55FFFFFF), r, style = Stroke(1.2f))
+        for (i in 0 until 60) { val a = i * 6f * PI.toFloat() / 180; val l = if (i % 5 == 0) 7f else 3f
+            drawLine(Color(if (i % 5 == 0) 0xAAFFFFFF else 0x33FFFFFF), center + Offset(cos(a) * (r - 3f), sin(a) * (r - 3f)), center + Offset(cos(a) * (r - 3f - l), sin(a) * (r - 3f - l)), 1f) }
+        fun hand(turns: Float, len: Float, w: Float, c: Color) { val a = (turns * 360f - 90f) * PI.toFloat() / 180; drawLine(c, center, center + Offset(cos(a) * len, sin(a) * len), w, StrokeCap.Round) }
+        val sec = now.second + now.nano / 1e9f
+        hand((now.hour % 12 + now.minute / 60f) / 12f, r * 0.5f, 4f, G.ink)
+        hand((now.minute + sec / 60f) / 60f, r * 0.72f, 3f, G.ink)
+        hand(sec / 60f, r * 0.8f, 1.2f, Color(0xFFE6B55D))
+        drawCircle(G.silverHi, 3.5f)
     }
 }
 
