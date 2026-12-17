@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 enum class Shape { Round, Cut, Pixel, Facet, Leaf }
 enum class Face { Pretendard, Sans, GowunBatang, GowunDodum, Jua, BlackHanSans, DoHyeon, NotoSerif, Galmuri }
-enum class Effect { None, Sheen, Dust, Stars, Snow, Eyes, Sun, Petals, Leaves, Green, Grid, Glints, Cracks }
+enum class Effect { None, Sheen, Dust, Stars, Snow, Eyes, Sun, Petals, Leaves, Green, Grid, Glints, Cracks, Prism, Pixel }
 
 data class AvoTheme(
     val id: String, val name: String, val group: String, val dark: Boolean,
@@ -20,12 +20,12 @@ val THEMES: List<AvoTheme> = listOf(
         paper=Color(0xFF0A0C0F),paper2=Color(0xFF131518),paper3=Color(0xFF1C2023),ink=Color(0xFFE5E8EC),ink2=Color(0xFFA6ABB1),muted=Color(0xFF82878C),
         rule=Color(0x17E5E8EC),rule2=Color(0x29E5E8EC),wash=Color(0x0AE5E8EC),wash2=Color(0x12E5E8EC),accent=Color(0xFFDE8F57),accent2=Color(0xFFC9B58C),accentInk=Color(0xFF211208),
         pri=Color(0xFFDBDEE2),priInk=Color(0xFF0F1215),ok=Color(0xFF6DC88F),err=Color(0xFFEC5A5E),errInk=Color(0xFF1D0C0B),warn=Color(0xFFE6B55D),scrim=Color(0x99010202),
-        fx=listOf(Color(0xFFD4DFEB),Color(0xFFDE8F57),Color(0xFF77818C)),rCtl=12,rCard=16,shape=Shape.Round,font=Face.Pretendard,effect=Effect.None),
+        fx=listOf(Color(0xFFD4DFEB),Color(0xFFDE8F57),Color(0xFF77818C)),rCtl=12,rCard=16,shape=Shape.Round,font=Face.Pretendard,effect=Effect.Sheen),
     AvoTheme("white","화이트","기본",dark=false,
         paper=Color(0xFFF8F7F5),paper2=Color(0xFFFEFDFC),paper3=Color(0xFFF0EEEB),ink=Color(0xFF16181D),ink2=Color(0xFF4D5055),muted=Color(0xFF66696F),
         rule=Color(0x1416181D),rule2=Color(0x2416181D),wash=Color(0x0816181D),wash2=Color(0x0F16181D),accent=Color(0xFF255EBC),accent2=Color(0xFFAE6256),accentInk=Color(0xFFF6F9FC),
         pri=Color(0xFF16181D),priInk=Color(0xFFF9F8F6),ok=Color(0xFF298646),err=Color(0xFFC22826),errInk=Color(0xFFFFF6F5),warn=Color(0xFFB77610),scrim=Color(0x5916181D),
-        fx=listOf(Color(0xFFBBCFEF),Color(0xFFF7CCC4),Color(0xFF16181D)),rCtl=999,rCard=22,shape=Shape.Round,font=Face.Pretendard,effect=Effect.None),
+        fx=listOf(Color(0xFFBBCFEF),Color(0xFFF7CCC4),Color(0xFF16181D)),rCtl=999,rCard=22,shape=Shape.Round,font=Face.Pretendard,effect=Effect.Prism),
     AvoTheme("stone","스톤","기본",dark=false,
         paper=Color(0xFFEBE5DE),paper2=Color(0xFFF4EFE9),paper3=Color(0xFFE0DAD1),ink=Color(0xFF2A221D),ink2=Color(0xFF554B43),muted=Color(0xFF6B6159),
         rule=Color(0x1A2A221D),rule2=Color(0x2E2A221D),wash=Color(0x0A2A221D),wash2=Color(0x122A221D),accent=Color(0xFFA85334),accent2=Color(0xFF647A4E),accentInk=Color(0xFFF9F4EE),
@@ -75,7 +75,7 @@ val THEMES: List<AvoTheme> = listOf(
         paper=Color(0xFFE9E1C8),paper2=Color(0xFFF4EDD7),paper3=Color(0xFFDED4B7),ink=Color(0xFF151B24),ink2=Color(0xFF363E4B),muted=Color(0xFF4E5969),
         rule=Color(0xCC151B24),rule2=Color(0xFF151B24),wash=Color(0x0D151B24),wash2=Color(0x1A151B24),accent=Color(0xFFD33D2C),accent2=Color(0xFF118659),accentInk=Color(0xFFFAF5E6),
         pri=Color(0xFFD33D2C),priInk=Color(0xFFFAF5E6),ok=Color(0xFF1D7D3E),err=Color(0xFFC21919),errInk=Color(0xFFFAF5E6),warn=Color(0xFFBE7200),scrim=Color(0x66151B24),
-        fx=listOf(Color(0xFFD33D2C),Color(0xFF118659),Color(0xFF151B24)),rCtl=0,rCard=0,shape=Shape.Pixel,font=Face.Galmuri,effect=Effect.None),
+        fx=listOf(Color(0xFFD33D2C),Color(0xFF118659),Color(0xFF151B24)),rCtl=0,rCard=0,shape=Shape.Pixel,font=Face.Galmuri,effect=Effect.Pixel),
     AvoTheme("luxury","럭셔리","특별",dark=true,
         paper=Color(0xFF0C0805),paper2=Color(0xFF15110C),paper3=Color(0xFF1F1A14),ink=Color(0xFFF1E7D2),ink2=Color(0xFFC4B59B),muted=Color(0xFF9E8D70),
         rule=Color(0x38DBB970),rule2=Color(0x73DBB970),wash=Color(0x0AF1E7D2),wash2=Color(0x12F1E7D2),accent=Color(0xFFDEB866),accent2=Color(0xFFC8978F),accentInk=Color(0xFF181003),

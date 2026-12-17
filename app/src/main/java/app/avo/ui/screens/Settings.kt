@@ -180,8 +180,8 @@ fun StudioScreen(nav: Navigator) {
             colors = glassSliderColors())
         GlassSection("배경 효과", 6)
         FlowRow(Modifier.rise(7), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            mapOf("None" to "없음", "Sheen" to "광택", "Dust" to "먼지", "Stars" to "별", "Snow" to "눈", "Petals" to "꽃잎", "Leaves" to "낙엽",
-                "Green" to "풀과 반딧불", "Grid" to "그리드", "Glints" to "반짝임", "Cracks" to "균열", "Sun" to "햇살", "Eyes" to "눈빛").forEach { (k, v) ->
+            mapOf("None" to "없음", "Sheen" to "액체 크롬", "Dust" to "먼지", "Stars" to "별", "Snow" to "눈", "Petals" to "꽃잎", "Leaves" to "낙엽",
+                "Green" to "풀과 반딧불", "Grid" to "그리드", "Glints" to "반짝임", "Cracks" to "균열", "Sun" to "햇살", "Eyes" to "눈빛", "Prism" to "프리즘", "Pixel" to "픽셀").forEach { (k, v) ->
                 GlassChip(v, effect == k, { effect = k; apply() })
             }
         }
