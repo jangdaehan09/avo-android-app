@@ -42,7 +42,11 @@ fun ThemeBackdrop(modifier: Modifier = Modifier) {
     }
     Canvas(modifier) {
         frame // read so the canvas redraws every frame
-        sim.size(size); sim.draw(this)
+        // the world is 400 units wide whatever the phone, so sizes and speeds look the same on every screen density
+        val u = size.width / 400f
+        if (u <= 0f) return@Canvas
+        sim.size(Size(400f, size.height / u))
+        scale(u, u, Offset.Zero) { sim.draw(this) }
     }
 }
 
@@ -150,7 +154,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
                 val cap = h * 0.16f
                 for (p in ps) {
                     val depth = when (p.c) { 0 -> 0.45f; 1 -> 1f; else -> 1.9f }
-                    p.y += (10f + p.r * 7f) * depth * dt
+                    p.y += (13f + p.r * 9f) * depth * dt
                     p.x += (sin(time * (0.6f + p.spin * 0.05f) + p.spin) * 14f + wind) * depth * dt
                     p.life += dt * (0.6f + p.spin * 0.1f)
                     wrapX(p, 20f)
@@ -336,7 +340,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
 
     // graphite: slow liquid-chrome ribbons near the top and bottom, each with a soft body, a bright specular edge and a dark crease
     fun DrawScope.drawChrome() {
-        val bands = listOf(Triple(0.1f, 1f, 0f), Triple(0.88f, -1f, 2.1f), Triple(0.52f, 1f, 4.2f))
+        val bands = listOf(Triple(0.07f, 1f, 0f), Triple(0.93f, -1f, 2.1f))
         bands.forEachIndexed { k, (yy, dir, ph) ->
             val path = Path(); val hi = Path()
             var x = -20f
@@ -345,11 +349,13 @@ private class Sim(val t: AvoTheme, val level: Int) {
             path.moveTo(x, y(x)); hi.moveTo(x, y(x) - 2f)
             while (x < w + 20f) { x += 18f; path.lineTo(x, y(x)); hi.lineTo(x, y(x) - 2f) }
             val a = if (k == 2) 0.5f else 1f
-            drawPath(path, c2.copy(alpha = 0.10f * a), style = Stroke(130f, cap = StrokeCap.Round))
-            drawPath(path, c0.copy(alpha = 0.07f * a), style = Stroke(60f, cap = StrokeCap.Round))
-            translate(0f, 9f) { drawPath(path, Color.Black.copy(alpha = 0.22f * a), style = Stroke(6f)) }
-            drawPath(path, c0.copy(alpha = 0.22f * a), style = Stroke(16f))
-            drawPath(hi, Color.White.copy(alpha = 0.55f * a), style = Stroke(1.6f))
+            drawPath(path, c0.copy(alpha = 0.05f * a), style = Stroke(34f, cap = StrokeCap.Round))
+            translate(0f, 4f) { drawPath(path, Color.Black.copy(alpha = 0.18f * a), style = Stroke(3f)) }
+            drawPath(path, c0.copy(alpha = 0.16f * a), style = Stroke(7f))
+            drawPath(hi, Color.White.copy(alpha = 0.6f * a), style = Stroke(0.8f))
+            // a glint that runs along the ribbon's edge
+            val gx = ((time * 0.08f + k * 0.5f) % 1f) * w
+            star4(Offset(gx, y(gx) - 2f), 5f, Color.White, 0.8f)
         }
         // a specular sweep that crosses the screen every nine seconds, and a warm reflection in one corner
         val s = (time % 9f) / 9f
