@@ -182,7 +182,9 @@ fun DebateScreen(nav: Navigator, id: String) {
     var note by remember { mutableStateOf("") }
     var askStop by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
-    LaunchedEffect(id) {
+    var askResume by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) {
         runCatching {
             conv = Supa.conversation(id)
             if (run == null) history = Supa.messages(id)
@@ -204,21 +206,23 @@ fun DebateScreen(nav: Navigator, id: String) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             when {
                 phase is Phase.Done || (c?.status == "done" && run == null) ->
-                    GlassBtn("ASTRA 결론 보기", { nav.replace(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
+                    GlassBtn("ASTRA 결론 보기", { nav.swap(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
                 running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }, solid = note.isNotBlank())
                 }
                 c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
-                    val r = Runs.debate(c); run = r; r.start(resume = true)
+                    // a paid call, so it asks first like "토론 시작" does (unless the user turned the check off)
+                    if (Prefs.confirmPaid && DebateRun.estimateKrw(c.team, c.rounds) > 0.0) askResume = true
+                    else { val r = Runs.debate(c); run = r; r.start(resume = true) }
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
             }
         }
     }) {
         PhaseBar(phase, spent)
         if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
-        if (err != null) ErrorNote(err!!)
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
@@ -252,6 +256,10 @@ fun DebateScreen(nav: Navigator, id: String) {
     if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
     if (askStop) Confirm("토론을 멈출까요?", "지금까지 나온 말은 저장돼요. 결론은 쓰지 않아요.", "멈추기", { askStop = false; run?.stop() }, { askStop = false }, danger = true)
     menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
+    if (askResume) c?.let { cc ->
+        Confirm("이어서 진행할까요?", "남은 라운드를 이어서 해요. 예상 약 ${"%,.0f".format(DebateRun.estimateKrw(cc.team, cc.rounds))}원까지 각 AI 회사 계정에 청구될 수 있어요.",
+            "진행", { askResume = false; val r = Runs.debate(cc); run = r; r.start(resume = true) }, { askResume = false })
+    }
 }
 
 @Composable
@@ -370,8 +378,9 @@ private fun StallDialog(p: Phase.Stalled, onChoice: (StallChoice) -> Unit) {
         })
 }
 
+/** Long-press menu on any message (debate, 1:1 chat, work room): copy it, or keep it in memory. */
 @Composable
-private fun MessageMenu(m: Message, onClose: () -> Unit) {
+fun MessageMenu(m: Message, onClose: () -> Unit) {
     val t = avo
     val clip = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -382,7 +391,8 @@ private fun MessageMenu(m: Message, onClose: () -> Unit) {
             Column {
                 Row2("복사", onClick = { clip.setText(AnnotatedString(m.content)); onClose() })
                 Row2("기억에 저장", "승인 대기로 들어가요", onClick = {
-                    scope.launch { saved = runCatching { Supa.addMemory(Memory(content = m.content.take(400), source = m.conversation_id, status = "pending")); "저장했어요" }.getOrElse { errText(it) } }
+                    // once per message: repeated taps must not file the same memory again
+                    if (saved != "저장했어요" && saved != "저장하는 중…") { saved = "저장하는 중…"; scope.launch { saved = runCatching { Supa.addMemory(Memory(content = m.content.take(400), source = m.conversation_id, status = "pending")); "저장했어요" }.getOrElse { errText(it) } } }
                 })
                 saved?.let { Text(it, color = t.muted, style = MaterialTheme.typography.bodySmall) }
             }
@@ -398,7 +408,8 @@ fun ResultScreen(nav: Navigator, id: String) {
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var savedNote by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
     val k = c?.conclusion
     fun list(key: String) = (k?.get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
@@ -413,8 +424,8 @@ fun ResultScreen(nav: Navigator, id: String) {
                 Modifier.graphicsLayer { val k = 1f + 0.12f * pop * (1f - pop) * 4f; scaleX = k; scaleY = k }, tint = if (c.favorite) t.warn else t.ink)
         }
     }) {
-        if (err != null) ErrorNote(err!!)
-        if (c == null) { GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
+        if (c == null) { if (err == null) GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
         Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp).rise(0))
         GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), 1, pad = 20.dp, tint = if (t.isGlass) null else t.wash2) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -449,10 +460,10 @@ fun ResultScreen(nav: Navigator, id: String) {
         k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(18.dp))
         Column(Modifier.rise(9)) {
-        GlassBtn("토론 다시 보기", { nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
+        GlassBtn("토론 다시 보기", { if (nav.stack.getOrNull(nav.stack.lastIndex - 1) == Route.Debate(id)) nav.back() else nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassBtn("기억에 저장", {
-                scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
+                if (savedNote != "기억에 저장했어요") scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
             }, Modifier.weight(1f), kind = Kind.Quiet, enabled = summary != null)
             GlassBtn("공유", {
                 val text = buildString {

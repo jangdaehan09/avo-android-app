@@ -52,16 +52,20 @@ fun NewWorkScreen(nav: Navigator) {
     var team by remember { mutableStateOf(ready.map { it.key }) }
     var title by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
     GlassStage {
     Screen("새 작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, bottom = {
         Column(Modifier.padding(18.dp).rise(10)) {
             err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall) }
             GlassBtn("작업방 만들기", {
+                // busy: a double tap must not make two rooms
+                if (!busy) { busy = true; err = null
                 scope.launch {
                     runCatching { Supa.newConversation(Conversation(kind = "work", title = title.trim().ifBlank { "작업방" }, team = team, rounds = 1, status = "done")) }
                         .onSuccess { nav.replace(Route.Work(it.id)) }.onFailure { err = errText(it) }
-                }
-            }, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = team.isNotEmpty())
+                    busy = false
+                } }
+            }, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = team.isNotEmpty(), busy = busy)
         }
     }) {
         Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp).rise(0))
@@ -92,9 +96,10 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val t = avo
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
-    if (c == null) { GlassStage { Screen("작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) { err?.let { ErrorNote(it) } ?: GlassProgress(Modifier.padding(top = 12.dp)) } }; return }
+    if (c == null) { GlassStage { Screen("작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) { err?.let { ErrorNote(it) { err = null; reload++ } } ?: GlassProgress(Modifier.padding(top = 12.dp)) } }; return }
     val run = remember(c.id) { WorkRuns.get(c) }
     val msgs by run.messages.collectAsStateWithLifecycle()
     val phase by run.phase.collectAsStateWithLifecycle()
@@ -103,6 +108,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var text by remember { mutableStateOf("") }
     var openFile by remember { mutableStateOf<Made?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
+    var menuFor by remember { mutableStateOf<Message?>(null) }
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
@@ -156,7 +162,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     }) {
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (msgs.isEmpty()) item { Empty("무엇이든 시켜 보세요", "그림은 Gemini, 코드는 Claude처럼 ASTRA가 잘하는 AI에게 맡겨요. ‘함께 만들기’는 여러 AI가 나눠서 만들어요.") }
-            items(msgs.filter { it.status != "waiting" }, key = { it.id }) { m -> WorkBubble(m) { openFile = it } }
+            items(msgs.filter { it.status != "waiting" }, key = { it.id }) { m -> WorkBubble(m, { menuFor = m }) { openFile = it } }
             item {
                 when (val p = phase) {
                     is WorkPhase.Doing -> GlassCard(Modifier.fillMaxWidth().popIn("doing"), 3, pad = 12.dp) {
@@ -190,6 +196,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
         "search" -> Confirm("웹 검색을 쓸까요?", "AI가 인터넷에서 최신 자료를 찾아 출처와 함께 답해요. 보통 답보다 비용이 조금 더 들어요.", "검색하기", { send() }, { confirm = null })
     }
     openFile?.let { f -> FileSheet(f) { openFile = null } }
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
 /** An invited AI's turn: it answers through its own room link, or the user copies the job over and pastes the result back. */
@@ -216,12 +223,12 @@ private fun InviteWorkCard(run: WorkRun, p: WorkPhase.Waiting) {
 }
 
 @Composable
-private fun WorkBubble(m: Message, onOpen: (Made) -> Unit) {
+private fun WorkBubble(m: Message, onLong: () -> Unit, onOpen: (Made) -> Unit) {
     val t = avo
     val files = m.attachments.files()
     val step = m.task?.int("step")?.let { s -> "${s}/${m.task?.int("of")}단계 · " } ?: ""
     Column {
-        Bubble(m.copy(content = if (m.status == "failed") "작업하지 못했어요: ${m.error?.str("message") ?: ""}" else step + m.content))
+        Bubble(m.copy(content = if (m.status == "failed") "작업하지 못했어요: ${m.error?.str("message") ?: ""}" else step + m.content), onLong = onLong)
         files.forEach { f ->
             GlassCard(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth().popIn(f.path), 4, onClick = { onOpen(f) }, pad = 10.dp) {
                 if (f.mime.startsWith("image/") && f.mime != "image/svg+xml") {
@@ -263,8 +270,11 @@ private fun FileSheet(f: Made, onClose: () -> Unit) {
                     Text(when { f.mime == "text/html" -> "게임·웹 미리보기"; f.mime.startsWith("image/") -> "이미지"; else -> f.mime }, color = t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
                 }
                 if (exists) GlassKey(Icons.Rounded.Share, "공유", {
-                    val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(f.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), f.name))
+                    // a file outside the shared folders (or no app to take it) must show a note, not crash
+                    runCatching {
+                        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
+                        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(f.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), f.name))
+                    }.onFailure { note = "공유하지 못했어요: ${it.message}" }
                 })
                 if (exists && Build.VERSION.SDK_INT >= 29) GlassKey(Icons.Rounded.Download, "저장", {
                     note = runCatching {

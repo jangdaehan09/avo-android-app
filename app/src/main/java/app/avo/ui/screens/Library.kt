@@ -41,7 +41,8 @@ fun HistoryScreen(nav: Navigator) {
         }.onFailure { err = errText(it); convs = convs ?: emptyList() }
     }
     GlassStage {
-    Screen("기록", onBack = { nav.back() }, tab = Tab.Rooms, nav = nav, backdrop = { GlassBackdrop() }) {
+    // projects had no way in once any room existed (home shows recent rooms instead of its link), so they live here too
+    Screen("기록", onBack = { nav.back() }, tab = Tab.Rooms, nav = nav, backdrop = { GlassBackdrop() }, actions = { GlassKey(Icons.Rounded.FolderOpen, "프로젝트", { nav.go(Route.Projects) }) }) {
         GlassField(q, { q = it }, "제목, 주제, 발언 검색", Modifier.padding(top = 6.dp).rise(0))
         if (Prefs.recentSearches.isNotEmpty() && q.isBlank()) FlowRow(Modifier.padding(top = 8.dp).rise(1), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Prefs.recentSearches.forEach { s -> GlassChip(s, false, { q = s }) }
@@ -65,7 +66,12 @@ fun HistoryScreen(nav: Navigator) {
         }
         if (hits.isNotEmpty()) {
             GlassSection("발언 · ${hits.size}", 12)
-            hits.forEachIndexed { i, m -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), 13 + i, onClick = { nav.go(Route.Debate(m.conversation_id)) /* opens read-only; work rooms open from the list above */ }, pad = 12.dp) {
+            hits.forEachIndexed { i, m -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), 13 + i, onClick = {
+                // a hit can be in a work room or a 1:1 chat too: open the room the way its own row would
+                val c = convs?.firstOrNull { it.id == m.conversation_id }
+                if (c != null) nav.go(convRoute(c))
+                else scope.launch { runCatching { Supa.conversation(m.conversation_id) }.onSuccess { it?.let { cv -> nav.go(convRoute(cv)) } ?: nav.go(Route.Debate(m.conversation_id)) }.onFailure { err = errText(it) } }
+            }, pad = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(m.author, 24.dp); Text("  ${Agents.get(m.author)?.name ?: m.author} · ${ago(m.created_at)}", color = t.muted, style = MaterialTheme.typography.labelSmall) }
                 Text(m.content, color = t.ink, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             } }
@@ -165,14 +171,15 @@ fun ProjectScreen(nav: Navigator, id: String) {
     var mems by remember { mutableStateOf<List<Memory>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var del by remember { mutableStateOf(false) }
-    LaunchedEffect(id) { runCatching {
+    var reload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, reload) { runCatching {
         p = Supa.projects().firstOrNull { it.id == id }
         convs = Supa.conversations(projectId = id)
         mems = Supa.memories().filter { it.project_id == id }
     }.onFailure { err = errText(it) } }
     GlassStage {
     Screen(p?.name ?: "프로젝트", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, actions = { GlassKey(Icons.Rounded.DeleteOutline, "삭제", { del = true }, tint = t.muted) }) {
-        if (err != null) ErrorNote(err!!)
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
         p?.goal?.let { Text(it, color = t.ink2, modifier = Modifier.padding(vertical = 6.dp).rise(0)) }
         GlassBtn("이 프로젝트에서 토론", { nav.go(Route.NewDebate(id)) }, Modifier.fillMaxWidth().padding(top = 8.dp).rise(1), kind = Kind.Accent)
         GlassSection("토론 · ${convs.size}", 2)

@@ -123,7 +123,7 @@ fun TabBar(current: Tab, nav: Navigator) {
             Row(Modifier.weight(if (on) 1.5f else 1f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
                 .let { if (on) it.buttonMaterial(t, RoundedCornerShape(24.dp), false) else it }
                 .clickable(enabled = !on) {
-                    when (tb) { Tab.Home -> nav.reset(Route.Home); Tab.Rooms -> nav.go(Route.History); Tab.Agents -> nav.go(Route.Agents); Tab.Settings -> nav.go(Route.Settings) }
+                    nav.tab(when (tb) { Tab.Home -> Route.Home; Tab.Rooms -> Route.History; Tab.Agents -> Route.Agents; Tab.Settings -> Route.Settings })
                 }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(tb.icon, tb.label, tint = if (on) t.buttonInk(false) else t.muted, modifier = Modifier.size(22.dp))
                 if (on) Text("  ${tb.label}", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)
@@ -148,7 +148,7 @@ private fun SkinTabBar(current: Tab, nav: Navigator) {
             Row(Modifier.weight(if (on) 1.5f else 1f).fillMaxHeight()
                 .let { if (on) it.buttonMaterial(t, inner, false) else it }.clip(inner)
                 .clickable(enabled = !on) {
-                    when (tb) { Tab.Home -> nav.reset(Route.Home); Tab.Rooms -> nav.go(Route.History); Tab.Agents -> nav.go(Route.Agents); Tab.Settings -> nav.go(Route.Settings) }
+                    nav.tab(when (tb) { Tab.Home -> Route.Home; Tab.Rooms -> Route.History; Tab.Agents -> Route.Agents; Tab.Settings -> Route.Settings })
                 }, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, tb.label, tint = if (on) t.buttonInk(false) else skin.ink2, modifier = Modifier.size(22.dp))
                 if (on) Text("  ${tb.label}", color = t.buttonInk(false), style = MaterialTheme.typography.labelLarge)

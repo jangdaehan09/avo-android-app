@@ -42,6 +42,8 @@ import kotlinx.coroutines.launch
 fun OnboardingScreen(nav: Navigator) {
     val t = avo
     var step by remember { mutableIntStateOf(0) }
+    // hardware Back steps back through the pages instead of closing the app from page 2 or 3
+    androidx.activity.compose.BackHandler(enabled = step > 0) { step-- }
     GlassStage {
     Screen(null, backdrop = { GlassBackdrop() }, bottom = {
         Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

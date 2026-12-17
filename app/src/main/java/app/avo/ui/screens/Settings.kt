@@ -162,8 +162,8 @@ fun StudioScreen(nav: Navigator) {
     var accent by remember { mutableLongStateOf(Prefs.studioAccent) }
     var radius by remember { mutableIntStateOf(Prefs.studioRadius) }
     var effect by remember { mutableStateOf(Prefs.studioEffect) }
-    LaunchedEffect(Unit) { Prefs.setTheme("studio") }
-    fun apply() { Prefs.studioBase = base; Prefs.studioAccent = accent; Prefs.studioRadius = radius; Prefs.studioEffect = effect; Prefs.bumpStudio() }
+    // opening the studio just to look must not change the theme; the first real change switches to the studio theme
+    fun apply() { Prefs.studioBase = base; Prefs.studioAccent = accent; Prefs.studioRadius = radius; Prefs.studioEffect = effect; Prefs.bumpStudio(); if (Prefs.theme.value != "studio") Prefs.setTheme("studio") }
     GlassStage {
     Screen("테마 스튜디오", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         val t = avo
@@ -186,10 +186,16 @@ fun StudioScreen(nav: Navigator) {
             }
         }
         GlassSection("미리보기", 8)
+        // drawn in the studio theme even before the first change, which is when the app switches to it
+        val srev by Prefs.studioRev.collectAsStateWithLifecycle()
+        val look = remember(srev, base, accent, radius, effect) { resolveTheme("studio") }
+        CompositionLocalProvider(LocalAvo provides look) {
+        val p = avo
         GlassCard(Modifier.fillMaxWidth(), 9) {
-            Text("ASTRA 결론", color = t.accent, style = MaterialTheme.typography.labelLarge)
-            Text("이렇게 보여요. 버튼과 카드 모양도 바뀌어요.", color = t.ink, modifier = Modifier.padding(vertical = 8.dp))
+            Text("ASTRA 결론", color = p.accent, style = MaterialTheme.typography.labelLarge)
+            Text("이렇게 보여요. 버튼과 카드 모양도 바뀌어요.", color = p.ink, modifier = Modifier.padding(vertical = 8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { GlassBtn("강조", {}, kind = Kind.Accent); GlassBtn("기본", {}); GlassBtn("조용히", {}, kind = Kind.Quiet) }
+        }
         }
         Spacer(Modifier.height(24.dp))
     }

@@ -1,5 +1,9 @@
 package app.avo.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -238,7 +242,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     }) {
         // 1 · greeting: avatar, hello, bell
         Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).rise(0), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).glass(22.dp, 0).clickable { nav.go(Route.Settings) }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(44.dp).glass(22.dp, 0).clickable(onClickLabel = "설정") { nav.go(Route.Settings) }.semantics { contentDescription = "설정" }, contentAlignment = Alignment.Center) {
                 Text((name ?: "a").take(1).uppercase(), color = G.ink, style = ts(fontSize = 17.sp, fontWeight = FontWeight.Light))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -427,7 +431,7 @@ private fun PillButton(label: String, small: Boolean = false, onClick: () -> Uni
 private fun Toggle(on: Boolean, onChange: (Boolean) -> Unit) {
     val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
     Box(Modifier.width(54.dp).height(28.dp).clip(RoundedCornerShape(50)).background(Color(if (on) 0x40FFFFFF else 0x18FFFFFF))
-        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable { onChange(!on) }.padding(3.dp)) {
+        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).toggleable(on, role = Role.Switch, onValueChange = onChange).padding(3.dp)) {
         Text(if (on) "ON" else "OFF", color = G.ink2, fontSize = 9.sp, modifier = Modifier.align(if (on) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 6.dp))
         Box(Modifier.size(22.dp).offset(x = 26.dp * x).clip(CircleShape).background(Brush.radialGradient(listOf(G.silverHi, G.silverMid))))
     }
@@ -444,7 +448,7 @@ private fun RoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
         .background(Brush.verticalGradient(listOf(Color(0x22FFFFFF), Color(0x06FFFFFF))))
         .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value); rotate(clock.value * (30f + i * 9f)) { drawArc(Brush.sweepGradient(listOf(Color.Transparent, Color(0x99FFFFFF)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
         .clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = G.ink, modifier = Modifier.size(17.dp))
+        Icon(icon, when (icon) { Icons.Rounded.Groups -> "작업방"; Icons.Rounded.Forum -> "토론"; Icons.Rounded.GraphicEq -> "음성"; else -> null }, tint = G.ink, modifier = Modifier.size(17.dp))
     }
 }
 

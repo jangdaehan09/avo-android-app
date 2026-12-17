@@ -47,6 +47,7 @@ fun NewChatScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     val ready = remember { Agents.ALL.filter { Secrets.apiKey(it.key) != null } }
     var err by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
     GlassStage {
     Screen("누구와 대화할까요?", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         Text("1:1 대화는 API 키로 연결한 AI와 할 수 있어요.", color = t.ink2, modifier = Modifier.padding(vertical = 8.dp).rise(0))
@@ -54,10 +55,13 @@ fun NewChatScreen(nav: Navigator) {
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "AI 화면에서 키를 넣어 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
         ready.forEachIndexed { i, a ->
             GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), 1 + i, pad = 14.dp, onClick = {
+                // one room per tap, even on a double tap
+                if (!busy) { busy = true; err = null
                 scope.launch {
                     runCatching { Supa.newConversation(Conversation(kind = "chat", title = "${josa(a.name, "과", "와")} 대화", team = listOf(a.key), rounds = 1)) }
                         .onSuccess { nav.replace(Route.Chat(it.id)) }.onFailure { err = errText(it) }
-                }
+                    busy = false
+                } }
             }) { Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(a.key, 44.dp, ring = true); Column(Modifier.weight(1f).padding(start = 14.dp)) {
                 Text(a.name, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(Agents.modelFor(a.key) ?: "", color = t.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1) }
                 Icon(Icons.Rounded.ChatBubbleOutline, null, tint = t.muted, modifier = Modifier.size(18.dp)) } }
@@ -74,7 +78,9 @@ fun ChatScreen(nav: Navigator, id: String) {
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
-    LaunchedEffect(id) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
+    var reload by remember { mutableIntStateOf(0) }
+    var menuFor by remember { mutableStateOf<Message?>(null) }
+    LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
     val r = run
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
     val busy = r?.busy?.collectAsStateWithLifecycle()?.value ?: false
@@ -92,9 +98,9 @@ fun ChatScreen(nav: Navigator, id: String) {
             else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = r != null)
         }
     }) {
-        if (err != null) ErrorNote(err!!)
+        if (err != null) ErrorNote(err!!) { err = null; reload++ }
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(msgs, key = { it.id }) { m -> Bubble(m) }
+            items(msgs, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
             item {
                 if (busy) Row(Modifier.popIn("typing"), verticalAlignment = Alignment.CenterVertically) {
                     who?.let { AgentFace(it, 28.dp) }
@@ -109,6 +115,7 @@ fun ChatScreen(nav: Navigator, id: String) {
         }
     }
     }
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
 /** Speak a question, the chosen AI answers, and the phone reads it aloud. Uses the phone's own speech engines. */
@@ -120,7 +127,12 @@ fun VoiceScreen(nav: Navigator) {
     val agents = remember { Agents.ALL.filter { Secrets.apiKey(it.key) != null } }
     var agent by remember { mutableStateOf(agents.firstOrNull()?.key) }
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
-    val permAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    // after "don't ask again" the system answers no at once, so the mic button would do nothing: send the user to the app's settings instead
+    var refused by remember { mutableIntStateOf(0) }
+    val permAsk = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it; if (!it) refused++ }
+    fun openAppSettings() = runCatching {
+        ctx.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", ctx.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
     var listening by remember { mutableStateOf(false) }
     var heard by remember { mutableStateOf("") }
     var answer by remember { mutableStateOf("") }
@@ -197,14 +209,14 @@ fun VoiceScreen(nav: Navigator) {
             if (glassy) Box(Modifier.size(176.dp).glass(CircleShape, 2))
             Box(Modifier.size(132.dp).scale(if (listening) pulse else 1f).clip(CircleShape)
                 .background(if (glassy) Brush.radialGradient(listOf(Silver.hi, Silver.mid, Silver.lo)) else SolidColor(if (listening) t.accent else t.pri))
-                .clickable(enabled = available && !thinking) { if (!granted) permAsk.launch(Manifest.permission.RECORD_AUDIO) else if (listening) rec?.stopListening() else listen() },
+                .clickable(enabled = available && !thinking) { granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED; if (!granted) { if (refused >= 2) openAppSettings() else permAsk.launch(Manifest.permission.RECORD_AUDIO) } else if (listening) rec?.stopListening() else listen() },
                 contentAlignment = Alignment.Center) {
                 if (thinking) CircularProgressIndicator(color = if (glassy) Silver.ink else t.priInk) else Icon(if (listening) Icons.Rounded.GraphicEq else Icons.Rounded.Mic, "말하기",
                     tint = if (glassy) Silver.ink else if (listening) t.accentInk else t.priInk, modifier = Modifier.size(48.dp))
             }
         }
         Wave(listening || thinking, Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 40.dp).rise(2), bars = 24)
-        Text(when { !available -> "이 폰에는 음성 인식 엔진이 없어요. Google 앱을 설치하거나 켜 주세요."; !granted -> "눌러서 마이크 권한을 허용해 주세요."; listening -> "듣고 있어요…"; thinking -> "생각하는 중…"; else -> "눌러서 말하세요" },
+        Text(when { !available -> "이 폰에는 음성 인식 엔진이 없어요. Google 앱을 설치하거나 켜 주세요."; !granted && refused >= 2 -> "마이크 권한이 꺼져 있어요. 눌러서 설정에서 허용해 주세요."; !granted -> "눌러서 마이크 권한을 허용해 주세요."; listening -> "듣고 있어요…"; thinking -> "생각하는 중…"; else -> "눌러서 말하세요" },
             color = t.ink2, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).rise(3), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         if (heard.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 18.dp).popIn("heard"), 4) { Text("나", color = t.muted, style = MaterialTheme.typography.labelSmall); Text(heard, color = t.ink) }
         if (answer.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 10.dp).popIn(answer.hashCode()), 5) {

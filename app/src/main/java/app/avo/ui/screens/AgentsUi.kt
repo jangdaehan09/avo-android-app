@@ -164,6 +164,7 @@ fun AgentScreen(nav: Navigator, key: String) {
     var err by remember { mutableStateOf<String?>(null) }
     var room by remember { mutableStateOf<Room?>(null) }
     var askOff by remember { mutableStateOf(false) }
+    var verified by remember { mutableStateOf(false) }
     val defaultJoin = remember { mutableStateOf(false) }
 
     LaunchedEffect(tab, rev) {
@@ -190,12 +191,12 @@ fun AgentScreen(nav: Navigator, key: String) {
                 if (a.provider == null) {
                     GlassSection("어느 회사 모델로 움직일까요?")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Provider.entries.forEach { p -> GlassChip(p.label, provider == p, { provider = p; model = p.defaultModel; models = emptyList() }) }
+                        Provider.entries.forEach { p -> GlassChip(p.label, provider == p, { provider = p; model = p.defaultModel; models = emptyList(); verified = false }) }
                     }
                 }
                 GlassSection("${provider.label} API 키")
-                GlassField(apiKey, { apiKey = it.trim(); err = null }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err, mono = true)
-                TextButton({ uri.openUri(provider.consoleUrl) }) { Text("키 발급 페이지 열기 ↗", color = if (t.isGlass) t.ink2 else t.accent) }
+                GlassField(apiKey, { apiKey = it.trim(); err = null; verified = false }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err, mono = true)
+                TextButton({ runCatching { uri.openUri(provider.consoleUrl) }.onFailure { err = "브라우저를 열지 못했어요: ${provider.consoleUrl}" } }) { Text("키 발급 페이지 열기 ↗", color = if (t.isGlass) t.ink2 else t.accent) }
                 GlassBtn("키 확인 (무료)", {
                     busy = true; err = null; msg = null
                     scope.launch {
@@ -205,24 +206,28 @@ fun AgentScreen(nav: Navigator, key: String) {
                             models = Providers.verify(provider, k)
                             if (model !in models && models.isNotEmpty()) model = Providers.pickTextModel(provider, models) ?: models.first()
                             Providers.pickImageModel(provider, models)?.let { Secrets.setImageModel(key, it) }
-                            msg = "키가 맞아요. 모델 ${models.size}개를 찾았어요."
+                            verified = true
+                            msg = if (models.isEmpty()) "키가 맞아요. 모델 목록은 못 받았지만 기본 모델(${model})로 저장할 수 있어요." else "키가 맞아요. 모델 ${models.size}개를 찾았어요."
                         } catch (e: HttpError) { err = if (e.code == 401 || e.code == 403) "키가 맞지 않거나 권한이 없어요 (${e.short()})" else "${e.short()} · ${e.detail()}" }
                         catch (e: Exception) { err = e.message }
                         busy = false
                     }
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet, busy = busy, enabled = apiKey.isNotBlank() || Secrets.apiKey(key) != null)
                 msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp).popIn(it)) }
-                if (models.isNotEmpty()) {
-                    GlassSection("모델")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        models.take(24).forEach { m -> GlassChip(m, model == m, { model = m }) }
+                // the save button shows once the key checked out, even when the company sent no model list
+                if (verified || models.isNotEmpty()) {
+                    if (models.isNotEmpty()) {
+                        GlassSection("모델")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            models.take(24).forEach { m -> GlassChip(m, model == m, { model = m }) }
+                        }
                     }
                     GlassBtn("저장", {
                         scope.launch {
                             if (apiKey.isNotBlank()) Secrets.setApiKey(key, apiKey)
                             Secrets.setModel(key, if (a.provider == null) "${provider.name}|$model" else model)
                             runCatching { Supa.saveAgent(AgentRow(agent_key = key, display_name = a.name, role = a.role, connection = "api", model = model, default_join = defaultJoin.value)) }
-                            apiKey = ""; rev++; msg = "저장했어요"
+                            apiKey = ""; rev++; verified = false; models = emptyList(); msg = "저장했어요"
                         }
                     }, Modifier.fillMaxWidth().padding(top = 14.dp), kind = Kind.Accent)
                 }

@@ -1,5 +1,6 @@
 package app.avo.ui
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -312,7 +313,9 @@ fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = tru
     val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
     Box(Modifier.width(52.dp).height(30.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50))
         .background(GlassSmoke).background(Silver.pill, alpha = x).background(Color(0x18FFFFFF))
-        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)).clickable(enabled = enabled) { onChange(!on) }.padding(3.dp)) {
+        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
+        // a real switch for TalkBack and UI tests: role and on/off state, not just a tappable box
+        .toggleable(on, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange).padding(3.dp)) {
         Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(CircleShape)
             .background(Brush.radialGradient(if (on) listOf(Color(0xFF55585E), Silver.ink) else listOf(Silver.hi, Silver.mid))))
     }
