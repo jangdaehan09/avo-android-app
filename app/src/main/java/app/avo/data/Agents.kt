@@ -9,7 +9,8 @@ enum class Provider(val label: String, val keyHint: String, val keyPrefix: Strin
                     val inPer1M: Double, val outPer1M: Double) {
     OPENAI("OpenAI", "sk-…", "sk-", "gpt-4o-mini", "https://platform.openai.com/api-keys", 0.15, 0.60),
     ANTHROPIC("Anthropic", "sk-ant-…", "sk-ant-", "claude-3-5-haiku-latest", "https://console.anthropic.com/settings/keys", 0.80, 4.0),
-    GEMINI("Google Gemini", "AIza…", "AIza", "gemini-2.0-flash", "https://aistudio.google.com/app/apikey", 0.10, 0.40),
+    // newer AI Studio keys start with "AQ." instead of "AIza", so no prefix check; the test call decides
+    GEMINI("Google Gemini", "AIza… 또는 AQ.…", null, "gemini-2.0-flash", "https://aistudio.google.com/app/apikey", 0.10, 0.40),
     XAI("xAI", "xai-…", "xai-", "grok-3-mini", "https://console.x.ai", 0.30, 0.50),
     DEEPSEEK("DeepSeek", "sk-…", "sk-", "deepseek-chat", "https://platform.deepseek.com/api_keys", 0.27, 1.10),
 }
