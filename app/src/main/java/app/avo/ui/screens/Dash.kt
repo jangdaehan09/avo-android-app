@@ -254,7 +254,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
 
         // 2 · hero, after the AI-home reference: label, bold two-line headline, pill button, and the ASTRA
         // character — a soft sphere with ^ ^ eyes — sitting on the card's top-right corner and spilling past it
-        Box(Modifier.fillMaxWidth().padding(top = 26.dp)) {
+        Box(Modifier.fillMaxWidth().padding(top = 44.dp)) {
             Glass(Modifier.fillMaxWidth().height(196.dp), 1, onClick = { nav.go(Route.FullScale) }, pad = 0.dp) {
                 Column(Modifier.fillMaxSize().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -262,12 +262,12 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                         Text("  ASTRA · ${if (ready.isNotEmpty()) "대기 중" else "연결 필요"}", color = G.ink2, style = G.label)
                     }
                     Text("여러 AI를\n한 팀으로", color = G.ink, style = ts(fontSize = 27.sp, lineHeight = 33.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp), modifier = Modifier.padding(top = 10.dp))
-                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 17.sp))
+                    Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 19.sp))
                     Spacer(Modifier.weight(1f))
                     PillButton("토론 시작") { nav.go(Route.NewDebate()) }
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-28).dp).size(176.dp).rise(2).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }) {
+            Box(Modifier.align(Alignment.TopEnd).offset(x = 14.dp, y = (-58).dp).size(184.dp).rise(2).clickable(remember { MutableInteractionSource() }, null) { nav.go(Route.FullScale) }) {
                 AstraBuddy(thinking = running > 0)
             }
         }
