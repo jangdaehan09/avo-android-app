@@ -2,6 +2,8 @@
 # Installs the APK, opens screens in every theme, and saves screenshots plus any crash log.
 set -x
 mkdir -p shots
+# can the emulator take a screenshot at all, before our app runs?
+adb exec-out screencap -p > shots/launcher.png; alive2=$(adb get-state 2>/dev/null); echo "LAUNCHER SHOT: $(stat -c%s shots/launcher.png) bytes, state=$alive2" >> shots/focus.txt
 adb install -r apk/*.apk
 PKG=app.avo.debug
 # let the slow software-rendered emulator settle, then clear any system dialog
