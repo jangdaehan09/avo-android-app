@@ -2,6 +2,8 @@ package app.avo.ui.screens
 
 import android.content.Intent
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +19,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -100,48 +107,56 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
         }
     }
 
-    Screen("새 토론", onBack = { nav.back() }, bottom = {
-        Column(Modifier.padding(18.dp)) {
+    GlassStage {
+    Screen("새 토론", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, bottom = {
+        Column(Modifier.padding(18.dp).rise(12)) {
             if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             GlassBtn("토론 시작", ::precheck, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = topic.isNotBlank() && team.size >= 2, busy = busy)
             if (team.size < 2) Text("AI를 두 개 이상 골라 주세요", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         }
     }) {
-        GlassSection("주제")
-        GlassField(topic, { topic = it }, "예: 주 4일제를 도입해야 할까?", singleLine = false, minLines = 3)
-        GlassSection("참여 AI · ${team.size}명")
+        GlassSection("주제", 0)
+        GlassField(topic, { topic = it }, "예: 주 4일제를 도입해야 할까?", Modifier.rise(1), singleLine = false, minLines = 3)
+        GlassSection("참여 AI · ${team.size}명", 2)
         if (ready.isEmpty()) Empty("연결된 AI가 없어요", "먼저 AI를 연결해 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.rise(3), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ready.forEach { a ->
                 val on = a.key in team
                 GlassChip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) })
             }
             GlassChip("+ 연결", false, { nav.go(Route.Agents) })
         }
-        GlassSection("라운드 · $rounds")
-        Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..5f, steps = 3,
-            colors = glassSliderColors())
-        Text("AI마다 라운드당 한 번씩 말하고, 마지막에 ASTRA가 결론을 써요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
+        GlassSection("라운드 · $rounds", 4)
+        GlassCard(Modifier.fillMaxWidth(), 5, pad = 14.dp) {
+            RoundDots(rounds, team.size)
+            Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..5f, steps = 3, colors = glassSliderColors())
+            Text("AI마다 라운드당 한 번씩 말하고, 마지막에 ASTRA가 결론을 써요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
+        }
         if (projects.isNotEmpty()) {
-            GlassSection("프로젝트")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            GlassSection("프로젝트", 6)
+            FlowRow(Modifier.rise(7), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GlassChip("없음", project == null, { project = null })
                 projects.forEach { p -> GlassChip(p.name, project == p.id, { project = p.id }) }
             }
         }
         if (Prefs.tool("search") != "off") {
-            GlassSection("도구")
-            Row2("웹 검색", "Gemini·Claude·GPT가 최신 자료를 찾아 출처와 함께 말해요. 답이 조금 느려지고 비용이 늘어요.", trailing = {
+            GlassSection("도구", 8)
+            GlassCard(Modifier.fillMaxWidth(), 9, pad = 14.dp) { Row2("웹 검색", "Gemini·Claude·GPT가 최신 자료를 찾아 출처와 함께 말해요. 답이 조금 느려지고 비용이 늘어요.", trailing = {
                 GlassSwitch(web, { web = it })
-            })
+            }) }
         }
         val est = DebateRun.estimateKrw(team, rounds) * (if (web) 1.6 else 1.0)
-        GlassCard(Modifier.fillMaxWidth().padding(top = 22.dp), tint = t.wash) {
+        GlassCard(Modifier.fillMaxWidth().padding(top = 22.dp), 10, tint = if (t.isGlass) null else t.wash) {
             Text("예상 비용", color = t.muted, style = MaterialTheme.typography.labelSmall)
-            Text(if (est > 0) "약 ${"%,.0f".format(est)}원" else "API 호출 없음 (초대 AI만)", color = t.ink, style = MaterialTheme.typography.titleMedium)
+            if (est > 0) Row(verticalAlignment = Alignment.Bottom) {
+                Text("약 ", color = t.ink2, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+                Count(est.toInt(), MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Light), color = t.ink) { "%,d".format(it) }
+                Text(" 원", color = t.ink2, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+            } else Text("API 호출 없음 (초대 AI만)", color = t.ink, style = MaterialTheme.typography.titleMedium)
             Text("실제 비용은 각 회사 요금과 답 길이에 따라 달라요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(20.dp))
+    }
     }
     confirm?.let { (est, spent) ->
         val cap = Prefs.monthlyCapKrw
@@ -181,8 +196,9 @@ fun DebateScreen(nav: Navigator, id: String) {
     val c = conv
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
 
-    Screen(c?.title ?: "토론", onBack = { nav.back() }, scroll = false, actions = {
-        if (running) IconButton({ askStop = true }) { Icon(Icons.Rounded.StopCircle, "중단", tint = t.err) }
+    GlassStage {
+    Screen(c?.title ?: "토론", onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() }, actions = {
+        if (running) GlassKey(Icons.Rounded.Stop, "중단", { askStop = true }, tint = t.err)
     }, bottom = {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             when {
@@ -190,7 +206,8 @@ fun DebateScreen(nav: Navigator, id: String) {
                     GlassBtn("ASTRA 결론 보기", { nav.replace(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
                 running -> Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
-                    IconButton({ if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
+                    Spacer(Modifier.width(8.dp))
+                    GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }, solid = note.isNotBlank())
                 }
                 c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
                     val r = Runs.debate(c); run = r; r.start(resume = true)
@@ -201,7 +218,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         PhaseBar(phase, spent)
         if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
         if (err != null) ErrorNote(err!!)
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
+        Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
             View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -211,7 +228,9 @@ fun DebateScreen(nav: Navigator, id: String) {
             View.ByAgent -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val groups = done.filter { it.author != "user" }.groupBy { it.author }
                 groups.forEach { (who, ms) ->
-                    item(key = "h$who") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) { AgentFace(who, 28.dp); Text("  ${Agents.get(who)?.name ?: if (who == "astra") "ASTRA" else who}", color = t.ink, style = MaterialTheme.typography.titleSmall) } }
+                    item(key = "h$who") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        AgentFace(who, 28.dp); Text("  ${Agents.get(who)?.name ?: if (who == "astra") "ASTRA" else who}", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        Tag("${ms.size}", t.muted) } }
                     items(ms, key = { it.id }) { m -> Bubble(m, showHead = false) { menuFor = m } }
                 }
             }
@@ -219,12 +238,14 @@ fun DebateScreen(nav: Navigator, id: String) {
                 listOf("A" to "찬성", "B" to "반대", "N" to "중립", null to "입장 표시 없음").forEach { (k, label) ->
                     val ms = done.filter { it.author != "user" && it.author != "astra" && it.stance == k }
                     if (ms.isNotEmpty()) {
-                        item(key = "s$label") { Text("$label · ${ms.size}", color = stanceColor(k), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+                        item(key = "s$label") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Tag(label, stanceColor(k)); Text("  ${ms.size}개 발언", color = t.muted, style = MaterialTheme.typography.labelMedium) } }
                         items(ms, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
                     }
                 }
             }
         }
+    }
     }
 
     if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
@@ -244,13 +265,21 @@ private fun PhaseBar(p: Phase, spent: Double) {
         is Phase.Failed -> "멈췄어요: ${p.error}" to false
         Phase.Idle -> return
     }
-    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else t.paper2) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), 1, pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else if (t.isGlass) null else t.paper2) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Orb(30.dp, thinking = think)
-            Text(txt, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(start = 8.dp))
-            if (spent > 0) Text("${"%,.0f".format(spent)}원", color = t.muted, style = MaterialTheme.typography.labelSmall)
+            Orb(34.dp, thinking = think)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                val round = when (p) { is Phase.Speaking -> p.round; is Phase.Waiting -> p.round; else -> null }
+                Text(when { p is Phase.Failed -> "멈춤"; p == Phase.Done -> "끝"; p == Phase.Concluding -> "결론"; round != null -> "${round}라운드"; else -> "확인 필요" }.uppercase(),
+                    color = t.muted, style = MaterialTheme.typography.labelSmall)
+                AnimatedContent(txt, transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 }) }, label = "phase") { s ->
+                    Text(s, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                }
+            }
+            if (think) Wave(true, Modifier.padding(start = 8.dp).width(46.dp).height(22.dp), bars = 9)
+            if (spent > 0) Text("${"%,.0f".format(spent)}원", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
         }
-        if (think) GlassProgress(Modifier.fillMaxWidth().padding(top = 8.dp))
+        if (think) GlassProgress(Modifier.padding(top = 10.dp))
     }
 }
 
@@ -261,8 +290,8 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
     var text by remember(p.agent, p.round) { mutableStateOf("") }
     var copied by remember(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
-    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
-        Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall)
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.08f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(p.agent, 30.dp, ring = true); Text("  $name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall) }
         Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${name}가 직접 보내면 자동으로 들어와요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
@@ -281,21 +310,30 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
     val t = avo
     val mine = m.author == "user"
     val name = when (m.author) { "user" -> "나"; "astra" -> "ASTRA"; else -> Agents.get(m.author)?.name ?: m.author }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-        if (!mine && showHead) { AgentFace(m.author, 32.dp); Spacer(Modifier.width(8.dp)) }
+    val glassy = t.isGlass
+    val astra = m.author == "astra"
+    Row(Modifier.fillMaxWidth().popIn(m.id), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+        if (!mine && showHead) { AgentFace(m.author, 32.dp, ring = astra); Spacer(Modifier.width(8.dp)) }
         val bshape = if (mine) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp) else RoundedCornerShape(6.dp, 22.dp, 22.dp, 22.dp)
-        Column(Modifier.widthIn(max = 320.dp).let { if (mine) it.buttonMaterial(t, bshape, false) else it.cardMaterial(t, bshape, 8.dp) }.clip(bshape)
-            .let { if (m.author == "astra") it.border(1.dp, t.accent.copy(alpha = 0.6f), bshape) else it }
-            .combinedClickable(onClick = {}, onLongClick = onLong).padding(horizontal = 14.dp, vertical = 12.dp)) {
+        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+        val press by pressScale(src, 0.97f)
+        Column(Modifier.widthIn(max = 320.dp).graphicsLayer { scaleX = press; scaleY = press }
+            .let { when {
+                mine && glassy -> it.clip(bshape).background(Silver.pill)
+                mine -> it.buttonMaterial(t, bshape, false)
+                else -> it.glass(bshape, m.id.hashCode() and 7, sweep = astra, live = astra, tint = if (astra && glassy) Color(0x0CFFFFFF) else null)
+            } }.clip(bshape)
+            .let { if (astra) it.border(1.dp, if (glassy) Silver.hi.copy(alpha = 0.45f) else t.accent.copy(alpha = 0.6f), bshape) else it }
+            .combinedClickable(src, null, onClick = {}, onLongClick = onLong).padding(horizontal = 14.dp, vertical = 12.dp)) {
             if (showHead && !mine) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, color = Agents.get(m.author)?.brand ?: t.accent, style = MaterialTheme.typography.labelMedium)
+                Text(name, color = if (astra && glassy) t.ink else Agents.get(m.author)?.brand ?: t.accent, style = MaterialTheme.typography.labelMedium)
                 m.round?.let { Text("  R$it", color = t.muted, style = MaterialTheme.typography.labelSmall) }
-                m.stance?.let { s -> Text("  ${mapOf("A" to "찬성", "B" to "반대", "N" to "중립")[s]}", color = stanceColor(s), style = MaterialTheme.typography.labelSmall) }
+                m.stance?.let { s -> mapOf("A" to "찬성", "B" to "반대", "N" to "중립")[s]?.let { Spacer(Modifier.width(8.dp)); Tag(it, stanceColor(s)) } }
             }
             if (m.status == "waiting") Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircularProgressIndicator(Modifier.size(14.dp), color = t.accent, strokeWidth = 2.dp)
+                Wave(true, Modifier.width(30.dp).height(14.dp), bars = 6)
                 Text("  초대한 AI의 답을 기다려요", color = t.muted, style = MaterialTheme.typography.bodySmall)
-            } else Text(m.content, color = if (mine) t.buttonInk(false) else t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
+            } else Text(m.content, color = if (mine) (if (glassy) Silver.ink else t.buttonInk(false)) else t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
             val src = (m.task?.get("sources") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e -> (e as? kotlinx.serialization.json.JsonObject)?.let { o -> (o.str("t") ?: "") to (o.str("u") ?: return@let null) } }
             if (src.isNotEmpty()) {
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
@@ -365,34 +403,51 @@ fun ResultScreen(nav: Navigator, id: String) {
     fun list(key: String) = (k?.get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
     val summary = k?.str("summary")
     val conf = k?.int("confidence")
-    Screen("ASTRA 결론", onBack = { nav.back() }, actions = {
-        if (c != null) IconButton({ scope.launch { runCatching { Supa.patchConversation(id, mapOf("favorite" to !c.favorite)); conv = c.copy(favorite = !c.favorite) } } }) {
-            Icon(if (c.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "즐겨찾기", tint = t.accent)
+    GlassStage {
+    Screen("ASTRA 결론", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, actions = {
+        if (c != null) {
+            val pop by animateFloatAsState(if (c.favorite) 1f else 0f, spring(dampingRatio = 0.4f, stiffness = 500f), label = "fav")
+            GlassKey(if (c.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "즐겨찾기",
+                { scope.launch { runCatching { Supa.patchConversation(id, mapOf("favorite" to !c.favorite)); conv = c.copy(favorite = !c.favorite) } } },
+                Modifier.graphicsLayer { val k = 1f + 0.12f * pop * (1f - pop) * 4f; scaleX = k; scaleY = k }, tint = if (c.favorite) t.warn else t.ink)
         }
     }) {
         if (err != null) ErrorNote(err!!)
-        if (c == null) { GlassProgress(Modifier.fillMaxWidth()); return@Screen }
-        Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), tint = t.wash2) {
-            Row(verticalAlignment = Alignment.CenterVertically) { Orb(40.dp); Text("  결론", color = t.accent, style = MaterialTheme.typography.labelLarge) }
-            Text(summary ?: if (c.status == "stopped") "중단된 토론이라 결론이 없어요." else "결론이 아직 없어요.", color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
+        if (c == null) { GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
+        Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp).rise(0))
+        GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), 1, pad = 20.dp, tint = if (t.isGlass) null else t.wash2) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Orb(44.dp)
+                Column(Modifier.padding(start = 10.dp)) {
+                    Text("ASTRA · 결론", color = if (t.isGlass) t.ink2 else t.accent, style = MaterialTheme.typography.labelLarge)
+                    Text("the verdict.", color = t.muted, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = SerifItalic, fontStyle = FontStyle.Italic))
+                }
+            }
+            Text(summary ?: if (c.status == "stopped") "중단된 토론이라 결론이 없어요." else "결론이 아직 없어요.", color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
             if (conf != null) {
-                Text("확신도 $conf%", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 12.dp))
+                Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.Bottom) {
+                    Text("확신도", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f).padding(bottom = 4.dp))
+                    Count(conf, MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraLight), color = t.ink) { "$it%" }
+                }
                 GlassProgress(Modifier.padding(top = 6.dp), frac = conf / 100f)
             }
         }
-        listOf("agree" to "합의한 점", "disagree" to "남은 쟁점", "next" to "다음 할 일").forEach { (key, label) ->
+        listOf("agree" to "합의한 점", "disagree" to "남은 쟁점", "next" to "다음 할 일").forEachIndexed { gi, (key, label) ->
             val items = list(key)
             if (items.isNotEmpty()) {
-                GlassSection(label)
-                items.forEach { s -> Row(Modifier.padding(bottom = 8.dp)) {
-                    Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(when (key) { "agree" -> t.ok; "disagree" -> t.err; else -> t.accent }))
-                    Text(s, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
-                } }
+                GlassSection(label, 2 + gi * 2)
+                val dot = when (key) { "agree" -> t.ok; "disagree" -> t.err; else -> if (t.isGlass) Silver.hi else t.accent }
+                GlassCard(Modifier.fillMaxWidth(), 3 + gi * 2, pad = 14.dp) {
+                    items.forEachIndexed { n, s -> Row(Modifier.padding(top = if (n > 0) 10.dp else 0.dp)) {
+                        Box(Modifier.padding(top = 7.dp).size(7.dp).clip(CircleShape).background(dot))
+                        Text(s, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
+                    } }
+                }
             }
         }
         k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(18.dp))
+        Column(Modifier.rise(9)) {
         GlassBtn("토론 다시 보기", { nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassBtn("기억에 저장", {
@@ -408,6 +463,22 @@ fun ResultScreen(nav: Navigator, id: String) {
         }
         savedNote?.let { Text(it, color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
         GlassBtn("이 주제로 이어서 토론", { nav.go(Route.NewDebate(c.project_id, (c.topic ?: c.title) + "\n(이전 결론: ${summary ?: "-"})")) }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent)
+        }
         Spacer(Modifier.height(24.dp))
+    }
+    }
+}
+
+/** One pip per round and a tiny head per AI under it: how long the debate will be at a glance. */
+@Composable
+private fun RoundDots(rounds: Int, people: Int) {
+    val t = avo
+    Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(5) { i ->
+            val on by animateFloatAsState(if (i < rounds) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "pip")
+            Box(Modifier.weight(1f).height(8.dp).graphicsLayer { scaleY = 0.7f + 0.3f * on }.clip(RoundedCornerShape(50))
+                .background(if (t.isGlass) Silver.hi.copy(alpha = 0.12f + 0.78f * on) else lerp(t.rule2, t.accent, on)))
+        }
+        Text("  ${rounds * people.coerceAtLeast(1) + 1}번 발언", color = t.muted, style = MaterialTheme.typography.labelSmall)
     }
 }

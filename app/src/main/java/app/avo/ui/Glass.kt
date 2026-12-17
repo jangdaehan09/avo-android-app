@@ -167,7 +167,7 @@ fun glassShape(radius: Dp = 22.dp): androidx.compose.ui.graphics.Shape = avo.let
  * own card material and ornaments, with the same rim and light tinted to the theme.
  */
 @Composable
-fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pressed: Boolean = false, tint: Color? = null, sweep: Boolean = true): Modifier {
+fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pressed: Boolean = false, tint: Color? = null, sweep: Boolean = true, live: Boolean = true): Modifier {
     val t = avo
     val tone = t.glassTone()
     val clock = LocalGlassClock.current
@@ -179,8 +179,9 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pre
         .drawWithContent {
             if (t.isGlass) drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
             drawContent()
-            glassEdge(shape, clock.value, tone)
-            if (sweep) lightPass(clock.value, seed, tone.sweep)
+            val tt = if (live) clock.value else seed * 1.3f
+            glassEdge(shape, tt, tone)
+            if (sweep && live) lightPass(tt, seed, tone.sweep)
         }
 }
 

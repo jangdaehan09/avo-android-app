@@ -21,6 +21,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -49,8 +52,9 @@ fun NewWorkScreen(nav: Navigator) {
     var team by remember { mutableStateOf(ready.map { it.key }) }
     var title by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
-    Screen("새 작업방", onBack = { nav.back() }, bottom = {
-        Column(Modifier.padding(18.dp)) {
+    GlassStage {
+    Screen("새 작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, bottom = {
+        Column(Modifier.padding(18.dp).rise(10)) {
             err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall) }
             GlassBtn("작업방 만들기", {
                 scope.launch {
@@ -60,19 +64,24 @@ fun NewWorkScreen(nav: Navigator) {
             }, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = team.isNotEmpty())
         }
     }) {
-        Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
-        GlassSection("이름")
-        GlassField(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기")
-        GlassSection("멤버 · ${team.size}")
+        Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp).rise(0))
+        GlassSection("이름", 1)
+        GlassField(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기", Modifier.rise(2))
+        GlassSection("멤버 · ${team.size}", 3)
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "작업은 API 키로 연결한 AI만 할 수 있어요.", "AI 연결하기") { nav.go(Route.Agents) }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(Modifier.rise(4), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ready.forEach { a -> val on = a.key in team; GlassChip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) }) }
         }
-        GlassSection("누가 무엇을 잘하나요")
-        Skill.entries.filter { it != Skill.General }.forEach { s ->
-            val pick = Router.pick(s, team)
-            Row2(s.label, pick?.let { "${Agents.get(it.first)?.name} · ${it.second}" } ?: "이 멤버로는 할 수 있는 AI가 없어요", leading = { pick?.let { AgentFace(it.first, 28.dp) } })
+        GlassSection("누가 무엇을 잘하나요", 5)
+        GlassCard(Modifier.fillMaxWidth(), 6, pad = 14.dp) {
+            Skill.entries.filter { it != Skill.General }.forEachIndexed { i, s ->
+                if (i > 0) Divider()
+                val pick = Router.pick(s, team)
+                Row2(s.label, pick?.let { "${Agents.get(it.first)?.name} · ${it.second}" } ?: "이 멤버로는 할 수 있는 AI가 없어요", leading = { pick?.let { AgentFace(it.first, 28.dp) } ?: Box(Modifier.size(28.dp)) })
+            }
         }
+        Spacer(Modifier.height(20.dp))
+    }
     }
 }
 
@@ -85,7 +94,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var err by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
-    if (c == null) { Screen("작업방", onBack = { nav.back() }) { err?.let { ErrorNote(it) } ?: GlassProgress(Modifier.fillMaxWidth()) }; return }
+    if (c == null) { GlassStage { Screen("작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) { err?.let { ErrorNote(it) } ?: GlassProgress(Modifier.padding(top = 12.dp)) } }; return }
     val run = remember(c.id) { WorkRuns.get(c) }
     val msgs by run.messages.collectAsStateWithLifecycle()
     val phase by run.phase.collectAsStateWithLifecycle()
@@ -123,10 +132,11 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     // a request typed on the home ask bar arrives here and goes straight to ASTRA's pick
     LaunchedEffect(draft) { if (draft.isNotBlank() && !sentDraft) { sentDraft = true; text = draft; mode = Mode.Auto; send() } }
 
-    Screen(c.title, onBack = { nav.back() }, scroll = false, actions = {
-        Row(Modifier.padding(end = 8.dp)) { c.team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp)) { AgentFace(k, 28.dp) } } }
+    GlassStage {
+    Screen(c.title, onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() }, actions = {
+        Row(Modifier.padding(end = 8.dp)) { c.team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp).rise(1 + i)) { AgentFace(k, 28.dp, ring = busy && (phase as? WorkPhase.Doing)?.agent == k) } } }
     }, bottom = {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).rise(4)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassChip("ASTRA가 배정", mode == Mode.Auto, { mode = Mode.Auto })
                 GlassChip("함께 만들기", mode == Mode.Team, { mode = Mode.Team })
@@ -138,8 +148,9 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
                     Mode.Team -> "함께 만들 것: 예) 2048 같은 퍼즐 게임"
                     Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
                 }, Modifier.weight(1f), singleLine = false)
-                if (busy) IconButton({ run.stop() }) { Icon(Icons.Rounded.Stop, "멈춤", tint = t.err) }
-                else IconButton(::send) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
+                Spacer(Modifier.width(8.dp))
+                if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { run.stop() }, tint = t.err)
+                else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", ::send, solid = text.isNotBlank())
             }
         }
     }) {
@@ -148,11 +159,15 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
             items(msgs, key = { it.id }) { m -> WorkBubble(m) { openFile = it } }
             item {
                 when (val p = phase) {
-                    is WorkPhase.Doing -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (p.agent == "astra") Orb(28.dp, thinking = true) else AgentFace(p.agent, 28.dp)
-                        Text("  ${if (p.agent == "astra") "ASTRA" else Agents.get(p.agent)?.name}: ${p.what}…", color = t.muted, style = MaterialTheme.typography.bodySmall)
+                    is WorkPhase.Doing -> GlassCard(Modifier.fillMaxWidth().popIn("doing"), 3, pad = 12.dp) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (p.agent == "astra") Orb(30.dp, thinking = true) else AgentFace(p.agent, 30.dp, ring = true)
+                            Text("  ${if (p.agent == "astra") "ASTRA" else Agents.get(p.agent)?.name}: ${p.what}…", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            Wave(true, Modifier.width(40.dp).height(18.dp), bars = 8)
+                        }
+                        GlassProgress(Modifier.padding(top = 10.dp))
                     }
-                    is WorkPhase.PlanReady -> GlassCard(Modifier.fillMaxWidth(), tint = t.accent.copy(alpha = 0.1f)) {
+                    is WorkPhase.PlanReady -> GlassCard(Modifier.fillMaxWidth().popIn("plan"), 3, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.1f)) {
                         Text("이 계획대로 진행할까요?", color = t.ink, style = MaterialTheme.typography.titleSmall)
                         Text("AI ${p.plan.map { it.agent }.distinct().size}개가 ${p.plan.size}단계로 만들어요. 예상 약 ${"%,.0f".format(p.estKrw)}원이 각 회사 계정에 청구돼요.",
                             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
@@ -167,6 +182,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
                 Spacer(Modifier.height(8.dp))
             }
         }
+    }
     }
     when (confirm) {
         "image" -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null })
@@ -183,13 +199,16 @@ private fun WorkBubble(m: Message, onOpen: (Made) -> Unit) {
     Column {
         Bubble(m.copy(content = if (m.status == "failed") "작업하지 못했어요: ${m.error?.str("message") ?: ""}" else step + m.content))
         files.forEach { f ->
-            GlassCard(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth(), onClick = { onOpen(f) }, pad = 10.dp) {
+            GlassCard(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth().popIn(f.path), 4, onClick = { onOpen(f) }, pad = 10.dp) {
                 if (f.mime.startsWith("image/") && f.mime != "image/svg+xml") {
                     val bmp = remember(f.path) { runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() }
                     if (bmp != null) Image(bmp, f.name, Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(t.cardShape()), contentScale = ContentScale.Fit)
                     else Text("이미지가 이 폰에 없어요 (다른 폰에서 만든 것)", color = t.muted, style = MaterialTheme.typography.bodySmall)
                 } else Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (f.mime == "text/html") Icons.Rounded.SportsEsports else Icons.Rounded.Description, null, tint = t.accent)
+                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (t.isGlass) Color(0x1EFFFFFF) else t.accent.copy(alpha = 0.14f))
+                        .border(1.dp, if (t.isGlass) Color(0x33FFFFFF) else t.accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Icon(if (f.mime == "text/html") Icons.Rounded.SportsEsports else Icons.Rounded.Description, null, tint = if (t.isGlass) t.ink else t.accent, modifier = Modifier.size(19.dp))
+                    }
                     Column(Modifier.weight(1f).padding(start = 10.dp)) {
                         Text(f.name, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (f.mime == "text/html") "눌러서 실행" else "${f.size / 1024 + 1}KB", color = t.muted, style = MaterialTheme.typography.bodySmall)
@@ -211,25 +230,29 @@ private fun FileSheet(f: Made, onClose: () -> Unit) {
     val file = File(f.path)
     val exists = file.exists()
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(Modifier.fillMaxSize().background(t.paper).systemBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClose) { Icon(Icons.Rounded.Close, "닫기", tint = t.ink) }
-                Text(f.name, color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (exists) IconButton({
+        GlassStage {
+        Column(Modifier.fillMaxSize().background(t.paper).let { if (t.isGlass) it.background(Brush.verticalGradient(listOf(Color(0xFF1A1C20), t.paper))) else it }.systemBarsPadding().popIn("sheet")) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassKey(Icons.Rounded.Close, "닫기", onClose)
+                Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                    Text(f.name, color = t.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(when { f.mime == "text/html" -> "게임·웹 미리보기"; f.mime.startsWith("image/") -> "이미지"; else -> f.mime }, color = t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+                if (exists) GlassKey(Icons.Rounded.Share, "공유", {
                     val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
                     ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(f.mime).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), f.name))
-                }) { Icon(Icons.Rounded.Share, "공유", tint = t.ink) }
-                if (exists && Build.VERSION.SDK_INT >= 29) IconButton({
+                })
+                if (exists && Build.VERSION.SDK_INT >= 29) GlassKey(Icons.Rounded.Download, "저장", {
                     note = runCatching {
                         val cv = ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, f.name); put(MediaStore.Downloads.MIME_TYPE, f.mime); put(MediaStore.Downloads.RELATIVE_PATH, "Download/a:vo") }
                         val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
                         ctx.contentResolver.openOutputStream(uri)!!.use { o -> file.inputStream().use { it.copyTo(o) } }
                         "다운로드/a:vo 에 저장했어요"
                     }.getOrElse { "저장하지 못했어요: ${it.message}" }
-                }) { Icon(Icons.Rounded.Download, "저장", tint = t.ink) }
+                }, solid = true)
             }
-            note?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp)) }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            note?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp).popIn(it)) }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 12.dp).glass(RoundedCornerShape(24.dp), 1, sweep = false).clip(RoundedCornerShape(24.dp))) {
                 when {
                     !exists && f.text == null -> Empty("파일이 이 폰에 없어요", "다른 폰에서 만든 이미지는 그 폰에만 있어요.")
                     f.mime == "text/html" && Prefs.tool("run") != "off" -> AndroidView({ c -> WebView(c).apply {
@@ -246,6 +269,7 @@ private fun FileSheet(f: Made, onClose: () -> Unit) {
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(16.dp))
                 }
             }
+        }
         }
     }
 }
