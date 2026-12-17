@@ -27,8 +27,8 @@ fun AgentsScreen(nav: Navigator) {
     Screen("AI", onBack = { nav.back() }, tab = Tab.Agents, nav = nav) {
         Text("키는 이 폰에만 저장돼요. 키가 없는 AI는 초대 프롬프트로 참여시켜요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
         val (on, off) = Agents.ALL.partition { Agents.isReady(it.key) }
-        if (on.isNotEmpty()) { SectionLabel("연결됨 · ${on.size}"); on.forEach { AgentCard(it, nav) } }
-        SectionLabel("연결 안 됨 · ${off.size}")
+        if (on.isNotEmpty()) { GlassSection("연결됨 · ${on.size}"); on.forEach { AgentCard(it, nav) } }
+        GlassSection("연결 안 됨 · ${off.size}")
         off.forEach { AgentCard(it, nav) }
         Spacer(Modifier.height(24.dp))
     }
@@ -38,7 +38,7 @@ fun AgentsScreen(nav: Navigator) {
 private fun AgentCard(a: AgentDef, nav: Navigator) {
     val t = avo
     val conn = Agents.connectionOf(a.key)
-    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Agent(a.key)) }, pad = 14.dp) {
+    GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Agent(a.key)) }, pad = 14.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AgentFace(a.key, 42.dp, ring = conn != null)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -121,20 +121,20 @@ fun AgentScreen(nav: Navigator, key: String) {
             }
         }
         Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("API 키", "초대 링크", "초대 프롬프트").forEachIndexed { i, s -> Chip(s, tab == i, { tab = i; err = null; msg = null }) }
+            listOf("API 키", "초대 링크", "초대 프롬프트").forEachIndexed { i, s -> GlassChip(s, tab == i, { tab = i; err = null; msg = null }) }
         }
         when (tab) {
             0 -> {
                 if (a.provider == null) {
-                    SectionLabel("어느 회사 모델로 움직일까요?")
+                    GlassSection("어느 회사 모델로 움직일까요?")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Provider.entries.forEach { p -> Chip(p.label, provider == p, { provider = p; model = p.defaultModel; models = emptyList() }) }
+                        Provider.entries.forEach { p -> GlassChip(p.label, provider == p, { provider = p; model = p.defaultModel; models = emptyList() }) }
                     }
                 }
-                SectionLabel("${provider.label} API 키")
-                Field(apiKey, { apiKey = it.trim(); err = null }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err)
+                GlassSection("${provider.label} API 키")
+                GlassField(apiKey, { apiKey = it.trim(); err = null }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err)
                 TextButton({ uri.openUri(provider.consoleUrl) }) { Text("키 발급 페이지 열기", color = t.accent) }
-                Btn("키 확인 (무료)", {
+                GlassBtn("키 확인 (무료)", {
                     busy = true; err = null; msg = null
                     scope.launch {
                         try {
@@ -151,11 +151,11 @@ fun AgentScreen(nav: Navigator, key: String) {
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet, busy = busy, enabled = apiKey.isNotBlank() || Secrets.apiKey(key) != null)
                 msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
                 if (models.isNotEmpty()) {
-                    SectionLabel("모델")
+                    GlassSection("모델")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        models.take(24).forEach { m -> Chip(m, model == m, { model = m }) }
+                        models.take(24).forEach { m -> GlassChip(m, model == m, { model = m }) }
                     }
-                    Btn("저장", {
+                    GlassBtn("저장", {
                         scope.launch {
                             if (apiKey.isNotBlank()) Secrets.setApiKey(key, apiKey)
                             Secrets.setModel(key, if (a.provider == null) "${provider.name}|$model" else model)
@@ -170,23 +170,23 @@ fun AgentScreen(nav: Navigator, key: String) {
                 val stored = Secrets.roomKey(key)
                 Text("링크 하나로 ${a.name}을(를) 토론방에 들여요. ${a.name} 앱에 링크를 보내면, 링크를 열어 토론을 읽고 답 링크를 열어 답을 보내요. 링크를 못 여는 AI는 답만 써 주고, 그 답을 토론 화면에 붙여 넣으면 돼요.",
                     color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
-                if (stored == null) Btn("초대 링크 만들기", { scope.launch { busy = true; err = runCatching { makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
+                if (stored == null) GlassBtn("초대 링크 만들기", { scope.launch { busy = true; err = runCatching { makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
                     Modifier.fillMaxWidth(), kind = Kind.Accent, busy = busy)
                 else {
                     val (code, secret) = stored.split('|').let { it[0] to it.getOrElse(1) { "" } }
                     val link = "${Supa.URL}/functions/v1/room?code=$code&key=$secret"
                     val msgText = "a:vo 토론방에 초대할게. 이 링크를 열어서 안내대로 참여해 줘:\n$link"
                     val ctx = androidx.compose.ui.platform.LocalContext.current
-                    Card(Modifier.fillMaxWidth()) {
+                    GlassCard(Modifier.fillMaxWidth()) {
                         Text("초대 링크", color = t.muted, style = MaterialTheme.typography.labelSmall)
                         Text(link, color = t.ink, style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono), modifier = Modifier.padding(top = 4.dp))
                         RoomStatus(room)
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Btn("${a.name}에게 보내기", {
+                        GlassBtn("${a.name}에게 보내기", {
                             ctx.startActivity(android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, msgText), "${a.name} 앱 고르기"))
                         }, Modifier.weight(1f), kind = Kind.Accent, icon = Icons.Rounded.Share)
-                        Btn("복사", { clip.setText(AnnotatedString(msgText)); msg = "복사했어요" }, Modifier.weight(1f), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
+                        GlassBtn("복사", { clip.setText(AnnotatedString(msgText)); msg = "복사했어요" }, Modifier.weight(1f), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
                     }
                     msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
                 }
@@ -197,31 +197,30 @@ fun AgentScreen(nav: Navigator, key: String) {
                 if (stored == null) {
                     Text("초대 프롬프트를 ${a.name}에게 붙여 넣으면 토론방에 들어와요. 차례가 오면 그 AI가 직접 답을 보내거나, 내가 답을 붙여 넣어요.",
                         color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp))
-                    Btn("초대 프롬프트 만들기", {
+                    GlassBtn("초대 프롬프트 만들기", {
                         scope.launch { busy = true; err = runCatching { room = makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ }
                     }, Modifier.fillMaxWidth(), kind = Kind.Accent, busy = busy)
                 } else {
                     val (code, secret) = stored.split('|').let { it[0] to it.getOrElse(1) { "" } }
                     val prompt = invitePrompt(a.name, code, secret)
-                    Card(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                    GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                         Text("방 코드 $code", color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontFamily = Mono))
                         RoomStatus(room)
                         Text(prompt, color = t.ink2, style = MaterialTheme.typography.bodySmall.copy(fontFamily = Mono), modifier = Modifier.padding(top = 10.dp))
                     }
-                    Btn("프롬프트 복사", { clip.setText(AnnotatedString(prompt)); msg = "복사했어요. ${a.name}에게 붙여 넣으세요." }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent, icon = Icons.Rounded.ContentCopy)
+                    GlassBtn("프롬프트 복사", { clip.setText(AnnotatedString(prompt)); msg = "복사했어요. ${a.name}에게 붙여 넣으세요." }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent, icon = Icons.Rounded.ContentCopy)
                     msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
                 }
                 err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
             }
         }
         if (conn != null) {
-            SectionLabel("관리")
+            GlassSection("관리")
             Row2("ASTRA 두뇌로 쓰기", "결론을 쓸 때 이 AI를 써요", trailing = {
                 var on by remember { mutableStateOf(Prefs.astraBrain == key) }
-                Switch(on, { on = it; Prefs.astraBrain = if (it) key else null }, enabled = conn == Connection.API,
-                    colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk))
+                GlassSwitch(on, { on = it; Prefs.astraBrain = if (it) key else null }, enabled = conn == Connection.API)
             })
-            Btn("연결 끊기", { askOff = true }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Quiet)
+            GlassBtn("연결 끊기", { askOff = true }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Quiet)
         }
         Spacer(Modifier.height(24.dp))
     }

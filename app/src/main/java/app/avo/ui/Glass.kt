@@ -109,10 +109,10 @@ fun Modifier.rise(i: Int): Modifier {
 
 /** One-off entrance for items that arrive later (chat bubbles): slides up and settles on a spring. */
 @Composable
-fun Modifier.popIn(key: Any): Modifier {
+fun Modifier.popIn(key: Any, delayMs: Long = 0): Modifier {
     val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
     val a = remember(key) { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(key) { if (!reduce) a.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 260f)) }
+    LaunchedEffect(key) { if (!reduce) { kotlinx.coroutines.delay(delayMs); a.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 260f)) } }
     return graphicsLayer {
         val v = a.value
         alpha = v.coerceIn(0f, 1f); translationY = (1f - v) * 36f; scaleX = 0.96f + 0.04f * v; scaleY = scaleX

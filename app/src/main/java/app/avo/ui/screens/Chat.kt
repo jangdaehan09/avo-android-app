@@ -48,7 +48,7 @@ fun NewChatScreen(nav: Navigator) {
         if (err != null) ErrorNote(err!!)
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "AI 화면에서 키를 넣어 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
         ready.forEach { a ->
-            Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = {
+            GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = {
                 scope.launch {
                     runCatching { Supa.newConversation(Conversation(kind = "chat", title = "${a.name}와 대화", team = listOf(a.key), rounds = 1)) }
                         .onSuccess { nav.replace(Route.Chat(it.id)) }.onFailure { err = errText(it) }
@@ -76,7 +76,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     val who = r?.conv?.team?.firstOrNull()
     Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = { nav.back() }, scroll = false, bottom = {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Field(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
+            GlassField(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
             if (busy) IconButton({ r?.stop() }) { Icon(Icons.Rounded.Stop, "멈춤", tint = t.err) }
             else IconButton({ if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, enabled = r != null) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
         }
@@ -167,7 +167,7 @@ fun VoiceScreen(nav: Navigator) {
     Screen("음성", onBack = { nav.back() }) {
         if (agents.isEmpty()) { Empty("API로 연결한 AI가 없어요", "음성 대화는 API 키로 연결한 AI와 해요.", "AI 연결하기") { nav.go(Route.Agents) }; return@Screen }
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            agents.forEach { a -> Chip(a.name, agent == a.key, { agent = a.key }, leading = { AgentFace(a.key, 20.dp) }) }
+            agents.forEach { a -> GlassChip(a.name, agent == a.key, { agent = a.key }, leading = { AgentFace(a.key, 20.dp) }) }
         }
         val inf = rememberInfiniteTransition(label = "v")
         val pulse by inf.animateFloat(1f, 1.12f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "p")
@@ -181,8 +181,8 @@ fun VoiceScreen(nav: Navigator) {
         }
         Text(when { !available -> "이 폰에는 음성 인식 엔진이 없어요. Google 앱을 설치하거나 켜 주세요."; !granted -> "눌러서 마이크 권한을 허용해 주세요."; listening -> "듣고 있어요…"; thinking -> "생각하는 중…"; else -> "눌러서 말하세요" },
             color = t.ink2, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
-        if (heard.isNotBlank()) Card(Modifier.fillMaxWidth().padding(top = 18.dp)) { Text("나", color = t.muted, style = MaterialTheme.typography.labelSmall); Text(heard, color = t.ink) }
-        if (answer.isNotBlank()) Card(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+        if (heard.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 18.dp)) { Text("나", color = t.muted, style = MaterialTheme.typography.labelSmall); Text(heard, color = t.ink) }
+        if (answer.isNotBlank()) GlassCard(Modifier.fillMaxWidth().padding(top = 10.dp)) {
             Text(Agents.get(agent!!)?.name ?: "", color = t.accent, style = MaterialTheme.typography.labelSmall); Text(answer, color = t.ink)
             Row { TextButton({ tts?.speak(answer, TextToSpeech.QUEUE_FLUSH, null, "avo") }) { Text("다시 듣기", color = t.accent) }; TextButton({ tts?.stop() }) { Text("멈춤", color = t.ink2) } }
         }

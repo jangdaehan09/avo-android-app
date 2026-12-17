@@ -52,7 +52,7 @@ fun NewWorkScreen(nav: Navigator) {
     Screen("새 작업방", onBack = { nav.back() }, bottom = {
         Column(Modifier.padding(18.dp)) {
             err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall) }
-            Btn("작업방 만들기", {
+            GlassBtn("작업방 만들기", {
                 scope.launch {
                     runCatching { Supa.newConversation(Conversation(kind = "work", title = title.trim().ifBlank { "작업방" }, team = team, rounds = 1, status = "done")) }
                         .onSuccess { nav.replace(Route.Work(it.id)) }.onFailure { err = errText(it) }
@@ -61,14 +61,14 @@ fun NewWorkScreen(nav: Navigator) {
         }
     }) {
         Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
-        SectionLabel("이름")
-        Field(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기")
-        SectionLabel("멤버 · ${team.size}")
+        GlassSection("이름")
+        GlassField(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기")
+        GlassSection("멤버 · ${team.size}")
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "작업은 API 키로 연결한 AI만 할 수 있어요.", "AI 연결하기") { nav.go(Route.Agents) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ready.forEach { a -> val on = a.key in team; Chip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) }) }
+            ready.forEach { a -> val on = a.key in team; GlassChip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) }) }
         }
-        SectionLabel("누가 무엇을 잘하나요")
+        GlassSection("누가 무엇을 잘하나요")
         Skill.entries.filter { it != Skill.General }.forEach { s ->
             val pick = Router.pick(s, team)
             Row2(s.label, pick?.let { "${Agents.get(it.first)?.name} · ${it.second}" } ?: "이 멤버로는 할 수 있는 AI가 없어요", leading = { pick?.let { AgentFace(it.first, 28.dp) } })
@@ -85,7 +85,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var err by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(id) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
-    if (c == null) { Screen("작업방", onBack = { nav.back() }) { err?.let { ErrorNote(it) } ?: LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule) }; return }
+    if (c == null) { Screen("작업방", onBack = { nav.back() }) { err?.let { ErrorNote(it) } ?: GlassProgress(Modifier.fillMaxWidth()) }; return }
     val run = remember(c.id) { WorkRuns.get(c) }
     val msgs by run.messages.collectAsStateWithLifecycle()
     val phase by run.phase.collectAsStateWithLifecycle()
@@ -128,12 +128,12 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     }, bottom = {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip("ASTRA가 배정", mode == Mode.Auto, { mode = Mode.Auto })
-                Chip("함께 만들기", mode == Mode.Team, { mode = Mode.Team })
-                c.team.forEach { k -> Chip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { mode = Mode.Direct; target = k }, leading = { AgentFace(k, 18.dp) }) }
+                GlassChip("ASTRA가 배정", mode == Mode.Auto, { mode = Mode.Auto })
+                GlassChip("함께 만들기", mode == Mode.Team, { mode = Mode.Team })
+                c.team.forEach { k -> GlassChip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { mode = Mode.Direct; target = k }, leading = { AgentFace(k, 18.dp) }) }
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Field(text, { text = it }, when (mode) {
+                GlassField(text, { text = it }, when (mode) {
                     Mode.Auto -> "무엇을 할까요? 잘하는 AI에게 맡길게요"
                     Mode.Team -> "함께 만들 것: 예) 2048 같은 퍼즐 게임"
                     Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
@@ -152,13 +152,13 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
                         if (p.agent == "astra") Orb(28.dp, thinking = true) else AgentFace(p.agent, 28.dp)
                         Text("  ${if (p.agent == "astra") "ASTRA" else Agents.get(p.agent)?.name}: ${p.what}…", color = t.muted, style = MaterialTheme.typography.bodySmall)
                     }
-                    is WorkPhase.PlanReady -> Card(Modifier.fillMaxWidth(), tint = t.accent.copy(alpha = 0.1f)) {
+                    is WorkPhase.PlanReady -> GlassCard(Modifier.fillMaxWidth(), tint = t.accent.copy(alpha = 0.1f)) {
                         Text("이 계획대로 진행할까요?", color = t.ink, style = MaterialTheme.typography.titleSmall)
                         Text("AI ${p.plan.map { it.agent }.distinct().size}개가 ${p.plan.size}단계로 만들어요. 예상 약 ${"%,.0f".format(p.estKrw)}원이 각 회사 계정에 청구돼요.",
                             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Btn("진행", { run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, Modifier.weight(1f), kind = Kind.Accent)
-                            Btn("취소", { run.phase.value = WorkPhase.Idle }, Modifier.weight(1f), kind = Kind.Quiet)
+                            GlassBtn("진행", { run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, Modifier.weight(1f), kind = Kind.Accent)
+                            GlassBtn("취소", { run.phase.value = WorkPhase.Idle }, Modifier.weight(1f), kind = Kind.Quiet)
                         }
                     }
                     is WorkPhase.Failed -> ErrorNote("${p.agent?.let { (Agents.get(it)?.name ?: it) + ": " } ?: ""}${p.error}")
@@ -183,7 +183,7 @@ private fun WorkBubble(m: Message, onOpen: (Made) -> Unit) {
     Column {
         Bubble(m.copy(content = if (m.status == "failed") "작업하지 못했어요: ${m.error?.str("message") ?: ""}" else step + m.content))
         files.forEach { f ->
-            Card(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth(), onClick = { onOpen(f) }, pad = 10.dp) {
+            GlassCard(Modifier.padding(start = 40.dp, top = 6.dp).fillMaxWidth(), onClick = { onOpen(f) }, pad = 10.dp) {
                 if (f.mime.startsWith("image/") && f.mime != "image/svg+xml") {
                     val bmp = remember(f.path) { runCatching { BitmapFactory.decodeFile(f.path)?.asImageBitmap() }.getOrNull() }
                     if (bmp != null) Image(bmp, f.name, Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(t.cardShape()), contentScale = ContentScale.Fit)

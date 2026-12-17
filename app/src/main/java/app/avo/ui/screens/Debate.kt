@@ -103,40 +103,40 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     Screen("새 토론", onBack = { nav.back() }, bottom = {
         Column(Modifier.padding(18.dp)) {
             if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
-            Btn("토론 시작", ::precheck, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = topic.isNotBlank() && team.size >= 2, busy = busy)
+            GlassBtn("토론 시작", ::precheck, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = topic.isNotBlank() && team.size >= 2, busy = busy)
             if (team.size < 2) Text("AI를 두 개 이상 골라 주세요", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         }
     }) {
-        SectionLabel("주제")
-        Field(topic, { topic = it }, "예: 주 4일제를 도입해야 할까?", singleLine = false, minLines = 3)
-        SectionLabel("참여 AI · ${team.size}명")
+        GlassSection("주제")
+        GlassField(topic, { topic = it }, "예: 주 4일제를 도입해야 할까?", singleLine = false, minLines = 3)
+        GlassSection("참여 AI · ${team.size}명")
         if (ready.isEmpty()) Empty("연결된 AI가 없어요", "먼저 AI를 연결해 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ready.forEach { a ->
                 val on = a.key in team
-                Chip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) })
+                GlassChip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) })
             }
-            Chip("+ 연결", false, { nav.go(Route.Agents) })
+            GlassChip("+ 연결", false, { nav.go(Route.Agents) })
         }
-        SectionLabel("라운드 · $rounds")
+        GlassSection("라운드 · $rounds")
         Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..5f, steps = 3,
-            colors = SliderDefaults.colors(thumbColor = t.accent, activeTrackColor = t.accent, inactiveTrackColor = t.rule2))
+            colors = glassSliderColors())
         Text("AI마다 라운드당 한 번씩 말하고, 마지막에 ASTRA가 결론을 써요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
         if (projects.isNotEmpty()) {
-            SectionLabel("프로젝트")
+            GlassSection("프로젝트")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("없음", project == null, { project = null })
-                projects.forEach { p -> Chip(p.name, project == p.id, { project = p.id }) }
+                GlassChip("없음", project == null, { project = null })
+                projects.forEach { p -> GlassChip(p.name, project == p.id, { project = p.id }) }
             }
         }
         if (Prefs.tool("search") != "off") {
-            SectionLabel("도구")
+            GlassSection("도구")
             Row2("웹 검색", "Gemini·Claude·GPT가 최신 자료를 찾아 출처와 함께 말해요. 답이 조금 느려지고 비용이 늘어요.", trailing = {
-                Switch(web, { web = it }, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk))
+                GlassSwitch(web, { web = it })
             })
         }
         val est = DebateRun.estimateKrw(team, rounds) * (if (web) 1.6 else 1.0)
-        Card(Modifier.fillMaxWidth().padding(top = 22.dp), tint = t.wash) {
+        GlassCard(Modifier.fillMaxWidth().padding(top = 22.dp), tint = t.wash) {
             Text("예상 비용", color = t.muted, style = MaterialTheme.typography.labelSmall)
             Text(if (est > 0) "약 ${"%,.0f".format(est)}원" else "API 호출 없음 (초대 AI만)", color = t.ink, style = MaterialTheme.typography.titleMedium)
             Text("실제 비용은 각 회사 요금과 답 길이에 따라 달라요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
@@ -187,12 +187,12 @@ fun DebateScreen(nav: Navigator, id: String) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             when {
                 phase is Phase.Done || (c?.status == "done" && run == null) ->
-                    Btn("ASTRA 결론 보기", { nav.replace(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
+                    GlassBtn("ASTRA 결론 보기", { nav.replace(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
                 running -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Field(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
+                    GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
                     IconButton({ if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }) { Icon(Icons.AutoMirrored.Rounded.Send, "보내기", tint = t.accent) }
                 }
-                c != null && c.status != "done" -> Btn("이어서 진행 (유료 호출)", {
+                c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
                     val r = Runs.debate(c); run = r; r.start(resume = true)
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
             }
@@ -201,7 +201,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         PhaseBar(phase, spent)
         if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
         if (err != null) ErrorNote(err!!)
-        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> Chip(v.label, v == view, { view = v }) } }
+        Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
             View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -244,13 +244,13 @@ private fun PhaseBar(p: Phase, spent: Double) {
         is Phase.Failed -> "멈췄어요: ${p.error}" to false
         Phase.Idle -> return
     }
-    Card(Modifier.fillMaxWidth().padding(top = 4.dp), pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else t.paper2) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else t.paper2) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Orb(30.dp, thinking = think)
             Text(txt, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f).padding(start = 8.dp))
             if (spent > 0) Text("${"%,.0f".format(spent)}원", color = t.muted, style = MaterialTheme.typography.labelSmall)
         }
-        if (think) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = t.accent, trackColor = t.rule)
+        if (think) GlassProgress(Modifier.fillMaxWidth().padding(top = 8.dp))
     }
 }
 
@@ -261,14 +261,14 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
     var text by remember(p.agent, p.round) { mutableStateOf("") }
     var copied by remember(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
-    Card(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
         Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall)
         Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${name}가 직접 보내면 자동으로 들어와요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        Btn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
+        GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
-        Field(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        Btn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
+        GlassBtn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
 }
 
@@ -371,20 +371,20 @@ fun ResultScreen(nav: Navigator, id: String) {
         }
     }) {
         if (err != null) ErrorNote(err!!)
-        if (c == null) { LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule); return@Screen }
+        if (c == null) { GlassProgress(Modifier.fillMaxWidth()); return@Screen }
         Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        Card(Modifier.fillMaxWidth().padding(top = 14.dp), tint = t.wash2) {
+        GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), tint = t.wash2) {
             Row(verticalAlignment = Alignment.CenterVertically) { Orb(40.dp); Text("  결론", color = t.accent, style = MaterialTheme.typography.labelLarge) }
             Text(summary ?: if (c.status == "stopped") "중단된 토론이라 결론이 없어요." else "결론이 아직 없어요.", color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 10.dp))
             if (conf != null) {
                 Text("확신도 $conf%", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 12.dp))
-                LinearProgressIndicator({ conf / 100f }, Modifier.fillMaxWidth().padding(top = 4.dp), color = t.accent, trackColor = t.rule)
+                GlassProgress(Modifier.padding(top = 6.dp), frac = conf / 100f)
             }
         }
         listOf("agree" to "합의한 점", "disagree" to "남은 쟁점", "next" to "다음 할 일").forEach { (key, label) ->
             val items = list(key)
             if (items.isNotEmpty()) {
-                SectionLabel(label)
+                GlassSection(label)
                 items.forEach { s -> Row(Modifier.padding(bottom = 8.dp)) {
                     Box(Modifier.padding(top = 8.dp).size(6.dp).clip(CircleShape).background(when (key) { "agree" -> t.ok; "disagree" -> t.err; else -> t.accent }))
                     Text(s, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 10.dp))
@@ -393,12 +393,12 @@ fun ResultScreen(nav: Navigator, id: String) {
         }
         k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(18.dp))
-        Btn("토론 다시 보기", { nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
+        GlassBtn("토론 다시 보기", { nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Btn("기억에 저장", {
+            GlassBtn("기억에 저장", {
                 scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
             }, Modifier.weight(1f), kind = Kind.Quiet, enabled = summary != null)
-            Btn("공유", {
+            GlassBtn("공유", {
                 val text = buildString {
                     appendLine("[a:vo] ${c.topic ?: c.title}"); appendLine(); appendLine(summary ?: "")
                     list("agree").forEach { appendLine("✓ $it") }; list("disagree").forEach { appendLine("△ $it") }; list("next").forEach { appendLine("→ $it") }
@@ -407,7 +407,7 @@ fun ResultScreen(nav: Navigator, id: String) {
             }, Modifier.weight(1f), kind = Kind.Quiet)
         }
         savedNote?.let { Text(it, color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
-        Btn("이 주제로 이어서 토론", { nav.go(Route.NewDebate(c.project_id, (c.topic ?: c.title) + "\n(이전 결론: ${summary ?: "-"})")) }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent)
+        GlassBtn("이 주제로 이어서 토론", { nav.go(Route.NewDebate(c.project_id, (c.topic ?: c.title) + "\n(이전 결론: ${summary ?: "-"})")) }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent)
         Spacer(Modifier.height(24.dp))
     }
 }

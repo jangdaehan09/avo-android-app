@@ -40,19 +40,19 @@ fun HistoryScreen(nav: Navigator) {
         }.onFailure { err = errText(it); convs = convs ?: emptyList() }
     }
     Screen("기록", onBack = { nav.back() }, tab = Tab.Rooms, nav = nav) {
-        Field(q, { q = it }, "제목, 주제, 발언 검색", Modifier.padding(top = 6.dp))
+        GlassField(q, { q = it }, "제목, 주제, 발언 검색", Modifier.padding(top = 6.dp))
         if (Prefs.recentSearches.isNotEmpty() && q.isBlank()) FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Prefs.recentSearches.forEach { s -> Chip(s, false, { q = s }) }
+            Prefs.recentSearches.forEach { s -> GlassChip(s, false, { q = s }) }
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("전체", kind == null, { kind = null }); Chip("토론", kind == "debate", { kind = "debate" }); Chip("대화", kind == "chat", { kind = "chat" }); Chip("작업", kind == "work", { kind = "work" })
-            Chip("★", favOnly, { favOnly = !favOnly })
+            GlassChip("전체", kind == null, { kind = null }); GlassChip("토론", kind == "debate", { kind = "debate" }); GlassChip("대화", kind == "chat", { kind = "chat" }); GlassChip("작업", kind == "work", { kind = "work" })
+            GlassChip("★", favOnly, { favOnly = !favOnly })
         }
         if (err != null) Box(Modifier.padding(top = 10.dp)) { ErrorNote(err!!) { rev++ } }
         val list = convs?.filter { !favOnly || it.favorite }
-        SectionLabel("대화 · ${list?.size ?: 0}")
+        GlassSection("대화 · ${list?.size ?: 0}")
         when {
-            list == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule)
+            list == null -> GlassProgress(Modifier.fillMaxWidth())
             list.isEmpty() -> Empty(if (q.isBlank()) "기록이 없어요" else "‘$q’ 결과가 없어요", "다른 말로 찾아보세요.")
             else -> list.forEach { c ->
                 Box { ConvRow(c) {
@@ -64,8 +64,8 @@ fun HistoryScreen(nav: Navigator) {
             }
         }
         if (hits.isNotEmpty()) {
-            SectionLabel("발언 · ${hits.size}")
-            hits.forEach { m -> Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Debate(m.conversation_id)) /* opens read-only; work rooms open from the list above */ }, pad = 12.dp) {
+            GlassSection("발언 · ${hits.size}")
+            hits.forEach { m -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Debate(m.conversation_id)) /* opens read-only; work rooms open from the list above */ }, pad = 12.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(m.author, 24.dp); Text("  ${Agents.get(m.author)?.name ?: m.author} · ${ago(m.created_at)}", color = t.muted, style = MaterialTheme.typography.labelSmall) }
                 Text(m.content, color = t.ink, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
             } }
@@ -95,9 +95,9 @@ fun ProjectsScreen(nav: Navigator) {
         Text("관련 토론과 기억을 한곳에 묶어요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
         if (err != null) ErrorNote(err!!) { rev++ }
         when {
-            list == null -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = t.accent, trackColor = t.rule)
+            list == null -> GlassProgress(Modifier.fillMaxWidth())
             list!!.isEmpty() -> Empty("프로젝트가 없어요", "주제별로 토론을 모아 보세요.", "만들기") { adding = true }
-            else -> list!!.forEach { p -> Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Project(p.id)) }) {
+            else -> list!!.forEach { p -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { nav.go(Route.Project(p.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(CircleShape).background(hex(p.color)))
                     Text("  ${p.name}", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
@@ -110,7 +110,7 @@ fun ProjectsScreen(nav: Navigator) {
     if (adding) AlertDialog(onDismissRequest = { adding = false }, containerColor = t.paper2, shape = t.cardShape(),
         title = { Text("새 프로젝트", color = t.ink) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Field(name, { name = it }, "이름"); Field(goal, { goal = it }, "목표 (선택)", singleLine = false)
+            GlassField(name, { name = it }, "이름"); GlassField(goal, { goal = it }, "목표 (선택)", singleLine = false)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PROJECT_COLORS.forEach { c ->
                 Box(Modifier.size(26.dp).clip(CircleShape).background(Color(c)).border(if (c == color) 2.dp else 0.dp, t.ink, CircleShape).clickable { color = c }) } }
         } },
@@ -140,11 +140,11 @@ fun ProjectScreen(nav: Navigator, id: String) {
     Screen(p?.name ?: "프로젝트", onBack = { nav.back() }, actions = { IconButton({ del = true }) { Icon(Icons.Rounded.DeleteOutline, "삭제", tint = t.muted) } }) {
         if (err != null) ErrorNote(err!!)
         p?.goal?.let { Text(it, color = t.ink2, modifier = Modifier.padding(vertical = 6.dp)) }
-        Btn("이 프로젝트에서 토론", { nav.go(Route.NewDebate(id)) }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent)
-        SectionLabel("토론 · ${convs.size}")
+        GlassBtn("이 프로젝트에서 토론", { nav.go(Route.NewDebate(id)) }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent)
+        GlassSection("토론 · ${convs.size}")
         if (convs.isEmpty()) Text("아직 없어요", color = t.muted)
         convs.forEach { c -> ConvRow(c) { nav.go(if (c.kind == "chat") Route.Chat(c.id) else if (c.kind == "work") Route.Work(c.id) else if (c.status == "done") Route.Result(c.id) else Route.Debate(c.id)) } }
-        SectionLabel("프로젝트 기억 · ${mems.size}")
+        GlassSection("프로젝트 기억 · ${mems.size}")
         mems.forEach { m -> Text("· ${m.content}", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 6.dp)) }
         Spacer(Modifier.height(24.dp))
     }
@@ -167,34 +167,34 @@ fun MemoryScreen(nav: Navigator) {
     fun act(block: suspend () -> Unit) = scope.launch { runCatching { block() }.onFailure { err = errText(it) }; rev++ }
     Screen("기억", onBack = { nav.back() }) {
         Row2("기억 쓰기", "ASTRA가 토론에서 기억할 점을 제안해요. 승인한 것만 남아요.", trailing = {
-            Switch(on, { on = it; Prefs.memoryOn = it }, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk))
+            GlassSwitch(on, { on = it; Prefs.memoryOn = it })
         })
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Field(add, { add = it }, "직접 추가: 예) 나는 짧은 결론을 좋아해", Modifier.weight(1f))
+            GlassField(add, { add = it }, "직접 추가: 예) 나는 짧은 결론을 좋아해", Modifier.weight(1f))
             IconButton({ if (add.isNotBlank()) { val c = add.trim(); add = ""; act { Supa.addMemory(Memory(content = c.take(500), source = "직접", status = "saved")) } } }) { Icon(Icons.Rounded.Add, "추가", tint = t.accent) }
         }
         if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { rev++ } }
         val l = list
-        if (l == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp), color = t.accent, trackColor = t.rule)
+        if (l == null) GlassProgress(Modifier.fillMaxWidth().padding(top = 12.dp))
         else {
             val pending = l.filter { it.status == "pending" }
             if (pending.isNotEmpty()) {
-                SectionLabel("승인 대기 · ${pending.size}")
-                pending.forEach { m -> Card(Modifier.fillMaxWidth().padding(bottom = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
+                GlassSection("승인 대기 · ${pending.size}")
+                pending.forEach { m -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), tint = t.accent.copy(alpha = 0.08f)) {
                     Text(m.content, color = t.ink, style = MaterialTheme.typography.bodyMedium)
                     Row { TextButton({ act { Supa.patchMemory(m.id, mapOf("status" to "saved")) } }) { Text("기억하기", color = t.accent) }
                         TextButton({ act { Supa.deleteMemory(m.id) } }) { Text("버리기", color = t.ink2) } }
                 } }
             }
             val kept = l.filter { it.status != "pending" }
-            SectionLabel("기억 · ${kept.size}")
+            GlassSection("기억 · ${kept.size}")
             if (kept.isEmpty()) Empty("기억이 없어요", "토론 결론이나 메시지를 길게 눌러 저장할 수 있어요.")
             kept.forEach { m -> Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(m.content, color = if (m.enabled) t.ink else t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(m.enabled, { v -> act { Supa.patchMemory(m.id, mapOf("enabled" to v)) } }, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk))
+                GlassSwitch(m.enabled, { v -> act { Supa.patchMemory(m.id, mapOf("enabled" to v)) } })
                 IconButton({ act { Supa.deleteMemory(m.id) } }) { Icon(Icons.Rounded.Close, "삭제", tint = t.muted) }
             }; Divider() }
-            if (kept.isNotEmpty()) Btn("모든 기억 지우기", { wipe = true }, Modifier.fillMaxWidth().padding(top = 18.dp), kind = Kind.Quiet)
+            if (kept.isNotEmpty()) GlassBtn("모든 기억 지우기", { wipe = true }, Modifier.fillMaxWidth().padding(top = 18.dp), kind = Kind.Quiet)
         }
         Spacer(Modifier.height(24.dp))
     }
