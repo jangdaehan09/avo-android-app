@@ -1,0 +1,503 @@
+[00:39:28] ===== SCRIPTED =====
+[00:39:52] first run title=? sig=['ASTRA', 'GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지', 'a:vo', 'intelligence, in motion.', '다음', '여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.']
+[00:40:19] onboarding back -> went to page 1
+[00:40:39] launch route=home theme=graphite focus=Window{27e88dd u0 app.avo.debug/app.avo.MainActivity}
+[00:42:20] tabs path=['늦은 시간이네요', 'AI', '설정', '기록', 'AI'] backs=['늦은 시간이네요', 'EXITED']
+[00:42:34] launch route=new theme=graphite focus=Window{86c9058 u0 app.avo.debug/app.avo.MainActivity}
+[00:43:36] launch route=home theme=graphite focus=Window{399131d u0 app.avo.debug/app.avo.MainActivity}
+[00:44:54] launch route=settings theme=white focus=Window{5cb8bd7 u0 app.avo.debug/app.avo.MainActivity}
+[00:45:25] launch route=home theme=graphite focus=Window{e4dab8e u0 app.avo.debug/app.avo.MainActivity}
+[00:46:29] launch route=settings theme=graphite focus=Window{d3964f4 u0 app.avo.debug/app.avo.MainActivity}
+[00:47:09] launch route=home theme=graphite focus=Window{3f091da u0 app.avo.debug/app.avo.MainActivity}
+[00:47:12] ===== EXPLORE home-graphite =====
+[00:47:27] launch route=home theme=graphite focus=Window{238ca10 u0 app.avo.debug/app.avo.MainActivity}
+[00:48:29] home-graphite p0 tap '설정 A' -> NAV 설정 back=returned diff=23.83
+[00:49:22] home-graphite p0 tap '알림' -> NAV 알림 back=WRONG: 알림 diff=24.47
+[00:50:55] home-graphite p0 tap '맞는 AI 자동 배정' -> NAV 새 작업방 back=returned diff=23.33
+[00:51:22] home-graphite p0 tap '무엇이든 묻기' -> VISUAL CHANGE   diff=10.89
+[00:52:20] home-graphite p0 tap '코딩 도우미' -> NO VISIBLE EFFECT   diff=0.71
+[00:53:08] home-graphite p0 tap '이미지 만들기' -> NO VISIBLE EFFECT   diff=0.18
+[00:53:54] home-graphite p0 tap '하루 계획' -> NO VISIBLE EFFECT   diff=0.6
+[00:54:25] home-graphite p0 tap '기획서 초안' -> NO VISIBLE EFFECT   diff=0.67
+[00:55:14] home-graphite p0 tap '뉴스 정리' -> VISUAL CHANGE   diff=10.97
+[00:55:42] home-graphite p0 tap 'ASTRA 코어 결론 0 · 진행 중 0 ON' -> NAV AI back=WRONG: AI diff=26.49
+[00:55:58] launch route=home theme=graphite focus=Window{738d0bb u0 app.avo.debug/app.avo.MainActivity}
+[00:57:03] home-graphite p0 tap 'ON' -> CHANGED PAGE TEXT   diff=0.78
+[00:57:41] home-graphite p0 tap '@(537, 1893)' -> CHANGED PAGE TEXT   diff=71.62
+[00:58:37] home-graphite p0 tap '음성' -> NAV 음성 back=returned diff=80.06
+[00:58:37] home-graphite '홈' disabled
+[00:59:54] home-graphite p0 tap '기록' -> NAV 기록 back=WRONG: 기록 diff=21.92
+[01:00:22] home-graphite p0 tap 'AI' -> NAV AI back=WRONG: AI diff=26.4
+[01:01:22] home-graphite p0 tap '설정' -> NAV 설정 back=returned diff=23.86
+[01:01:36] launch route=home theme=graphite focus=Window{c9cf500 u0 app.avo.debug/app.avo.MainActivity}
+[01:01:43] home-graphite: page 1 adds nothing, stop
+[01:01:43] ===== EXPLORE settings-graphite =====
+[01:01:57] launch route=settings theme=graphite focus=Window{b547a37 u0 app.avo.debug/app.avo.MainActivity}
+[01:02:15] settings-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[01:02:31] settings-graphite p0 tap '테마 그래파이트' -> NAV 테마 back=returned diff=45.35
+[01:02:48] settings-graphite p0 tap '테마 스튜디오 내 색과 모서리로 만들기' -> NAV 테마 스튜디오 back=returned diff=28.63
+[01:02:58] settings-graphite p0 tap '배경 효과 눈, 낙엽, 균열 같은 테마 효과' -> CHANGED PAGE TEXT   diff=11.14
+[01:03:08] settings-graphite p0 tap '@(914, 1005)' -> VISUAL CHANGE   diff=11.14
+[01:03:18] settings-graphite p0 tap '은은하게' -> VISUAL CHANGE   diff=1.71
+[01:03:28] settings-graphite p0 tap '보통' -> VISUAL CHANGE   diff=1.71
+[01:03:38] settings-graphite p0 tap '가득' -> NO VISIBLE EFFECT   diff=1.4
+[01:03:52] settings-graphite p0 tap '움직임 줄이기 화면 전환과 효과를 최소로' -> VISUAL CHANGE   diff=6.95
+[01:04:10] settings-graphite p0 tap '@(914, 1288)' -> VISUAL CHANGE   diff=5.27
+[01:04:20] settings-graphite p0 tap '진동 버튼을 누를 때 살짝' -> NO VISIBLE EFFECT   diff=0.31
+[01:04:30] settings-graphite p0 tap '@(914, 1448)' -> NO VISIBLE EFFECT   diff=0.31
+[01:04:54] settings-graphite p0 tap '홈' -> VISUAL CHANGE   diff=24.36
+[01:05:26] launch route=settings theme=graphite focus=Window{fcb659d u0 app.avo.debug/app.avo.MainActivity}
+[01:06:35] settings-graphite p0 tap '기록' -> NAV 기록 back=WRONG: 늦은 시간이네요 diff=23.06
+[01:07:10] launch route=settings theme=graphite focus=Window{3883e5d u0 app.avo.debug/app.avo.MainActivity}
+[01:07:48] settings-graphite p0 tap 'AI' -> NAV AI back=WRONG: 늦은 시간이네요 diff=24.92
+[01:07:48] settings-graphite '설정' disabled
+[01:08:02] launch route=settings theme=graphite focus=Window{7c086ed u0 app.avo.debug/app.avo.MainActivity}
+[01:08:21] settings-graphite p1 tap '@(914, 933)' -> CHANGED PAGE TEXT   diff=12.31
+[01:08:32] settings-graphite p1 tap '@(914, 1216)' -> CHANGED PAGE TEXT   diff=0.32
+[01:08:47] launch route=settings theme=graphite focus=Window{b8d73d5 u0 app.avo.debug/app.avo.MainActivity}
+[01:08:53] settings-graphite MISS '@(914, 1376)'
+[01:09:06] launch route=settings theme=graphite focus=Window{cca229c u0 app.avo.debug/app.avo.MainActivity}
+[01:09:29] settings-graphite p2 tap '@(914, 867)' -> CHANGED PAGE TEXT   diff=12.81
+[01:09:45] launch route=settings theme=graphite focus=Window{1d618a3 u0 app.avo.debug/app.avo.MainActivity}
+[01:09:55] settings-graphite MISS '@(914, 1027)'
+[01:10:10] launch route=settings theme=graphite focus=Window{bbba517 u0 app.avo.debug/app.avo.MainActivity}
+[01:10:19] settings-graphite MISS '@(914, 1187)'
+[01:10:33] launch route=settings theme=graphite focus=Window{d9ebd8b u0 app.avo.debug/app.avo.MainActivity}
+[01:11:01] settings-graphite p3 tap '버튼을 누를 때 살짝' -> NO VISIBLE EFFECT   diff=0.08
+[01:11:10] settings-graphite p3 tap '@(914, 236)' -> NO VISIBLE EFFECT   diff=0.0
+[01:11:27] settings-graphite p3 tap 'ASTRA 두뇌 자동 (참여 AI 중 API로 연결된 첫 AI)' -> NAV AI back=returned diff=20.98
+[01:11:44] settings-graphite p3 tap '도구 웹 검색, 이미지, 파일, 미리보기' -> NAV 도구 back=returned diff=25.67
+[01:11:44] ===== EXPLORE agents-graphite =====
+[01:11:58] launch route=agents theme=graphite focus=Window{ecbd762 u0 app.avo.debug/app.avo.MainActivity}
+[01:12:16] agents-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[01:12:33] agents-graphite p0 tap 'GPT 논리 정리' -> NAV GPT back=returned diff=21.61
+[01:12:50] agents-graphite p0 tap 'Gemini 자료 조사' -> NAV Gemini back=returned diff=21.99
+[01:13:07] agents-graphite p0 tap 'Claude 반론 검토' -> NAV Claude back=returned diff=21.67
+[01:13:24] agents-graphite p0 tap 'Grok 도발적 관점' -> NAV Grok back=returned diff=21.24
+[01:13:40] agents-graphite p0 tap 'DeepSeek 수치 검증' -> NAV DeepSeek back=returned diff=21.94
+[01:13:57] agents-graphite p0 tap '피클 아이디어' -> NAV 피클 back=returned diff=22.91
+[01:14:51] agents-graphite p0 tap '홈' -> NAV 늦은 시간이네요 back=EXITED APP diff=26.48
+[01:15:06] launch route=agents theme=graphite focus=Window{b4e1c02 u0 app.avo.debug/app.avo.MainActivity}
+[01:15:48] agents-graphite p0 tap '기록' -> NAV 기록 back=WRONG: 기록 diff=22.4
+[01:15:48] agents-graphite 'AI' disabled
+[01:16:23] launch route=agents theme=graphite focus=Window{68b291f u0 app.avo.debug/app.avo.MainActivity}
+[01:17:01] agents-graphite p0 tap '설정' -> NAV 설정 back=WRONG: 늦은 시간이네요 diff=24.92
+[01:17:15] launch route=agents theme=graphite focus=Window{8920b27 u0 app.avo.debug/app.avo.MainActivity}
+[01:17:35] agents-graphite p1 tap '@(540, 2018)' -> NO VISIBLE EFFECT   diff=0.0
+[01:17:48] launch route=agents theme=graphite focus=Window{b8c32eb u0 app.avo.debug/app.avo.MainActivity}
+[01:18:19] agents-graphite p2 tap '클로드 듀엣 두 시각 비교' -> NAV 클로드 듀엣 back=returned diff=24.63
+[01:18:36] agents-graphite p2 tap '닷 핵심 요약' -> NAV 닷 back=returned diff=24.52
+[01:18:53] agents-graphite p2 tap '그록봇' -> NAV 그록봇 back=returned diff=24.59
+[01:19:06] launch route=agents theme=graphite focus=Window{61ad6f4 u0 app.avo.debug/app.avo.MainActivity}
+[01:19:20] agents-graphite: page 3 adds nothing, stop
+[01:19:20] ===== EXPLORE agent-graphite =====
+[01:19:33] launch route=agent theme=graphite focus=Window{9b7adb3 u0 app.avo.debug/app.avo.MainActivity}
+[01:19:51] agent-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[01:20:01] agent-graphite p0 tap 'API 키' -> NO VISIBLE EFFECT   diff=0.0
+[01:20:11] agent-graphite p0 tap '초대 링크' -> CHANGED PAGE TEXT   diff=16.29
+[01:20:20] agent-graphite p0 tap '초대 프롬프트' -> CHANGED PAGE TEXT   diff=13.26
+[01:20:36] launch route=agent theme=graphite focus=Window{b920ca4 u0 app.avo.debug/app.avo.MainActivity}
+[01:20:48] agent-graphite p0 tap 'sk-ant-…' -> VISUAL CHANGE   diff=66.75
+[01:21:03] agent-graphite '키 발급 페이지 열기 ↗' -> LEFT APP (Window{828577d u0 com.android.chrome/org.chromium.chrome.bro), back returned
+[01:21:03] agent-graphite '키 확인 (무료)' disabled
+[01:21:17] launch route=agent theme=graphite focus=Window{9be0660 u0 app.avo.debug/app.avo.MainActivity}
+[01:21:22] agent-graphite: page 1 adds nothing, stop
+[01:21:22] ===== EXPLORE new-graphite =====
+[01:21:36] launch route=new theme=graphite focus=Window{324eba6 u0 app.avo.debug/app.avo.MainActivity}
+[01:23:06] new-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.04
+[01:23:41] new-graphite p0 tap '예: 주 4일제를 도입해야 할까?' -> CHANGED PAGE TEXT   diff=66.32
+[01:24:02] launch route=new theme=graphite focus=Window{be703c3 u0 app.avo.debug/app.avo.MainActivity}
+[01:24:38] new-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=25.41
+[01:25:12] new-graphite p0 tap '+ 연결' -> NAV AI back=returned diff=25.42
+[01:25:12] new-graphite '토론 시작' disabled
+[01:25:26] launch route=new theme=graphite focus=Window{4554f66 u0 app.avo.debug/app.avo.MainActivity}
+[01:26:45] new-graphite p1 tap '@(540, 256)' -> CHANGED PAGE TEXT   diff=72.29
+[01:26:59] launch route=new theme=graphite focus=Window{adea080 u0 app.avo.debug/app.avo.MainActivity}
+[01:28:33] new-graphite p2 tap '@(914, 1441)' -> NO VISIBLE EFFECT   diff=0.31
+[01:28:47] launch route=new theme=graphite focus=Window{a5b4151 u0 app.avo.debug/app.avo.MainActivity}
+[01:29:09] new-graphite: page 3 adds nothing, stop
+[01:29:09] ===== EXPLORE newwork-graphite =====
+[01:29:23] launch route=newwork theme=graphite focus=Window{1d6e12a u0 app.avo.debug/app.avo.MainActivity}
+[01:30:48] newwork-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.25
+[01:31:21] newwork-graphite p0 tap '예: 우리 카페 브랜딩, 퍼즐 게임 만들기' -> CHANGED PAGE TEXT   diff=64.48
+[01:31:41] launch route=newwork theme=graphite focus=Window{8413309 u0 app.avo.debug/app.avo.MainActivity}
+[01:32:20] newwork-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=26.18
+[01:32:20] newwork-graphite '작업방 만들기' disabled
+[01:32:34] launch route=newwork theme=graphite focus=Window{d9256e6 u0 app.avo.debug/app.avo.MainActivity}
+[01:32:48] newwork-graphite: page 1 adds nothing, stop
+[01:32:48] ===== EXPLORE newchat-graphite =====
+[01:33:02] launch route=newchat theme=graphite focus=Window{dc9bd6b u0 app.avo.debug/app.avo.MainActivity}
+[01:34:22] newchat-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.24
+[01:34:54] newchat-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=24.56
+[01:35:08] launch route=newchat theme=graphite focus=Window{250ef2 u0 app.avo.debug/app.avo.MainActivity}
+[01:35:19] newchat-graphite: page 1 adds nothing, stop
+[01:35:19] ===== EXPLORE voice-graphite =====
+[01:35:32] launch route=voice theme=graphite focus=Window{504bc91 u0 app.avo.debug/app.avo.MainActivity}
+[01:36:51] voice-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.2
+[01:37:25] voice-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=23.88
+[01:37:39] launch route=voice theme=graphite focus=Window{7916b36 u0 app.avo.debug/app.avo.MainActivity}
+[01:37:48] voice-graphite: page 1 adds nothing, stop
+[01:37:48] ===== EXPLORE history-graphite =====
+[01:38:02] launch route=history theme=graphite focus=Window{a0c96fc u0 app.avo.debug/app.avo.MainActivity}
+[01:39:44] history-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.08
+[01:40:44] history-graphite p0 tap '프로젝트' -> NAV 프로젝트 back=returned diff=14.84
+[01:41:30] history-graphite p0 tap '제목, 주제, 발언 검색' -> CHANGED PAGE TEXT   diff=69.74
+[01:42:00] history-graphite p0 tap '전체' -> CHANGED PAGE TEXT   diff=0.0
+[01:42:39] history-graphite p0 tap '토론' -> CHANGED PAGE TEXT   diff=1.45
+[01:43:20] history-graphite p0 tap '대화' -> CHANGED PAGE TEXT   diff=1.37
+[01:43:46] history-graphite p0 tap '작업' -> CHANGED PAGE TEXT   diff=1.37
+[01:44:22] history-graphite p0 tap '★' -> CHANGED PAGE TEXT   diff=0.59
+[01:45:05] history-graphite p0 tap '다시 시도' -> CHANGED PAGE TEXT   diff=0.03
+[01:45:40] history-graphite p0 tap '홈' -> CHANGED PAGE TEXT   diff=82.98
+[01:45:40] history-graphite '기록' disabled
+[01:46:17] launch route=history theme=graphite focus=Window{c4ffc56 u0 app.avo.debug/app.avo.MainActivity}
+[01:47:04] history-graphite p0 tap 'AI' -> NAV AI back=WRONG: 늦은 시간이네요 diff=22.4
+[01:47:35] launch route=history theme=graphite focus=Window{eda988d u0 app.avo.debug/app.avo.MainActivity}
+[01:48:36] history-graphite p0 tap '설정' -> NAV 설정 back=WRONG: 늦은 시간이네요 diff=23.08
+[01:48:50] launch route=history theme=graphite focus=Window{97d2477 u0 app.avo.debug/app.avo.MainActivity}
+[01:49:09] history-graphite: page 1 adds nothing, stop
+[01:49:09] ===== EXPLORE projects-graphite =====
+[01:49:23] launch route=projects theme=graphite focus=Window{9500565 u0 app.avo.debug/app.avo.MainActivity}
+[01:50:46] projects-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.05
+[01:51:14] projects-graphite p0 tap '새 프로젝트' -> VISUAL CHANGE   diff=32.5
+[01:51:41] projects-graphite p0 tap '다시 시도' -> VISUAL CHANGE   diff=32.52
+[01:52:12] projects-graphite p0 tap '만들기' -> VISUAL CHANGE   diff=32.54
+[01:52:27] launch route=projects theme=graphite focus=Window{268e2ad u0 app.avo.debug/app.avo.MainActivity}
+[01:52:38] projects-graphite: page 1 adds nothing, stop
+[01:52:38] ===== EXPLORE memory-graphite =====
+[01:52:53] launch route=memory theme=graphite focus=Window{6d61146 u0 app.avo.debug/app.avo.MainActivity}
+[01:54:29] memory-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.14
+[01:55:18] memory-graphite p0 tap '@(914, 396)' -> NO VISIBLE EFFECT   diff=0.58
+[01:55:58] memory-graphite p0 tap '직접 추가: 예) 나는 짧은 결론을 좋아해' -> CHANGED PAGE TEXT   diff=66.01
+[01:56:25] memory-graphite p0 tap '추가' -> CHANGED PAGE TEXT   diff=0.03
+[01:56:52] memory-graphite p0 tap '다시 시도' -> CHANGED PAGE TEXT   diff=0.03
+[01:57:07] launch route=memory theme=graphite focus=Window{4efa1d3 u0 app.avo.debug/app.avo.MainActivity}
+[01:57:20] memory-graphite: page 1 adds nothing, stop
+[01:57:20] ===== EXPLORE themes-graphite =====
+[01:57:33] launch route=themes theme=graphite focus=Window{5e192b4 u0 app.avo.debug/app.avo.MainActivity}
+[01:57:50] themes-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[01:57:59] themes-graphite p0 tap '그래파이트' -> NO VISIBLE EFFECT   diff=0.0
+[01:58:08] themes-graphite p0 tap '화이트' -> VISUAL CHANGE   diff=113.0
+[01:58:17] themes-graphite p0 tap '스톤' -> VISUAL CHANGE   diff=41.66
+[01:58:26] themes-graphite p0 tap '미드나잇' -> VISUAL CHANGE   diff=102.49
+[01:58:35] themes-graphite p0 tap '크리스마스' -> VISUAL CHANGE   diff=30.95
+[01:58:44] themes-graphite p0 tap '할로윈' -> VISUAL CHANGE   diff=41.16
+[01:58:53] themes-graphite p0 tap '여름' -> VISUAL CHANGE   diff=114.54
+[01:59:02] themes-graphite p0 tap '봄' -> VISUAL CHANGE   diff=29.43
+[01:59:11] themes-graphite p0 tap '가을' -> VISUAL CHANGE   diff=110.44
+[01:59:20] themes-graphite p0 tap '자연' -> VISUAL CHANGE   diff=75.32
+[01:59:29] themes-graphite p0 tap '사이버' -> VISUAL CHANGE   diff=105.91
+[01:59:37] themes-graphite p0 tap '레트로' -> VISUAL CHANGE   diff=145.34
+[01:59:46] themes-graphite p0 tap '@(207, 2263)' -> NO VISIBLE EFFECT   diff=0.0
+[01:59:54] themes-graphite p0 tap '@(539, 2263)' -> NO VISIBLE EFFECT   diff=0.0
+[02:00:07] launch route=themes theme=graphite focus=Window{8b3d2e3 u0 app.avo.debug/app.avo.MainActivity}
+[02:00:26] themes-graphite p1 tap '럭셔리' -> VISUAL CHANGE   diff=41.48
+[02:00:34] themes-graphite p1 tap '균열' -> VISUAL CHANGE   diff=15.33
+[02:00:50] themes-graphite p1 tap '스튜디오 테마 바탕 테마를 고르고 색, 모서리, 효과를 바꿔요.' -> NAV 테마 스튜디오 back=returned diff=67.17
+[02:01:04] launch route=themes theme=graphite focus=Window{67d8ae0 u0 app.avo.debug/app.avo.MainActivity}
+[02:01:13] themes-graphite: page 2 adds nothing, stop
+[02:01:13] ===== EXPLORE studio-graphite =====
+[02:01:26] launch route=studio theme=graphite focus=Window{3aa68fa u0 app.avo.debug/app.avo.MainActivity}
+[02:01:44] studio-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[02:01:54] studio-graphite p0 tap '그래파이트' -> NO VISIBLE EFFECT   diff=0.0
+[02:02:03] studio-graphite p0 tap '화이트' -> VISUAL CHANGE   diff=170.49
+[02:02:12] studio-graphite p0 tap '스톤' -> CHANGED PAGE TEXT   diff=47.12
+[02:02:22] studio-graphite p0 tap '미드나잇' -> VISUAL CHANGE   diff=148.22
+[02:02:31] studio-graphite p0 tap '크리스마스' -> CHANGED PAGE TEXT   diff=35.91
+[02:02:41] studio-graphite p0 tap '할로윈' -> CHANGED PAGE TEXT   diff=34.05
+[02:02:50] studio-graphite p0 tap '여름' -> CHANGED PAGE TEXT   diff=169.72
+[02:03:00] studio-graphite p0 tap '봄' -> CHANGED PAGE TEXT   diff=24.05
+[02:03:09] studio-graphite p0 tap '가을' -> CHANGED PAGE TEXT   diff=167.39
+[02:03:18] studio-graphite p0 tap '자연' -> CHANGED PAGE TEXT   diff=125.96
+[02:03:27] studio-graphite p0 tap '사이버' -> CHANGED PAGE TEXT   diff=154.7
+[02:03:36] studio-graphite p0 tap '레트로' -> CHANGED PAGE TEXT   diff=200.54
+[02:03:44] studio-graphite p0 tap '럭셔리' -> CHANGED PAGE TEXT   diff=200.32
+[02:03:53] studio-graphite p0 tap '균열' -> VISUAL CHANGE   diff=20.36
+[02:04:01] studio-graphite p0 tap '@(116, 974)' -> NO VISIBLE EFFECT   diff=0.0
+[02:04:10] studio-graphite p0 tap '@(265, 974)' -> NO VISIBLE EFFECT   diff=0.53
+[02:04:18] studio-graphite p0 tap '@(414, 974)' -> NO VISIBLE EFFECT   diff=0.79
+[02:04:27] studio-graphite p0 tap '@(563, 974)' -> NO VISIBLE EFFECT   diff=0.46
+[02:04:35] studio-graphite p0 tap '@(712, 974)' -> NO VISIBLE EFFECT   diff=0.6
+[02:04:44] studio-graphite p0 tap '@(861, 974)' -> NO VISIBLE EFFECT   diff=0.29
+[02:04:52] studio-graphite p0 tap '@(116, 1123)' -> NO VISIBLE EFFECT   diff=0.49
+[02:05:01] studio-graphite p0 tap '@(265, 1123)' -> NO VISIBLE EFFECT   diff=0.46
+[02:05:09] studio-graphite p0 tap '@(414, 1123)' -> NO VISIBLE EFFECT   diff=0.3
+[02:05:18] studio-graphite p0 tap '@(563, 1123)' -> NO VISIBLE EFFECT   diff=0.96
+[02:05:26] studio-graphite p0 tap '없음' -> NO VISIBLE EFFECT   diff=1.17
+[02:05:35] studio-graphite p0 tap '액체 크롬' -> VISUAL CHANGE   diff=1.72
+[02:05:43] studio-graphite p0 tap '먼지' -> VISUAL CHANGE   diff=1.72
+[02:05:52] studio-graphite p0 tap '별' -> NO VISIBLE EFFECT   diff=1.18
+[02:06:00] studio-graphite p0 tap '눈' -> NO VISIBLE EFFECT   diff=1.02
+[02:06:09] studio-graphite p0 tap '꽃잎' -> NO VISIBLE EFFECT   diff=1.18
+[02:06:17] studio-graphite p0 tap '낙엽' -> NO VISIBLE EFFECT   diff=1.33
+[02:06:26] studio-graphite p0 tap '풀과 반딧불' -> VISUAL CHANGE   diff=1.89
+[02:06:34] studio-graphite p0 tap '그리드' -> VISUAL CHANGE   diff=2.06
+[02:06:34] ===== EXPLORE usage-graphite =====
+[02:06:47] launch route=usage theme=graphite focus=Window{7554c51 u0 app.avo.debug/app.avo.MainActivity}
+[02:07:06] usage-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[02:07:16] usage-graphite p0 tap '시작 전 비용 확인 토론 전에 예상 비용을 묻고 승인받아요' -> NO VISIBLE EFFECT   diff=0.32
+[02:07:26] usage-graphite p0 tap '@(914, 1255)' -> NO VISIBLE EFFECT   diff=0.32
+[02:07:39] launch route=usage theme=graphite focus=Window{999a32b u0 app.avo.debug/app.avo.MainActivity}
+[02:07:44] usage-graphite: page 1 adds nothing, stop
+[02:07:44] ===== EXPLORE tools-graphite =====
+[02:07:58] launch route=tools theme=graphite focus=Window{5b557f3 u0 app.avo.debug/app.avo.MainActivity}
+[02:08:16] tools-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[02:08:26] tools-graphite p0 tap '허용' -> NO VISIBLE EFFECT   diff=0.0
+[02:08:35] tools-graphite p0 tap '매번 묻기' -> VISUAL CHANGE   diff=1.93
+[02:08:45] tools-graphite p0 tap '끄기' -> CHANGED PAGE TEXT   diff=2.05
+[02:08:55] tools-graphite p0 tap '허용' -> CHANGED PAGE TEXT   diff=2.01
+[02:09:05] tools-graphite p0 tap '매번 묻기' -> CHANGED PAGE TEXT   diff=2.01
+[02:09:15] tools-graphite p0 tap '끄기' -> CHANGED PAGE TEXT   diff=2.17
+[02:09:24] tools-graphite p0 tap '허용' -> CHANGED PAGE TEXT   diff=0.0
+[02:09:34] tools-graphite p0 tap '끄기' -> CHANGED PAGE TEXT   diff=1.67
+[02:09:44] tools-graphite p0 tap '허용' -> CHANGED PAGE TEXT   diff=0.0
+[02:09:54] tools-graphite p0 tap '끄기' -> CHANGED PAGE TEXT   diff=1.71
+[02:10:07] launch route=tools theme=graphite focus=Window{2c6cac6 u0 app.avo.debug/app.avo.MainActivity}
+[02:10:12] tools-graphite: page 1 adds nothing, stop
+[02:10:12] ===== EXPLORE inbox-graphite =====
+[02:10:26] launch route=inbox theme=graphite focus=Window{260cffb u0 app.avo.debug/app.avo.MainActivity}
+[02:11:12] inbox-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.01
+[02:11:25] launch route=inbox theme=graphite focus=Window{9ea66db u0 app.avo.debug/app.avo.MainActivity}
+[02:11:33] inbox-graphite: page 1 adds nothing, stop
+[02:11:33] ===== EXPLORE login-graphite =====
+[02:11:47] launch route=login theme=graphite focus=Window{752f585 u0 app.avo.debug/app.avo.MainActivity}
+[02:13:14] login-graphite p0 tap 'you@example.com' -> NO VISIBLE EFFECT   diff=0.16
+[02:13:14] login-graphite skip '로그인 메일 받기'
+[02:13:27] launch route=login theme=graphite focus=Window{264a7b3 u0 app.avo.debug/app.avo.MainActivity}
+[02:13:36] login-graphite: page 1 adds nothing, stop
+[02:13:36] ===== EXPLORE otp-graphite =====
+[02:13:50] launch route=otp theme=graphite focus=Window{5097f03 u0 app.avo.debug/app.avo.MainActivity}
+[02:14:10] otp-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.01
+[02:14:20] otp-graphite p0 tap '@(540, 779)' -> VISUAL CHANGE   diff=56.54
+[02:14:20] otp-graphite skip '메일 다시 받기 (45초)'
+[02:14:33] launch route=otp theme=graphite focus=Window{dbec4f7 u0 app.avo.debug/app.avo.MainActivity}
+[02:14:44] otp-graphite skip '메일 다시 받기 (46초)'
+[02:14:57] launch route=otp theme=graphite focus=Window{14db09d u0 app.avo.debug/app.avo.MainActivity}
+[02:15:11] otp-graphite skip '메일 다시 받기 (42초)'
+[02:15:24] launch route=otp theme=graphite focus=Window{8da20a1 u0 app.avo.debug/app.avo.MainActivity}
+[02:15:42] otp-graphite skip '메일 다시 받기 (39초)'
+[02:15:42] ===== EXPLORE onboarding-graphite =====
+[02:15:55] launch route=onboarding theme=graphite focus=Window{54e056 u0 app.avo.debug/app.avo.MainActivity}
+[02:16:59] onboarding-graphite p0 tap '다음' -> NAV 시작 전에 알아둘 것 back=returned diff=15.91
+[02:17:14] launch route=onboarding theme=graphite focus=Window{53ce414 u0 app.avo.debug/app.avo.MainActivity}
+[02:17:24] onboarding-graphite: page 1 adds nothing, stop
+[02:17:24] ===== EXPLORE home-white =====
+[02:17:37] launch route=home theme=white focus=Window{744bbbc u0 app.avo.debug/app.avo.MainActivity}
+[02:18:43] home-white p0 tap '다음' -> NAV 기록 back=WRONG: 기록 diff=19.27
+[02:18:57] launch route=home theme=white focus=Window{810704f u0 app.avo.debug/app.avo.MainActivity}
+[02:19:21] home-white p1 tap '뒤로' -> VISUAL CHANGE   diff=19.05
+[02:19:41] home-white p1 tap 'GPT 논리 정리' -> NO VISIBLE EFFECT   diff=0.12
+[02:20:04] home-white p1 tap 'Gemini 자료 조사' -> NO VISIBLE EFFECT   diff=0.85
+[02:20:58] home-white p1 tap 'Claude 반론 검토' -> NAV 늦은 시간이네요 back=EXITED APP diff=2.42
+[02:21:14] launch route=home theme=white focus=Window{2f3b435 u0 app.avo.debug/app.avo.MainActivity}
+[02:21:35] launch route=home theme=white focus=Window{ed107c u0 app.avo.debug/app.avo.MainActivity}
+[02:21:43] home-white MISS 'Grok 도발적 관점'
+[02:22:00] launch route=home theme=white focus=Window{43dbee u0 app.avo.debug/app.avo.MainActivity}
+[02:22:21] launch route=home theme=white focus=Window{d3016b7 u0 app.avo.debug/app.avo.MainActivity}
+[02:22:27] home-white MISS 'DeepSeek 수치 검증'
+[02:22:45] launch route=home theme=white focus=Window{7e414da u0 app.avo.debug/app.avo.MainActivity}
+[02:23:04] home-white p1 tap '피클 아이디어' -> NAV 피클 back=returned diff=12.76
+[02:23:18] home-white p1 tap '홈' -> VISUAL CHANGE   diff=19.2
+[02:23:44] launch route=home theme=white focus=Window{6e39bc6 u0 app.avo.debug/app.avo.MainActivity}
+[02:24:27] home-white p1 tap '기록' -> NAV 기록 back=WRONG: 기록 diff=18.71
+[02:24:27] home-white 'AI' disabled
+[02:24:44] launch route=home theme=white focus=Window{25e1a8b u0 app.avo.debug/app.avo.MainActivity}
+[02:25:05] home-white p1 tap '설정' -> NAV 설정 back=WRONG: 설정 diff=11.44
+[02:25:19] launch route=home theme=white focus=Window{3af935a u0 app.avo.debug/app.avo.MainActivity}
+[02:26:10] home-white p2 tap '테마 화이트' -> NAV AI back=WRONG: AI diff=14.68
+[02:26:55] launch route=home theme=white focus=Window{b4b336e u0 app.avo.debug/app.avo.MainActivity}
+[02:27:19] launch route=home theme=white focus=Window{1bdffbd u0 app.avo.debug/app.avo.MainActivity}
+[02:27:30] home-white MISS '테마 스튜디오 내 색과 모서리로 만들기'
+[02:27:47] launch route=home theme=white focus=Window{718a395 u0 app.avo.debug/app.avo.MainActivity}
+[02:28:12] launch route=home theme=white focus=Window{ad18192 u0 app.avo.debug/app.avo.MainActivity}
+[02:28:22] home-white MISS '배경 효과 눈, 낙엽, 균열 같은 테마 효과'
+[02:28:39] launch route=home theme=white focus=Window{50d4864 u0 app.avo.debug/app.avo.MainActivity}
+[02:29:05] launch route=home theme=white focus=Window{35b2236 u0 app.avo.debug/app.avo.MainActivity}
+[02:29:38] home-white MISS '@(914, 1028)'
+[02:29:55] launch route=home theme=white focus=Window{c484b61 u0 app.avo.debug/app.avo.MainActivity}
+[02:30:47] launch route=home theme=white focus=Window{284377f u0 app.avo.debug/app.avo.MainActivity}
+[02:30:57] home-white MISS '은은하게'
+[02:31:13] launch route=home theme=white focus=Window{1b4d0d8 u0 app.avo.debug/app.avo.MainActivity}
+[02:32:05] launch route=home theme=white focus=Window{d4777df u0 app.avo.debug/app.avo.MainActivity}
+[02:32:15] home-white MISS '보통'
+[02:32:33] launch route=home theme=white focus=Window{56ecf70 u0 app.avo.debug/app.avo.MainActivity}
+[02:32:56] launch route=home theme=white focus=Window{71ea83f u0 app.avo.debug/app.avo.MainActivity}
+[02:33:07] home-white MISS '가득'
+[02:33:24] launch route=home theme=white focus=Window{467f250 u0 app.avo.debug/app.avo.MainActivity}
+[02:33:50] launch route=home theme=white focus=Window{7dd98c u0 app.avo.debug/app.avo.MainActivity}
+[02:33:59] home-white MISS '움직임 줄이기 화면 전환과 효과를 최소로'
+[02:34:15] launch route=home theme=white focus=Window{edd9ce u0 app.avo.debug/app.avo.MainActivity}
+[02:34:39] launch route=home theme=white focus=Window{6878699 u0 app.avo.debug/app.avo.MainActivity}
+[02:34:50] home-white MISS '@(914, 1358)'
+[02:35:07] launch route=home theme=white focus=Window{89a149 u0 app.avo.debug/app.avo.MainActivity}
+[02:35:29] launch route=home theme=white focus=Window{307bdde u0 app.avo.debug/app.avo.MainActivity}
+[02:35:40] home-white MISS '진동 버튼을 누를 때 살짝'
+[02:35:57] launch route=home theme=white focus=Window{43a40fc u0 app.avo.debug/app.avo.MainActivity}
+[02:36:20] launch route=home theme=white focus=Window{2dae855 u0 app.avo.debug/app.avo.MainActivity}
+[02:36:29] home-white MISS '@(914, 1565)'
+[02:36:43] launch route=home theme=white focus=Window{2710b08 u0 app.avo.debug/app.avo.MainActivity}
+[02:37:15] home-white p3 tap '클로드 듀엣 두 시각 비교' -> NAV 클로드 듀엣 back=returned diff=13.18
+[02:37:31] home-white p3 tap '닷 핵심 요약' -> NAV 닷 back=returned diff=12.82
+[02:37:40] home-white p3 tap '그록봇' -> NO VISIBLE EFFECT   diff=0.0
+[02:37:40] ===== EXPLORE settings-white =====
+[02:37:54] launch route=settings theme=white focus=Window{8ba741d u0 app.avo.debug/app.avo.MainActivity}
+[02:38:11] settings-white p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[02:38:27] settings-white p0 tap '테마 화이트' -> NAV 테마 back=returned diff=48.7
+[02:38:43] settings-white p0 tap '테마 스튜디오 내 색과 모서리로 만들기' -> NAV 테마 스튜디오 back=returned diff=18.75
+[02:38:52] settings-white p0 tap '배경 효과 눈, 낙엽, 균열 같은 테마 효과' -> CHANGED PAGE TEXT   diff=6.55
+[02:39:02] settings-white p0 tap '@(914, 1028)' -> VISUAL CHANGE   diff=6.55
+[02:39:12] settings-white p0 tap '은은하게' -> NO VISIBLE EFFECT   diff=0.26
+[02:39:21] settings-white p0 tap '보통' -> NO VISIBLE EFFECT   diff=0.25
+[02:39:31] settings-white p0 tap '가득' -> NO VISIBLE EFFECT   diff=0.21
+[02:39:52] settings-white p0 tap '움직임 줄이기 화면 전환과 효과를 최소로' -> VISUAL CHANGE   diff=2.88
+[02:40:24] settings-white p0 tap '@(914, 1358)' -> VISUAL CHANGE   diff=2.72
+[02:40:34] settings-white p0 tap '진동 버튼을 누를 때 살짝' -> NO VISIBLE EFFECT   diff=0.39
+[02:40:43] settings-white p0 tap '@(914, 1565)' -> NO VISIBLE EFFECT   diff=0.39
+[02:41:01] settings-white p0 tap '홈' -> VISUAL CHANGE   diff=20.89
+[02:41:48] settings-white p0 tap '기록' -> NAV 기록 back=WRONG: 늦은 시간이네요 diff=18.95
+[02:42:09] launch route=settings theme=white focus=Window{a77df9 u0 app.avo.debug/app.avo.MainActivity}
+[02:42:27] settings-white p0 tap 'AI' -> NAV AI back=WRONG: AI diff=11.44
+[02:42:27] settings-white '설정' disabled
+[02:42:41] launch route=settings theme=white focus=Window{c799da7 u0 app.avo.debug/app.avo.MainActivity}
+[02:43:01] settings-white p1 tap '@(540, 195)' -> NO VISIBLE EFFECT   diff=0.0
+[02:43:10] settings-white p1 tap '@(914, 320)' -> CHANGED PAGE TEXT   diff=12.38
+[02:43:26] launch route=settings theme=white focus=Window{7ece00a u0 app.avo.debug/app.avo.MainActivity}
+[02:43:40] settings-white p1 tap '@(914, 650)' -> CHANGED PAGE TEXT   diff=0.41
+[02:43:55] launch route=settings theme=white focus=Window{8ad0fe5 u0 app.avo.debug/app.avo.MainActivity}
+[02:44:08] settings-white p1 tap '@(914, 857)' -> CHANGED PAGE TEXT   diff=0.41
+[02:44:25] settings-white p1 tap 'ASTRA 두뇌 자동 (참여 AI 중 API로 연결된 첫 AI)' -> NAV AI back=returned diff=12.2
+[02:44:38] launch route=settings theme=white focus=Window{cf2be3b u0 app.avo.debug/app.avo.MainActivity}
+[02:45:01] settings-white p2 tap '@(540, 229)' -> NO VISIBLE EFFECT   diff=0.0
+[02:45:10] settings-white p2 tap '@(914, 211)' -> NO VISIBLE EFFECT   diff=0.0
+[02:45:20] settings-white p2 tap '@(914, 387)' -> NO VISIBLE EFFECT   diff=0.41
+[02:45:36] settings-white p2 tap '도구 웹 검색, 이미지, 파일, 미리보기' -> NAV 도구 back=returned diff=13.0
+[02:45:49] launch route=settings theme=white focus=Window{4abc9e0 u0 app.avo.debug/app.avo.MainActivity}
+[02:46:23] settings-white p3 tap '사용량과 월 한도 50,000원' -> NAV 사용량 back=returned diff=10.08
+[02:46:37] settings-white p3 tap '로그아웃' -> DIALOG  back=dismissed diff=120.81
+[02:46:52] settings-white p3 tap '계정 삭제' -> DIALOG  back=dismissed diff=115.66
+[02:46:52] ===== EXPLORE agent-white =====
+[02:47:06] launch route=agent theme=white focus=Window{8b7f6b1 u0 app.avo.debug/app.avo.MainActivity}
+[02:47:21] agent-white p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[02:47:30] agent-white p0 tap 'API 키' -> NO VISIBLE EFFECT   diff=0.0
+[02:47:39] agent-white p0 tap '초대 링크' -> CHANGED PAGE TEXT   diff=6.97
+[02:47:47] agent-white p0 tap '초대 프롬프트' -> CHANGED PAGE TEXT   diff=6.55
+[02:48:03] launch route=agent theme=white focus=Window{3b069d1 u0 app.avo.debug/app.avo.MainActivity}
+[02:48:12] agent-white p0 tap 'sk-ant-…' -> VISUAL CHANGE   diff=7.55
+[02:48:25] agent-white '키 발급 페이지 열기 ↗' -> LEFT APP (Window{baff61a u0 com.android.chrome/org.chromium.chrome.bro), back returned
+[02:48:25] agent-white '키 확인 (무료)' disabled
+[02:48:39] launch route=agent theme=white focus=Window{8ff6a17 u0 app.avo.debug/app.avo.MainActivity}
+[02:48:44] agent-white: page 1 adds nothing, stop
+[02:48:44] ===== EXPLORE new-white =====
+[02:48:58] launch route=new theme=white focus=Window{e964db9 u0 app.avo.debug/app.avo.MainActivity}
+[02:49:44] new-white p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.18
+[02:50:02] new-white p0 tap '예: 주 4일제를 도입해야 할까?' -> CHANGED PAGE TEXT   diff=10.27
+[02:50:22] launch route=new theme=white focus=Window{3d6016d u0 app.avo.debug/app.avo.MainActivity}
+[02:50:42] new-white p0 tap 'AI 연결하기' -> NAV AI back=returned diff=12.86
+[02:51:08] new-white p0 tap '+ 연결' -> NAV AI back=returned diff=12.86
+[02:51:08] new-white '토론 시작' disabled
+[02:51:21] launch route=new theme=white focus=Window{127650c u0 app.avo.debug/app.avo.MainActivity}
+[02:51:33] new-white: page 1 adds nothing, stop
+[02:51:33] ===== EXPLORE history-white =====
+[02:51:47] launch route=history theme=white focus=Window{bd26f4c u0 app.avo.debug/app.avo.MainActivity}
+[02:52:39] history-white p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.15
+[02:53:26] history-white p0 tap '프로젝트' -> NAV 프로젝트 back=returned diff=11.31
+[02:53:46] history-white p0 tap '제목, 주제, 발언 검색' -> VISUAL CHANGE   diff=11.37
+[02:54:00] history-white p0 tap '전체' -> CHANGED PAGE TEXT   diff=0.0
+[02:54:34] history-white p0 tap '토론' -> CHANGED PAGE TEXT   diff=0.25
+[02:55:06] history-white p0 tap '대화' -> CHANGED PAGE TEXT   diff=0.25
+[02:55:29] history-white p0 tap '작업' -> CHANGED PAGE TEXT   diff=0.25
+[02:55:53] history-white p0 tap '★' -> CHANGED PAGE TEXT   diff=0.11
+[02:56:09] history-white p0 tap '다시 시도' -> CHANGED PAGE TEXT   diff=0.02
+[02:57:02] history-white p0 tap '홈' -> NAV 늦은 시간이네요 back=EXITED APP diff=20.88
+[02:57:02] history-white '기록' disabled
+[02:57:17] launch route=history theme=white focus=Window{3bfd6d2 u0 app.avo.debug/app.avo.MainActivity}
+[02:57:46] history-white p0 tap 'AI' -> NAV AI back=WRONG: AI diff=11.76
+[02:58:03] launch route=history theme=white focus=Window{62965ff u0 app.avo.debug/app.avo.MainActivity}
+[02:58:52] history-white p0 tap '설정' -> NAV 설정 back=WRONG: 늦은 시간이네요 diff=12.11
+[02:59:06] launch route=history theme=white focus=Window{fbb8101 u0 app.avo.debug/app.avo.MainActivity}
+[02:59:21] history-white: page 1 adds nothing, stop
+[02:59:21] ===== EXPLORE home-christmas =====
+[02:59:35] launch route=home theme=christmas focus=Window{cc5df8 u0 app.avo.debug/app.avo.MainActivity}
+[03:00:29] home-christmas p0 tap '뒤로' -> NAV 설정 back=WRONG: 설정 diff=27.58
+[03:00:47] launch route=home theme=christmas focus=Window{f32b7e5 u0 app.avo.debug/app.avo.MainActivity}
+[03:01:28] launch route=home theme=christmas focus=Window{f723bb4 u0 app.avo.debug/app.avo.MainActivity}
+[03:01:30] home-christmas MISS '프로젝트'
+[03:01:47] launch route=home theme=christmas focus=Window{cf71f5c u0 app.avo.debug/app.avo.MainActivity}
+[03:02:04] launch route=home theme=christmas focus=Window{3269d7d u0 app.avo.debug/app.avo.MainActivity}
+[03:02:07] home-christmas MISS '제목, 주제, 발언 검색'
+[03:02:24] launch route=home theme=christmas focus=Window{7106af1 u0 app.avo.debug/app.avo.MainActivity}
+[03:02:41] launch route=home theme=christmas focus=Window{8003d8e u0 app.avo.debug/app.avo.MainActivity}
+[03:02:43] home-christmas MISS '전체'
+[03:03:24] launch route=home theme=christmas focus=Window{acc64c4 u0 app.avo.debug/app.avo.MainActivity}
+[03:03:40] launch route=home theme=christmas focus=Window{30bc09 u0 app.avo.debug/app.avo.MainActivity}
+[03:03:42] home-christmas MISS '토론'
+[03:04:00] launch route=home theme=christmas focus=Window{5962ff1 u0 app.avo.debug/app.avo.MainActivity}
+[03:04:16] launch route=home theme=christmas focus=Window{d3cbe8e u0 app.avo.debug/app.avo.MainActivity}
+[03:04:18] home-christmas MISS '대화'
+[03:04:36] launch route=home theme=christmas focus=Window{4be44fc u0 app.avo.debug/app.avo.MainActivity}
+[03:04:52] launch route=home theme=christmas focus=Window{463c25e u0 app.avo.debug/app.avo.MainActivity}
+[03:04:55] home-christmas MISS '작업'
+[03:05:37] launch route=home theme=christmas focus=Window{3f4bc62 u0 app.avo.debug/app.avo.MainActivity}
+[03:05:54] launch route=home theme=christmas focus=Window{c3b2fa8 u0 app.avo.debug/app.avo.MainActivity}
+[03:05:57] home-christmas MISS '★'
+[03:06:14] launch route=home theme=christmas focus=Window{db0d200 u0 app.avo.debug/app.avo.MainActivity}
+[03:06:31] launch route=home theme=christmas focus=Window{61a2bba u0 app.avo.debug/app.avo.MainActivity}
+[03:06:33] home-christmas MISS '다시 시도'
+[03:06:50] launch route=home theme=christmas focus=Window{bc96e95 u0 app.avo.debug/app.avo.MainActivity}
+[03:07:51] home-christmas p0 tap '홈' -> NAV 늦은 시간이네요 back=EXITED APP diff=0.02
+[03:07:51] home-christmas '기록' disabled
+[03:08:07] launch route=home theme=christmas focus=Window{d829d7f u0 app.avo.debug/app.avo.MainActivity}
+[03:08:24] launch route=home theme=christmas focus=Window{683e8a9 u0 app.avo.debug/app.avo.MainActivity}
+[03:08:26] home-christmas MISS 'AI'
+[03:08:43] launch route=home theme=christmas focus=Window{2f19788 u0 app.avo.debug/app.avo.MainActivity}
+[03:09:00] launch route=home theme=christmas focus=Window{fd62157 u0 app.avo.debug/app.avo.MainActivity}
+[03:09:03] home-christmas MISS '설정'
+[03:09:16] launch route=home theme=christmas focus=Window{cc98fdb u0 app.avo.debug/app.avo.MainActivity}
+[03:09:22] home-christmas: page 1 adds nothing, stop
+[03:09:22] ===== EXPLORE settings-christmas =====
+[03:09:36] launch route=settings theme=christmas focus=Window{f5a32aa u0 app.avo.debug/app.avo.MainActivity}
+[03:09:56] settings-christmas p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[03:10:13] settings-christmas p0 tap '테마 크리스마스' -> NAV 테마 back=returned diff=46.21
+[03:10:30] settings-christmas p0 tap '테마 스튜디오 내 색과 모서리로 만들기' -> NAV 테마 스튜디오 back=returned diff=29.42
+[03:10:40] settings-christmas p0 tap '배경 효과 눈, 낙엽, 균열 같은 테마 효과' -> CHANGED PAGE TEXT   diff=7.44
+[03:10:51] settings-christmas p0 tap '@(914, 1064)' -> VISUAL CHANGE   diff=7.44
+[03:11:22] settings-christmas p0 tap '움직임 줄이기 화면 전환과 효과를 최소로' -> VISUAL CHANGE   diff=3.08
+[03:11:44] settings-christmas p0 tap '@(914, 1271)' -> NO VISIBLE EFFECT   diff=0.84
+[03:11:55] settings-christmas p0 tap '진동 버튼을 누를 때 살짝' -> NO VISIBLE EFFECT   diff=0.42
+[03:12:05] settings-christmas p0 tap '@(914, 1478)' -> NO VISIBLE EFFECT   diff=0.42
+[03:12:22] settings-christmas p0 tap '홈' -> VISUAL CHANGE   diff=27.77
+[03:13:11] settings-christmas p0 tap '기록' -> NAV 기록 back=WRONG: 기록 diff=29.24
+[03:13:29] launch route=settings theme=christmas focus=Window{e6368a3 u0 app.avo.debug/app.avo.MainActivity}
+[03:13:48] settings-christmas p0 tap 'AI' -> NAV AI back=WRONG: AI diff=29.73
+[03:13:48] settings-christmas '설정' disabled
+[03:14:01] launch route=settings theme=christmas focus=Window{2d73ff4 u0 app.avo.debug/app.avo.MainActivity}
+[03:14:23] settings-christmas p1 tap '@(540, 194)' -> NO VISIBLE EFFECT   diff=0.0
+[03:14:34] settings-christmas p1 tap '@(914, 318)' -> CHANGED PAGE TEXT   diff=16.71
+[03:14:49] launch route=settings theme=christmas focus=Window{54d260a u0 app.avo.debug/app.avo.MainActivity}
+[03:14:55] settings-christmas MISS '@(914, 525)'
+[03:15:10] settings-christmas p1 tap '@(914, 732)' -> CHANGED PAGE TEXT   diff=5.84
+[03:15:27] launch route=settings theme=christmas focus=Window{255349d u0 app.avo.debug/app.avo.MainActivity}
+[03:15:33] settings-christmas MISS 'ASTRA 두뇌 자동 (참여 AI 중 API로 연결된 첫 AI)'
+[03:15:46] launch route=settings theme=christmas focus=Window{be3448f u0 app.avo.debug/app.avo.MainActivity}
+[03:16:11] settings-christmas p2 tap '@(540, 230)' -> NO VISIBLE EFFECT   diff=0.0
+[03:16:21] settings-christmas p2 tap '@(914, 212)' -> NO VISIBLE EFFECT   diff=0.0
+[03:16:39] settings-christmas p2 tap '도구 웹 검색, 이미지, 파일, 미리보기' -> NAV 도구 back=returned diff=30.4
+[03:16:52] launch route=settings theme=christmas focus=Window{56aafcc u0 app.avo.debug/app.avo.MainActivity}
+[03:17:19] settings-christmas p3 tap '@(540, 198)' -> NO VISIBLE EFFECT   diff=0.0
+[03:17:30] settings-christmas p3 tap '@(914, 180)' -> NO VISIBLE EFFECT   diff=0.0
+[03:17:40] settings-christmas p3 tap '@(540, 2021)' -> NO VISIBLE EFFECT   diff=0.0
+[03:17:40] ===== EXPLORE tools-christmas =====
+[03:17:53] launch route=tools theme=christmas focus=Window{810236f u0 app.avo.debug/app.avo.MainActivity}
+[03:18:12] tools-christmas p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[03:18:23] tools-christmas p0 tap '허용' -> NO VISIBLE EFFECT   diff=1.06
+[03:18:33] tools-christmas p0 tap '매번 묻기' -> NO VISIBLE EFFECT   diff=1.19
+[03:18:43] tools-christmas p0 tap '끄기' -> NO VISIBLE EFFECT   diff=1.32
+[03:18:54] tools-christmas p0 tap '허용' -> NO VISIBLE EFFECT   diff=1.12
+[03:19:04] tools-christmas p0 tap '매번 묻기' -> NO VISIBLE EFFECT   diff=1.2
+[03:19:14] tools-christmas p0 tap '끄기' -> NO VISIBLE EFFECT   diff=1.38
+[03:19:24] tools-christmas p0 tap '허용' -> NO VISIBLE EFFECT   diff=1.03
+[03:19:35] tools-christmas p0 tap '끄기' -> NO VISIBLE EFFECT   diff=1.03
+[03:19:45] tools-christmas p0 tap '허용' -> NO VISIBLE EFFECT   diff=1.06
+[03:19:56] tools-christmas p0 tap '끄기' -> NO VISIBLE EFFECT   diff=1.06
+[03:20:09] launch route=tools theme=christmas focus=Window{6eb5f6d u0 app.avo.debug/app.avo.MainActivity}
+[03:20:14] tools-christmas: page 1 adds nothing, stop
