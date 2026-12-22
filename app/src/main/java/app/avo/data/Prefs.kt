@@ -88,7 +88,7 @@ object Prefs {
         (o["textScale"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toFloatOrNull()?.let { setTextScale(it) }
         o.int("rounds")?.let { defaultRounds = it }; o.int("wait")?.let { waitSeconds = it }
         o.int("cap")?.let { monthlyCapKrw = it }; o.bool("confirmPaid")?.let { confirmPaid = it }; o.bool("memoryOn")?.let { memoryOn = it }
-        (o["tools"] as? kotlinx.serialization.json.JsonObject)?.forEach { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { p.edit().putString("tool_$k", it).apply() } }
+        (o["tools"] as? kotlinx.serialization.json.JsonObject)?.forEach { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.let { p.edit().putString("tool_$k", it).apply() } }; toolRev.value++
         o.str("stBase")?.let { studioBase = it }; (o["stAccent"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull()?.let { studioAccent = it }
         o.int("stRadius")?.let { studioRadius = it }; o.str("stFx")?.let { studioEffect = it }
         bumpStudio()

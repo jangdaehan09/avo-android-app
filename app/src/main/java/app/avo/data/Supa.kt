@@ -41,6 +41,7 @@ object Supa {
     /** Sends the sign-in email. Its button opens avo://login on this phone; a 6-digit code also works if the project's email template includes one. */
     suspend fun sendCode(email: String) {
         Net.call("POST", "$URL/auth/v1/otp?redirect_to=${java.net.URLEncoder.encode(REDIRECT, "UTF-8")}", base(), Net.obj("email" to email, "create_user" to true))
+        linkError.value = null // a fresh mail replaces the old link's error
     }
     const val REDIRECT = "avo://login"
     val linkError = MutableStateFlow<String?>(null)
@@ -104,7 +105,11 @@ object Supa {
     /** Deletes the account and all rows through the account function, which checks the caller's own token. */
     suspend fun deleteAccount() {
         Net.call("POST", "$URL/functions/v1/account", authed(), Net.obj("action" to "delete"))
-        Secrets.clearAll(); signedIn.value = false
+        Secrets.clearAll()
+        // what the account left on this phone outside the key store: notices, searches, made files, the brain pick
+        Prefs.clearInbox(); Prefs.recentSearches = emptyList(); Prefs.astraBrain = null
+        runCatching { java.io.File(app.avo.AvoApp.app.filesDir, "work").deleteRecursively() }
+        signedIn.value = false
     }
 
     private fun base() = mapOf("apikey" to KEY, "Content-Type" to "application/json")
@@ -147,7 +152,11 @@ object Supa {
         val f = buildList {
             add("select=*"); add("order=updated_at.desc"); add("limit=$limit")
             kind?.let { add("kind=eq.$it") }; projectId?.let { add("project_id=eq.$it") }
-            q?.takeIf { it.isNotBlank() }?.let { add("or=(title.ilike.*${enc(it)}*,topic.ilike.*${enc(it)}*)") }
+            q?.takeIf { it.isNotBlank() }?.let {
+                // quoted, so a comma or bracket in the search words does not break the filter list
+                val v = enc("\"*" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "*\"")
+                add("or=(title.ilike.$v,topic.ilike.$v)")
+            }
         }
         return select("conversations", f.joinToString("&")).decode()
     }
