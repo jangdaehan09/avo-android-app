@@ -137,7 +137,7 @@ fun ProjectsScreen(nav: Navigator) {
             adding = false
             // what was typed stays for another try when saving fails
             scope.launch { runCatching { Supa.newProject(Project(name = name.trim(), goal = goal.trim().ifBlank { null }, color = "#%06X".format(color and 0xFFFFFF))) }.onSuccess { name = ""; goal = ""; err = null; rev++ }.onFailure { err = errText(it) } }
-        }, enabled = name.isNotBlank()) { Text("만들기", color = t.accent) } },
+        }, enabled = name.isNotBlank()) { Text("만들기", color = if (name.isNotBlank()) t.accent else t.muted) } },
         dismissButton = { TextButton({ adding = false }) { Text("취소", color = t.ink2) } })
 }
 
