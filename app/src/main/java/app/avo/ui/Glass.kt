@@ -1,5 +1,12 @@
 package app.avo.ui
 
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.*
@@ -386,27 +393,51 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
     val round = glass || (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8)
     val live = if (glass) Color(0xFFD5D8DD) else t.accent
     val rest = if (t.dark) Color.White.copy(alpha = 0.16f) else t.ink.copy(alpha = if (pixel) 0.35f else 0.14f)
-    val src = remember { MutableInteractionSource() }
-    val s by pressScale(src, 1.15f)
-    Slider(value, onChange, modifier.height(48.dp), valueRange = range, steps = steps, interactionSource = src,
-        thumb = {
-            val sh = if (round) CircleShape else t.skinPill()
-            Box(Modifier.size(24.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(sh)
-                .background(if (glass) Brush.radialGradient(listOf(Silver.hi, Silver.mid)) else if (pixel) SolidColor(t.accent) else Mat.chrome(t.accent))
-                .border(if (pixel) 1.5.dp else 1.dp, if (pixel) t.ink else Color.White.copy(alpha = if (glass) 0.7f else 0.55f), sh))
-        },
-        track = { st ->
-            Canvas(Modifier.fillMaxWidth().height(24.dp)) {
-                // Material insets the track by half the ball; run the line out to the row's own edges
-                val e = 12.dp.toPx(); val h = (if (pixel) 6.dp else 4.dp).toPx(); val y = (size.height - h) / 2
-                val r = if (round) CornerRadius(h / 2) else CornerRadius.Zero
-                val f = ((st.value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-                drawRoundRect(rest, Offset(-e, y), Size(size.width + 2 * e, h), r)
-                drawRoundRect(live, Offset(-e, y), Size(size.width * f + e, h), r)
-                if (steps > 0) for (i in 0..steps + 1) { val q = i / (steps + 1f)
-                    drawCircle(if (q <= f) live else rest.copy(alpha = (rest.alpha * 2.4f).coerceAtMost(1f)), 3.dp.toPx(), Offset(size.width * q, size.height / 2)) }
+    // own gestures instead of Material's: a finger that lands here and moves up or down scrolls the page and leaves the value alone;
+    // only a sideways drag or a clean tap changes it
+    var held by remember { mutableStateOf(false) }
+    val s by animateFloatAsState(if (held) 1.15f else 1f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "thumb")
+    val change by rememberUpdatedState(onChange)
+    fun snap(f: Float): Float {
+        val q = f.coerceIn(0f, 1f)
+        return range.start + (if (steps > 0) kotlin.math.round(q * (steps + 1)) / (steps + 1) else q) * (range.endInclusive - range.start)
+    }
+    val f = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    BoxWithConstraints(modifier.fillMaxWidth().height(48.dp)
+        .semantics {
+            progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(value.coerceIn(range.start, range.endInclusive), range, steps)
+            setProgress { v -> change(snap((v - range.start) / (range.endInclusive - range.start))); true }
+        }
+        .pointerInput(range, steps) {
+            val e = 12.dp.toPx()
+            fun at(x: Float) = snap((x - e) / (size.width - 2 * e))
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                val drag = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume(); change(at(c.position.x)) }
+                if (drag != null) {
+                    held = true
+                    try { horizontalDrag(drag.id) { c -> c.consume(); change(at(c.position.x)) } } finally { held = false }
+                } else {
+                    // lifted without moving: a tap. Taken over by the page's scroll, or still down: not ours.
+                    val c = currentEvent.changes.firstOrNull { it.id == down.id }
+                    if (c != null && !c.pressed && !c.isConsumed && (c.position - down.position).getDistance() < viewConfiguration.touchSlop) { c.consume(); change(at(c.position.x)) }
+                }
             }
-        })
+        }, contentAlignment = Alignment.CenterStart) {
+        Canvas(Modifier.fillMaxWidth().height(24.dp)) {
+            val e = 12.dp.toPx(); val h = (if (pixel) 6.dp else 4.dp).toPx(); val y = (size.height - h) / 2
+            val r = if (round) CornerRadius(h / 2) else CornerRadius.Zero
+            val w = size.width - 2 * e
+            drawRoundRect(rest, Offset(0f, y), Size(size.width, h), r)
+            drawRoundRect(live, Offset(0f, y), Size(w * f + e, h), r)
+            if (steps > 0) for (i in 0..steps + 1) { val q = i / (steps + 1f)
+                drawCircle(if (q <= f) live else rest.copy(alpha = (rest.alpha * 2.4f).coerceAtMost(1f)), 3.dp.toPx(), Offset(e + w * q, size.height / 2)) }
+        }
+        val sh = if (round) CircleShape else t.skinPill()
+        Box(Modifier.offset(x = (maxWidth - 24.dp) * f).size(24.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(sh)
+            .background(if (glass) Brush.radialGradient(listOf(Silver.hi, Silver.mid)) else if (pixel) SolidColor(t.accent) else Mat.chrome(t.accent))
+            .border(if (pixel) 1.5.dp else 1.dp, if (pixel) t.ink else Color.White.copy(alpha = if (glass) 0.7f else 0.55f), sh))
+    }
 }
 
 /** Slider colours: silver on graphite, the accent elsewhere. */

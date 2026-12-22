@@ -53,7 +53,7 @@ private fun SliderRow(label: String, value: String, hint: String? = null, icon: 
     Column(Modifier.fillMaxWidth().padding(top = Ds.s3)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             icon?.let { IconTile(it); Spacer(Modifier.width(Ds.s3)) }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = Ds.s3)) {
                 Text(label, color = t.ink, style = MaterialTheme.typography.titleSmall)
                 if (hint != null) Text(hint, color = t.ink2.copy(alpha = 0.86f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 1.dp))
             }

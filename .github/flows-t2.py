@@ -132,6 +132,11 @@ def lv(r, label, value):
 def find_click(root, s, exact=True):
     for c in E.clickables(root):
         if (c["label"] == s) if exact else (s in c["label"]): return c
+    if root is not None:   # a tile is named by its description ("미드나잇 테마") while its texts say other things
+        for n in root.iter("node"):
+            if n.get("clickable") == "true" and (n.get("content-desc") or "") == s:
+                x1, y1, x2, y2 = E.bounds(n)
+                return dict(label=s, b=(x1, y1, x2, y2), c=((x1 + x2) // 2, (y1 + y2) // 2), w=x2 - x1, h=y2 - y1, checked=n.get("checked"))
     return None
 
 
@@ -146,8 +151,9 @@ def scroll_to(s, exact=True, max_scroll=8, click=True, up_first=False):
         n = find_click(root, s, exact) if click else find_text(root, s, exact)
         ys.append(n["c"][1] if n else None)
         if n is not None and n["c"][1] < 1900 and (n["c"][1] > 200 or i == 0): return root, n
-        if n is not None and n["c"][1] >= 1900:
+        if n is not None and n["c"][1] >= 1900 and not (len(ys) > 1 and ys[-2] == ys[-1]):
             E.sh("input swipe 540 1600 540 1000 500"); time.sleep(2.5); continue
+        if n is not None and len(ys) > 1 and ys[-2] == ys[-1] and n["c"][1] < 2050: return root, n   # end of the page: it won't come higher
         E.scroll_down()
     note(f"scroll_to '{s}' gave up, seen at y={ys}"); snap("lost-" + re.sub(r"\W+", "", s), 540)
     return E.dump(), None
