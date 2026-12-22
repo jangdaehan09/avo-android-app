@@ -410,7 +410,7 @@ fun Empty(title: String, sub: String, action: String? = null, onAction: (() -> U
     Column(Modifier.fillMaxWidth().padding(vertical = Ds.s8), horizontalAlignment = Alignment.CenterHorizontally) {
         Orb(72.dp)
         Text(title, color = t.ink, style = MaterialTheme.typography.titleMedium.legible(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = Ds.s3))
-        Text(sub, color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = Ds.s1, start = Ds.s6, end = Ds.s6))
+        Text(sub, color = t.ink.copy(alpha = 0.82f), style = MaterialTheme.typography.bodyMedium.legible().copy(lineBreak = androidx.compose.ui.text.style.LineBreak.Heading), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = Ds.s1, start = Ds.s6, end = Ds.s6))
         if (action != null && onAction != null) GlassBtn(action, onAction, Modifier.padding(top = Ds.s4), kind = Kind.Accent)
     }
 }

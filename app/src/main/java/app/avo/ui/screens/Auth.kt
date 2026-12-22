@@ -282,10 +282,11 @@ fun ThemeTile(th: AvoTheme, selected: Boolean, modifier: Modifier, onClick: () -
         Image(painterResource(th.thumb()), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // the bottom third melts into the theme's paper so the name and the button swatch sit on its own colours
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Transparent, 1f to th.paper.copy(alpha = 0.94f))))
-        if (fx != null && th.effect != Effect.None) Text(fx, color = th.ink, style = MaterialTheme.typography.labelSmall, maxLines = 1,
-            modifier = Modifier.align(Alignment.TopStart).padding(7.dp).clip(RoundedCornerShape(50)).background(th.paper.copy(alpha = 0.78f)).padding(horizontal = 7.dp, vertical = 2.dp))
-        if (selected) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp).clip(CircleShape).background(th.accent), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Check, null, tint = th.accentInk, modifier = Modifier.size(14.dp))
+        // one label in the corner: the live effect's name, or "in use" with a check on the current theme
+        Row(Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(50)).background(if (selected) th.accent else th.paper.copy(alpha = 0.78f)).padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = th.accentInk, modifier = Modifier.padding(end = 3.dp).size(12.dp))
+            Text(if (selected) "사용 중" else fx ?: "", color = if (selected) th.accentInk else th.ink, style = MaterialTheme.typography.labelSmall, maxLines = 1)
         }
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp)) {
             Box(Modifier.fillMaxWidth(0.62f).height(10.dp).clip(th.ctlShape()).background(th.pri))

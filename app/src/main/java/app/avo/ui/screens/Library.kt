@@ -156,20 +156,26 @@ private fun GlassConvRow(c: Conversation, i: Int, onDelete: (() -> Unit)? = null
     val t = avo
     GlassCard(Modifier.fillMaxWidth().padding(bottom = Ds.s3), i, onClick = onClick, pad = Ds.s4) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(16.dp * minOf(c.team.size, 4).coerceAtLeast(1) + 18.dp)) {
-                c.team.take(4).forEachIndexed { k, a -> Box(Modifier.padding(start = 16.dp * k)) { AgentFace(a, 32.dp) } }
+            // up to three faces, each cut out of the next by a rim of the card's colour, then how many more
+            val shown = if (c.team.size > 3) 2 else 3
+            val rim = if (t.isGlass) Color(0xFF17181B) else t.paper2
+            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp), verticalAlignment = Alignment.CenterVertically) {
+                c.team.take(shown).forEach { a -> Box(Modifier.clip(CircleShape).background(rim).padding(1.5.dp)) { AgentFace(a, 32.dp) } }
+                if (c.team.size > shown) Box(Modifier.size(35.dp).clip(CircleShape).background(rim).padding(1.5.dp).clip(CircleShape).background(if (t.dark) Color(0x24FFFFFF) else t.wash2), contentAlignment = Alignment.Center) {
+                    Text("+${c.team.size - shown}", color = t.ink, style = MaterialTheme.typography.labelSmall)
+                }
             }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(c.title, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.title, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     val (st, col) = when { c.kind == "work" -> "작업방" to t.ink2; c.kind == "chat" -> "대화" to t.ink2; c.status == "running" -> "진행 중" to t.warn
                         c.status == "stopped" -> "중단됨" to t.muted; c.status == "done" -> "결론 남" to t.ok; else -> c.status to t.muted }
                     Tag(st, col)
                     Text("  ${ago(c.updated_at)}", color = t.ink2, style = MaterialTheme.typography.labelSmall)
+                    if (c.favorite) Icon(Icons.Rounded.Star, "즐겨찾기", tint = t.warn, modifier = Modifier.padding(start = 6.dp).size(14.dp))
                 }
             }
-            if (c.favorite) Icon(Icons.Rounded.Star, "즐겨찾기", tint = t.warn, modifier = Modifier.size(16.dp))
             if (onDelete != null) IconButton(onDelete, Modifier.size(Ds.touch)) { Icon(Icons.Rounded.DeleteOutline, "삭제", tint = t.muted, modifier = Modifier.size(Ds.icM)) }
             else Chevron()
         }

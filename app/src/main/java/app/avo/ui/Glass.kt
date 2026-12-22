@@ -195,7 +195,7 @@ fun Modifier.skinPlain(shape: androidx.compose.ui.graphics.Shape, pressed: Boole
     val rim: Brush = when {
         pixel -> SolidColor(t.ink)
         s.dark -> Brush.verticalGradient(listOf(s.rimA.copy(alpha = 0.42f), s.rimA.copy(alpha = 0.12f), s.rimB.copy(alpha = 0.26f)))
-        else -> Brush.verticalGradient(listOf(Color.White, t.ink.copy(alpha = 0.13f)))
+        else -> Brush.verticalGradient(listOf(t.ink.copy(alpha = 0.07f), t.ink.copy(alpha = 0.18f)))
     }
     return this.then(if (pixel && hard && !pressed) Modifier.drawBehind { pixelShadow(shape, s.ink) } else Modifier)
         .clip(shape).background(t.cardBase(s).let { if (s.dark || pixel) it else it.copy(alpha = 0.9f) }).background(Brush.verticalGradient(s.fill))
@@ -397,11 +397,12 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
         },
         track = { st ->
             Canvas(Modifier.fillMaxWidth().height(24.dp)) {
-                val h = (if (pixel) 6.dp else 4.dp).toPx(); val y = (size.height - h) / 2
+                // Material insets the track by half the ball; run the line out to the row's own edges
+                val e = 12.dp.toPx(); val h = (if (pixel) 6.dp else 4.dp).toPx(); val y = (size.height - h) / 2
                 val r = if (round) CornerRadius(h / 2) else CornerRadius.Zero
                 val f = ((st.value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
-                drawRoundRect(rest, Offset(0f, y), Size(size.width, h), r)
-                drawRoundRect(live, Offset(0f, y), Size(size.width * f, h), r)
+                drawRoundRect(rest, Offset(-e, y), Size(size.width + 2 * e, h), r)
+                drawRoundRect(live, Offset(-e, y), Size(size.width * f + e, h), r)
                 if (steps > 0) for (i in 0..steps + 1) { val q = i / (steps + 1f)
                     drawCircle(if (q <= f) live else rest.copy(alpha = (rest.alpha * 2.4f).coerceAtMost(1f)), 3.dp.toPx(), Offset(size.width * q, size.height / 2)) }
             }

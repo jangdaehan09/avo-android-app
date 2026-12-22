@@ -146,13 +146,16 @@ fun SettingsScreen(nav: Navigator) {
 private fun SettingsHead(i: Int) {
     val t = avo
     val name = Secrets.email?.substringBefore('@')
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).let { if (t.isGlass) it.glass(CircleShape, i) else it.skinPlain(t.keyShape()) }, contentAlignment = Alignment.Center) {
-            Text((name ?: "a").take(1).uppercase(), color = t.ink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
-        }
-        Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(name ?: "a:vo", color = t.ink, style = MaterialTheme.typography.titleMedium.legible())
-            Text("${resolveTheme(Prefs.theme.value).name} 테마 · ${BuildConfig.VERSION_NAME}", color = t.ink2, style = MaterialTheme.typography.bodySmall.legible())
+    GlassCard(Modifier.fillMaxWidth().padding(top = Ds.s1), i, pad = Ds.s4) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(Ds.touch).clip(t.keyShape()).background(if (t.dark) Color.White.copy(alpha = 0.08f) else t.ink.copy(alpha = 0.06f))
+                .border(Ds.hair, if (t.dark) Color.White.copy(alpha = 0.22f) else t.ink.copy(alpha = 0.18f), t.keyShape()), contentAlignment = Alignment.Center) {
+                Text((name ?: "a").take(1).uppercase(), color = t.ink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
+            }
+            Column(Modifier.weight(1f).padding(start = Ds.s3)) {
+                Text(name ?: "a:vo", color = t.ink, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text("${resolveTheme(Prefs.theme.value).name} 테마 · ${BuildConfig.VERSION_NAME}", color = t.ink2, style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }
