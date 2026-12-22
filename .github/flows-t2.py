@@ -268,7 +268,7 @@ def settings_controls(theme):
     _, sw = switch_near(r, "진동")
     check(f"{tag}: haptics switch shows stored value after relaunch", sw is not None and str(sw["checked"]).lower() == p1.get("haptics", "true"))
     root, lab = scroll_to("응답 대기", exact=False, click=False)
-    check(f"{tag}: relaunch shows rounds/wait", has_text(root, f"응답 대기 · {p1.get('wait')}초"), got=[t for t in texts(root) if "응답" in t or "라운드" in t])
+    check(f"{tag}: relaunch shows rounds/wait", lv(root, "응답 대기", f"{p1.get('wait')}초"), got=[t for t in texts(root) if "응답" in t or "라운드" in t])
     # reduce motion persists when the launch does not force it
     start("settings", theme, clear=True)
     lab, sw = switch_near(E.dump(), "움직임 줄이기")
