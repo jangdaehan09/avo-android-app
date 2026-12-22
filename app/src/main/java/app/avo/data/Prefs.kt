@@ -16,6 +16,8 @@ object Prefs {
 
     fun init(c: Context) {
         p = c.getSharedPreferences("avo", Context.MODE_PRIVATE)
+        // first launch opens in white; someone already past onboarding who never picked a theme keeps graphite
+        if (!p.contains("theme")) p.edit().putString("theme", if (onboarded) "graphite" else "white").apply()
         theme.value = p.getString("theme", "graphite")!!
         effects.value = p.getBoolean("fx", true)
         effectLevel.value = p.getInt("fxLevel", 1)
