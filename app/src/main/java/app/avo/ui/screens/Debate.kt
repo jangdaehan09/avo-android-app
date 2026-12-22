@@ -7,7 +7,6 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -15,6 +14,7 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,7 +73,7 @@ fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.deta
 fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String, demoReady: List<String>? = null) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var topic by remember { mutableStateOf(initialTopic) }
+    var topic by rememberSaveable { mutableStateOf(initialTopic) }
     // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
     val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Agents.isReady(it.key) } }
     var team by remember { mutableStateOf(ready.take(3).map { it.key }) }
@@ -123,7 +123,7 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String, de
         FlowRow(Modifier.rise(3), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ready.forEach { a ->
                 val on = a.key in team
-                GlassChip(a.name, on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) })
+                GlassChip(a.name + if (Agents.connectionOf(a.key) == Connection.INVITE) " · 초대" else "", on, { team = if (on) team - a.key else team + a.key }, leading = { AgentFace(a.key, 20.dp) })
             }
             GlassChip("+ 연결", false, { nav.go(Route.Agents) })
         }
@@ -233,10 +233,12 @@ internal fun DebateRoom(
 ) {
     val t = avo
     var view by remember { mutableStateOf(View.entries[startView]) }
-    var note by remember { mutableStateOf("") }
-    val list = rememberLazyListState()
-    // follow the newest line (the timeline also holds the topic, round dividers and the typing bubble)
-    LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty() && view == View.Timeline) { kotlinx.coroutines.delay(60); list.layoutInfo.totalItemsCount.let { if (it > 0) list.animateScrollToItem(it - 1) } } }
+    var note by rememberSaveable { mutableStateOf("") }
+    // an invited AI's empty turn is shown by its paste card, not by a second "waiting" bubble
+    val done = msgs.filter { it.status == "done" || (it.status == "waiting" && !(phase is Phase.Waiting && paste != null && it.author == phase.agent)) }
+    // the newest line's place: the timeline also holds the topic, one divider per round, and the paste card after the last line
+    val last = (if (topic.isNullOrBlank()) 0 else 1) + done.size + done.mapNotNull { it.round }.fold(listOf<Int>()) { a, r -> if (a.lastOrNull() == r) a else a + r }.size - 1 + (if (phase is Phase.Waiting && paste != null) 1 else 0)
+    val list = rememberRoomList(if (done.isEmpty() && phase !is Phase.Waiting) -1 else last, phase::class, mine = done.lastOrNull()?.author == "user")
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
 
     GlassStage {
@@ -260,18 +262,17 @@ internal fun DebateRoom(
         PhaseBar(phase, spent, rounds, lastRound)
         if (err != null) ErrorNote(err) { onRetry() }
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
-        val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         // an invited AI's turn: its copy-and-paste card sits in the conversation, where the eye already is
         val pasteItem: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = {
             if (phase is Phase.Waiting && paste != null) item(key = "paste") { paste(phase) }
         }
         when (view) {
-            View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            View.Timeline -> Box(Modifier.fillMaxSize()) { LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (!topic.isNullOrBlank()) item(key = "topic") { TopicCard(topic, team) }
                 var seen: Int? = null
                 done.forEach { m ->
                     val r = m.round
-                    if (r != null && r != seen) { seen = r; item(key = "r$r") { RoundDivider(r, rounds.takeIf { it > 0 }) } }
+                    if (r != null && r != seen) { seen = r; item(key = "r$r-${m.id}") { RoundDivider(r, rounds.takeIf { it > 0 }) } }
                     item(key = m.id) { Bubble(m) { onMenu(m) } }
                 }
                 when (phase) {
@@ -281,8 +282,8 @@ internal fun DebateRoom(
                 }
                 pasteItem()
                 item { Spacer(Modifier.height(12.dp)) }
-            }
-            View.ByAgent -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            }; JumpToLatest(list, last) }
+            View.ByAgent -> LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 pasteItem()
                 val groups = done.filter { it.author != "user" }.groupBy { it.author }
                 groups.forEach { (who, ms) ->
@@ -293,14 +294,14 @@ internal fun DebateRoom(
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
-            View.Stance -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            View.Stance -> LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 pasteItem()
                 val talk = done.filter { it.author != "user" && it.author != "astra" }
                 if (talk.any { it.stance != null }) item(key = "balance") { StanceBalance(talk) }
                 listOf("A" to "찬성", "B" to "반대", "N" to "중립", null to "입장 표시 없음").forEach { (k, label) ->
                     val ms = talk.filter { it.stance == k }
                     if (ms.isNotEmpty()) {
-                        item(key = "s$label") { RoomLabel("$label · ${ms.size}개 발언", Modifier.padding(top = 10.dp), color = stanceColor(k),
+                        item(key = "s$label") { RoomLabel("$label · ${ms.size}개 발언", Modifier.padding(top = 10.dp), color = t.readable(stanceColor(k)),
                             leading = { Box(Modifier.padding(start = 4.dp).size(8.dp).clip(CircleShape).background(stanceColor(k))) }) }
                         items(ms, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
                     }
@@ -405,8 +406,10 @@ private fun RoundPips(rounds: Int, current: Int, active: Boolean, done: Boolean,
 internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = LocalClipboardManager.current
-    var text by remember(p.agent, p.round) { mutableStateOf("") }
-    var copied by remember(p.agent, p.round) { mutableStateOf(false) }
+    // saveable: the card can scroll off the list, or the user can visit another screen, without losing what was typed
+    var text by rememberSaveable(p.agent, p.round) { mutableStateOf("") }
+    var copied by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
+    var sent by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
     GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -415,14 +418,15 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
                 Text("${p.round}라운드 · 초대 AI", color = t.muted, style = MaterialTheme.typography.labelSmall)
                 Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
             }
-            Tag("%d:%02d".format(p.secondsLeft / 60, p.secondsLeft % 60), t.ink2)
         }
         Text("${josa(name, "이", "가")} 직접 보내면 자동으로 들어와요. 아니면 질문을 복사해 $name 앱에 붙여 넣고, 받은 답을 아래에 붙여 주세요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("답 넣기", { onPaste(text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("답 넣기", { onPaste(text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        // the waiting turn picks the answer up on its next check (a few seconds): say so, or the tap looks like it did nothing
+        if (sent) Text("받았어요. 몇 초 안에 토론에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
     }
 }
 

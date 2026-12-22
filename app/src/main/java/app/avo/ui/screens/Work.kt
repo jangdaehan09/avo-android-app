@@ -11,13 +11,12 @@ import android.webkit.WebViewClient
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +52,7 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
     // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
     val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Router.canWork(it.key) } }
     var team by remember { mutableStateOf(ready.map { it.key }) }
-    var title by remember { mutableStateOf("") }
+    var title by rememberSaveable { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {
@@ -108,7 +107,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val phase by run.phase.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(Mode.Auto) }
     var target by remember { mutableStateOf(c.team.firstOrNull()) }
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     var openFile by remember { mutableStateOf<Made?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
@@ -162,8 +161,15 @@ internal fun WorkRoom(
     onRunPlan: (WorkPhase.PlanReady) -> Unit, onCancelPlan: () -> Unit, invite: @Composable (WorkPhase.Waiting) -> Unit,
 ) {
     val t = avo
-    val list = rememberLazyListState()
-    LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
+    // while the plan card asks for a yes, ASTRA's message with the same steps would say everything twice
+    val shown = msgs.filterIndexed { i, m -> m.status != "waiting" && !(phase is WorkPhase.PlanReady && i == msgs.lastIndex && m.task?.str("mode") == "plan") }
+    val days = remember(shown) { shown.map { dayOf(it.created_at) } }
+    // a day line before the first message of each day; the item after the last message is the typing bubble, plan or invite card
+    val dayAt = days.mapIndexed { i, d -> d != null && d != days.take(i).lastOrNull { it != null } }
+    val tail = shown.size + dayAt.count { it }
+    // idle: the newest answer from its first line; otherwise what needs the user (plan, invite card) or shows progress
+    val last = if (shown.isEmpty()) -1 else if (phase is WorkPhase.Idle || phase is WorkPhase.Doing) tail - 1 else tail
+    val list = rememberRoomList(last, phase::class, mine = shown.lastOrNull()?.author == "user")
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     GlassStage {
     Screen(title, onBack = onBack, scroll = false, backdrop = { GlassBackdrop() }, actions = {
@@ -187,9 +193,12 @@ internal fun WorkRoom(
             }
         }
     }) {
-        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxSize()) { LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (msgs.isEmpty()) item { Empty("무엇이든 시켜 보세요", "그림은 Gemini, 코드는 Claude처럼 ASTRA가 잘하는 AI에게 맡겨요. ‘함께 만들기’는 여러 AI가 나눠서 만들어요.") }
-            items(msgs.filter { it.status != "waiting" }, key = { it.id }) { m -> WorkBubble(m, { onMenu(m) }, onOpen) }
+            shown.forEachIndexed { i, m ->
+                if (dayAt[i]) item(key = "day${m.id}") { DayDivider(days[i]!!) }
+                item(key = m.id) { WorkBubble(m, { onMenu(m) }, onOpen) }
+            }
             // the newest line stays in view: the typing bubble, the plan or the invite card
             item {
                 when (val p = phase) {
@@ -202,6 +211,7 @@ internal fun WorkRoom(
                 Spacer(Modifier.height(8.dp))
             }
         }
+        JumpToLatest(list, last) }
     }
     }
 }
@@ -211,8 +221,9 @@ internal fun WorkRoom(
 internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
-    var text by remember(p.agent, p.task) { mutableStateOf("") }
-    var copied by remember(p.agent, p.task) { mutableStateOf(false) }
+    var text by rememberSaveable(p.agent, p.task) { mutableStateOf("") }
+    var copied by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
+    var sent by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
     GlassCard(Modifier.fillMaxWidth().popIn("inv${p.agent}"), 3, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -232,7 +243,9 @@ internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste
         GlassBtn(if (copied) "복사했어요" else "할 일 복사", { clip.setText(androidx.compose.ui.text.AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 결과 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("결과 넣기", { onPaste(text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("결과 넣기", { onPaste(text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        // picked up on the next check, a few seconds later: say so, or the tap looks like it did nothing
+        if (sent) Text("받았어요. 몇 초 안에 방에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -248,21 +261,7 @@ private fun PlanCard(p: WorkPhase.PlanReady, onGo: () -> Unit, onCancel: () -> U
                 Text("이 계획대로 진행할까요?", color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
             }
         }
-        Column(Modifier.padding(top = 12.dp)) {
-            p.plan.forEachIndexed { i, s ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    // a rail joins the steps, one face per step
-                    Box(Modifier.width(32.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                        if (i < p.plan.lastIndex) Box(Modifier.padding(top = 30.dp).width(1.dp).fillMaxHeight().background(t.rule2))
-                        AgentFace(s.agent, 28.dp, ring = true)
-                    }
-                    Column(Modifier.weight(1f).padding(start = 10.dp, bottom = if (i < p.plan.lastIndex) 12.dp else 0.dp)) {
-                        Text("${i + 1}단계 · ${Agents.get(s.agent)?.name ?: s.agent}", color = t.readable(Agents.get(s.agent)?.brand ?: t.accent), style = MaterialTheme.typography.labelMedium)
-                        Text(s.task, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
-                    }
-                }
-            }
-        }
+        PlanSteps(p.plan.map { it.agent to it.task }, Modifier.padding(top = 12.dp))
         Text("AI ${p.plan.map { it.agent }.distinct().size}개 · ${p.plan.size}단계 · 예상 약 ${"%,.0f".format(p.estKrw)}원 (각 회사 계정에 청구)",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 14.dp, bottom = 12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

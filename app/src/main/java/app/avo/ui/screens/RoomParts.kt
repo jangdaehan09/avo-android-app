@@ -1,19 +1,30 @@
 package app.avo.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.*
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,6 +32,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -43,6 +55,7 @@ import app.avo.data.Prefs
 import app.avo.data.str
 import app.avo.ui.*
 import app.avo.ui.theme.*
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.max
@@ -86,12 +99,16 @@ fun clockOf(iso: String?): String? = iso?.let {
     }.getOrNull()
 }
 
-/** Bubbles arrive from their speaker's side and settle on a soft spring; still when motion is reduced. */
+/**
+ * Bubbles arrive from their speaker's side and settle on a soft spring; still when motion is reduced. Each arrives once:
+ * scrolling back to an old message shows it in place instead of playing its entrance again.
+ */
 @Composable
 fun Modifier.bubbleIn(key: Any, fromEnd: Boolean): Modifier {
     val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
-    val a = remember(key) { Animatable(if (reduce) 1f else 0f) }
-    LaunchedEffect(key) { if (!reduce) a.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 240f)) }
+    var arrived by rememberSaveable(key.toString()) { mutableStateOf(false) }
+    val a = remember(key) { Animatable(if (reduce || arrived) 1f else 0f) }
+    LaunchedEffect(key) { arrived = true; if (!reduce) a.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = 240f)) }
     return graphicsLayer {
         val v = a.value
         alpha = v.coerceIn(0f, 1f)
@@ -104,12 +121,55 @@ fun Modifier.bubbleIn(key: Any, fromEnd: Boolean): Modifier {
 @Composable
 fun RoomLabel(text: String, modifier: Modifier = Modifier, color: Color? = null, maxLines: Int = 1, leading: (@Composable () -> Unit)? = null) {
     val t = avo
-    val shape = RoundedCornerShape(50)
+    val shape = t.pillShape()
     Row(modifier.clip(shape).background(if (t.isGlass) GlassSmoke else t.paper.copy(alpha = if (t.dark) 0.72f else 0.82f))
         .border(1.dp, t.rule2, shape).padding(start = if (leading != null) 6.dp else 12.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically) {
         if (leading != null) { leading(); Spacer(Modifier.width(6.dp)) }
         Text(text, color = color ?: t.ink2, style = MaterialTheme.typography.labelMedium, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** "12월 22일 화요일" where the day changes in a chat or a work room. */
+@Composable
+fun DayDivider(day: String) = Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) { RoomLabel(day) }
+
+/** The day a server timestamp falls on, for [DayDivider]; null while the message has none yet. */
+fun dayOf(iso: String?): String? = iso?.let {
+    runCatching {
+        java.time.OffsetDateTime.parse(it).atZoneSameInstant(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("M월 d일 EEEE", java.util.Locale.KOREAN))
+    }.getOrNull()
+}
+
+/**
+ * Scroll state for a room. Opens at the newest item, then follows new ones only while the reader is already near the end,
+ * so someone reading back is not pulled away. A long answer is shown from its first line. When the keyboard opens, the
+ * last lines move up with it. [last] is the index of the newest item, [mine] whether the user just wrote it.
+ */
+@Composable
+fun rememberRoomList(last: Int, key: Any?, mine: Boolean = false): LazyListState {
+    val list = rememberLazyListState()
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(last, key) {
+        if (last < 0) return@LaunchedEffect
+        if (!placed) { list.scrollToItem(last); placed = true; return@LaunchedEffect }
+        val seen = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        if (mine || seen >= last - 3) { kotlinx.coroutines.delay(40); list.animateScrollToItem(last) }
+    }
+    LaunchedEffect(list) {
+        var h = 0
+        snapshotFlow { list.layoutInfo.viewportSize.height }.collect { now -> if (h > 0 && now > 0 && now != h) list.dispatchRawDelta((h - now).toFloat()); h = now }
+    }
+    return list
+}
+
+/** A round key over the end of the list that jumps to the newest message; only there when the reader has scrolled well back. */
+@Composable
+fun BoxScope.JumpToLatest(list: LazyListState, last: Int) {
+    val away by remember(last) { derivedStateOf { last > 2 && (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: last) < last - 1 } }
+    val scope = rememberCoroutineScope()
+    AnimatedVisibility(away, Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp), enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
+        GlassKey(Icons.Rounded.KeyboardArrowDown, "최신 메시지로", { scope.launch { list.animateScrollToItem(last) } })
     }
 }
 
@@ -149,7 +209,7 @@ fun TypingBubble(author: String, label: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().bubbleIn("typing$author$label", false), verticalAlignment = Alignment.CenterVertically) {
         if (author == "astra") Orb(34.dp, thinking = true) else AgentFace(author, 34.dp, ring = true)
         Spacer(Modifier.width(10.dp))
-        Row(Modifier.glass(RoundedCornerShape(6.dp, 20.dp, 20.dp, 20.dp), author.hashCode() and 7, sweep = false)
+        Row(Modifier.glass(t.bubbleShape(false), author.hashCode() and 7, sweep = false)
             .padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             TypingDots(c)
             Text(label, color = t.ink2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -164,12 +224,13 @@ fun CodeBlock(lang: String, code: String, modifier: Modifier = Modifier) {
     val t = avo
     val clip = LocalClipboardManager.current
     var copied by remember(code) { mutableStateOf(false) }
+    LaunchedEffect(copied) { if (copied) { kotlinx.coroutines.delay(2000); copied = false } }
     val shape = RoundedCornerShape(12.dp)
     val well = if (t.dark || t.isGlass) Color.Black.copy(alpha = 0.34f) else t.ink.copy(alpha = 0.055f)
     Column(modifier.fillMaxWidth().clip(shape).background(well).border(1.dp, t.rule2, shape)) {
         Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(lang.ifBlank { "code" }, color = t.muted, style = MaterialTheme.typography.labelSmall.copy(fontFamily = Mono), modifier = Modifier.weight(1f))
-            Box(Modifier.size(40.dp).clickable(role = Role.Button, onClickLabel = "코드 복사") { clip.setText(AnnotatedString(code)); copied = true }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "코드 복사") { clip.setText(AnnotatedString(code)); copied = true }, contentAlignment = Alignment.Center) {
                 Icon(if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy, if (copied) "복사했어요" else "코드 복사", tint = if (copied) t.ok else t.muted, modifier = Modifier.size(16.dp))
             }
         }
@@ -264,11 +325,66 @@ private fun Sources(task: JsonObject?, accent: Color) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(t.rule))
         Text("출처 ${src.size}", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
         src.forEachIndexed { i, (title, u) ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { runCatching { uri.openUri(u) } },
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { runCatching { uri.openUri(u) } },
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("${i + 1}", color = accent, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(16.dp))
                 Text(title.ifBlank { u }, color = t.ink2, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Icon(Icons.Rounded.Link, null, tint = t.muted, modifier = Modifier.size(14.dp))
+            }
+        }
+    }
+}
+
+/** A plan as a rail of steps: each AI's face, its name and what it does. */
+@Composable
+fun PlanSteps(steps: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    val t = avo
+    Column(modifier) {
+        steps.forEachIndexed { i, (agent, task) ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                Box(Modifier.width(32.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                    if (i < steps.lastIndex) Box(Modifier.padding(top = 30.dp).width(1.dp).fillMaxHeight().background(t.rule2))
+                    AgentFace(agent, 28.dp, ring = true)
+                }
+                Column(Modifier.weight(1f).padding(start = 10.dp, bottom = if (i < steps.lastIndex) 14.dp else 0.dp)) {
+                    Text("${i + 1}단계 · ${speakerName(agent)}", color = t.readable(speakerColor(agent)), style = MaterialTheme.typography.labelMedium)
+                    Text(task, color = t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Corner language of a bubble: a small corner toward its speaker, in the theme's own shape (cut on cyber, pixel steps on retro, facets on fracture). */
+private fun AvoTheme.bubbleShape(mine: Boolean): Shape = when {
+    isGlass || (shape == app.avo.ui.theme.Shape.Round && rCard > 6) || shape == app.avo.ui.theme.Shape.Leaf ->
+        if (mine) RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp) else RoundedCornerShape(6.dp, 20.dp, 20.dp, 20.dp)
+    shape == app.avo.ui.theme.Shape.Round -> RoundedCornerShape(rCard.dp)
+    shape == app.avo.ui.theme.Shape.Cut -> if (mine) CutCornerShape(topStart = 10.dp) else CutCornerShape(bottomEnd = 10.dp)
+    else -> cardShape()
+}
+
+/** A capsule on round themes, the theme's control shape elsewhere. */
+fun AvoTheme.pillShape(): Shape = if (isGlass || (shape == app.avo.ui.theme.Shape.Round && rCtl > 6)) RoundedCornerShape(50) else ctlShape()
+
+/** "ASTRA → Claude": the hand-off as two faces and a line, with the reason under it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AssignNote(m: Message, to: String, onLong: () -> Unit) {
+    val t = avo
+    val head = m.content.substringBefore(". ").trimEnd('.')
+    val why = m.content.substringAfter(". ", "").trim()
+    val shape = if (t.isGlass) RoundedCornerShape(18.dp) else t.ctlShape().let { if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(18.dp) else it }
+    val src = remember { MutableInteractionSource() }
+    Box(Modifier.fillMaxWidth().bubbleIn(m.id, false), contentAlignment = Alignment.Center) {
+        Row(Modifier.widthIn(max = 340.dp).clip(shape).background(if (t.isGlass) GlassSmoke else t.paper.copy(alpha = if (t.dark) 0.78f else 0.86f)).border(1.dp, t.rule2, shape)
+            .combinedClickable(src, null, onClick = {}, onLongClick = onLong, onLongClickLabel = "메시지 메뉴").padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+            Orb(24.dp)
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = t.muted, modifier = Modifier.padding(horizontal = 5.dp).size(14.dp))
+            AgentFace(to, 24.dp, ring = true)
+            Column(Modifier.weight(1f, fill = false).padding(start = 10.dp)) {
+                Text(head, color = t.ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (why.isNotBlank()) Text(why, color = t.ink2, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -292,7 +408,10 @@ fun Bubble(m: Message, showHead: Boolean = true, note: Boolean = false, onLong: 
     val src = remember { MutableInteractionSource() }
     val press by pressScale(src, 0.98f)
 
-    // a one-line hand-off from ASTRA in a work room ("Claude에게 맡길게요.") is a quiet centred line, not a bubble
+    // ASTRA handing a job to one AI: who gets it, and why
+    val to = m.task?.str("to")
+    if (astra && note && to != null) { AssignNote(m, to, onLong); return }
+    // any other one-liner from ASTRA in a work room is a quiet centred line, not a bubble
     if (astra && note && m.content.length <= 64 && '\n' !in m.content) {
         Row(Modifier.fillMaxWidth().bubbleIn(m.id, false).combinedClickable(src, null, onClick = {}, onLongClick = onLong), horizontalArrangement = Arrangement.Center) {
             RoomLabel(m.content, Modifier.widthIn(max = 330.dp), leading = { Orb(20.dp) }, color = t.ink, maxLines = 2)
@@ -300,11 +419,13 @@ fun Bubble(m: Message, showHead: Boolean = true, note: Boolean = false, onLong: 
         return
     }
 
+    // ASTRA's plan is stored with its steps: draw them as a rail with faces instead of a numbered list
+    val steps = if (astra) (m.task?.get("steps") as? JsonArray).orEmpty().mapNotNull { e -> (e as? JsonObject)?.let { o -> (o.str("agent") ?: return@let null) to (o.str("task") ?: "") } } else emptyList()
     val brand = speakerColor(m.author)
     val nameColor = t.readable(brand)
     Row(Modifier.fillMaxWidth().bubbleIn(m.id, mine), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start, verticalAlignment = Alignment.Top) {
         if (!mine && !astra && showHead) { AgentFace(m.author, 34.dp, ring = true); Spacer(Modifier.width(10.dp)) }
-        val bshape = when { astra -> RoundedCornerShape(22.dp); mine -> RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp); else -> RoundedCornerShape(6.dp, 22.dp, 22.dp, 22.dp) }
+        val bshape = if (astra) glassShape() else t.bubbleShape(mine)
         val inkC = if (mine) (if (glassy) Silver.ink else t.buttonInk(false)) else t.ink
         Column(Modifier.let { if (astra) it.fillMaxWidth() else it.widthIn(max = if (mine) 300.dp else 316.dp) }.graphicsLayer { scaleX = press; scaleY = press }
             .let { when {
@@ -323,7 +444,7 @@ fun Bubble(m: Message, showHead: Boolean = true, note: Boolean = false, onLong: 
                 Text(speakerName(m.author), color = if (astra) t.ink else nameColor, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
                 if (astra && !note) { Spacer(Modifier.width(8.dp)); Tag("결론", nameColor) }
                 m.round?.let { Text("R$it", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp)) }
-                m.stance?.let { s -> STANCE[s]?.let { Spacer(Modifier.width(8.dp)); Tag(it, stanceColor(s)) } }
+                m.stance?.let { s -> STANCE[s]?.let { Spacer(Modifier.width(8.dp)); Tag(it, t.readable(stanceColor(s))) } }
                 m.task?.let { tk -> tk.int("step")?.let { s -> Spacer(Modifier.width(8.dp)); Tag("${s}/${tk.int("of") ?: s}단계", t.ink2) } }
                 Spacer(Modifier.weight(1f).widthIn(min = 10.dp))
                 time?.let { Text(it, color = t.muted, style = MaterialTheme.typography.labelSmall, maxLines = 1) }
@@ -333,7 +454,10 @@ fun Bubble(m: Message, showHead: Boolean = true, note: Boolean = false, onLong: 
                 Text("초대한 AI의 답을 기다려요", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 10.dp))
             } else if (m.status == "failed") Text(m.content, color = t.err, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 5.dp else 0.dp))
             else if (mine) Text(m.content, color = inkC, style = MaterialTheme.typography.bodyMedium)
-            else RichText(m.content, inkC, Modifier.padding(top = if (showHead || astra) 6.dp else 0.dp))
+            else if (steps.size > 1) {
+                Text(m.content.lineSequence().first(), color = inkC, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                PlanSteps(steps, Modifier.padding(top = 10.dp, bottom = 4.dp))
+            } else RichText(m.content, inkC, Modifier.padding(top = if (showHead || astra) 6.dp else 0.dp))
             if (!mine) Sources(m.task, nameColor)
             if (mine && time != null) Text(time, color = inkC.copy(alpha = 0.55f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).padding(top = 3.dp))
             else if (!mine && !showHead && !astra && time != null) Text(time, color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.align(Alignment.End).padding(top = 4.dp))

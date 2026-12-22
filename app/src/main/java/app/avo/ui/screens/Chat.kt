@@ -14,14 +14,13 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -96,9 +95,12 @@ internal fun ChatRoom(
     onRetry: () -> Unit, onBack: () -> Unit, onSend: (String) -> Unit, onStop: () -> Unit, onMenu: (Message) -> Unit,
 ) {
     val t = avo
-    var text by remember { mutableStateOf("") }
-    val list = rememberLazyListState()
-    LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
+    var text by rememberSaveable { mutableStateOf("") }
+    val days = remember(msgs) { msgs.map { dayOf(it.created_at) } }
+    val dayAt = days.mapIndexed { i, d -> d != null && d != days.take(i).lastOrNull { it != null } }
+    val tail = msgs.size + dayAt.count { it }
+    val last = if (msgs.isEmpty()) -1 else if (chatErr != null) tail else tail - 1
+    val list = rememberRoomList(last, busy to (chatErr != null), mine = msgs.lastOrNull()?.author == "user")
     GlassStage {
     Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = onBack, scroll = false, backdrop = { GlassBackdrop() },
         actions = { who?.let { Box(Modifier.rise(1)) { AgentFace(it, 34.dp, ring = busy) } } }, bottom = {
@@ -110,14 +112,18 @@ internal fun ChatRoom(
         }
     }) {
         if (err != null) ErrorNote(err) { onRetry() }
-        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(msgs, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
+        Box(Modifier.fillMaxSize()) { LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            msgs.forEachIndexed { i, m ->
+                if (dayAt[i]) item(key = "day${m.id}") { DayDivider(days[i]!!) }
+                item(key = m.id) { Bubble(m) { onMenu(m) } }
+            }
             item {
                 if (busy) who?.let { TypingBubble(it, "${Agents.get(it)?.name ?: it} · 답을 쓰는 중") }
                 if (chatErr != null) ErrorNote(chatErr)
                 if (msgs.isEmpty() && !busy) Box(Modifier.rise(1)) { Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.") }
             }
         }
+        JumpToLatest(list, last) }
     }
     }
 }

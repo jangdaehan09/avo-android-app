@@ -35,7 +35,7 @@ fun RoomDemo(name: String) {
             val msgs = remember(name) { DemoData.debate(done) + if (name == "demo-debate-wait") listOf(DemoData.msg("w1", "pickle", "", round = 2, status = "waiting")) else emptyList() }
             DebateRoom(
                 title = "주 4일제, 도입해야 할까?", topic = "주 4일제를 도입해야 할까?", team = listOf("gpt", "gemini", "claude", "pickle"), msgs = msgs, phase = phase,
-                spent = if (done) 412.0 else 238.0, footer = if (done) DebateFooter.Result else DebateFooter.Interject,
+                spent = if (done) 412.0 else 238.0, rounds = if (done) 2 else 3, footer = if (done) DebateFooter.Result else DebateFooter.Interject,
                 onBack = noop, onStop = noop, onResult = noop, onInterject = {}, onResume = noop, onMenu = {},
                 paste = { p -> PasteCard(p, { "" }) {} }, startView = if (name == "demo-debate-stance") 2 else 0,
             )
@@ -51,7 +51,7 @@ fun RoomDemo(name: String) {
                 else -> WorkPhase.Doing("claude", "게임 화면 다듬는 중")
             }
             WorkRoom(
-                title = "퍼즐 게임 만들기", team = listOf("gemini", "claude", "gpt", "pickle"), msgs = remember { DemoData.work() }, phase = phase, mode = mode, target = target,
+                title = if (name == "demo-work-invite") "우리 카페 브랜딩" else "퍼즐 게임 만들기", team = listOf("gemini", "claude", "gpt", "pickle"), msgs = remember { when (name) { "demo-work-plan" -> DemoData.plan(); "demo-work-invite" -> DemoData.assign(); else -> DemoData.work() } }, phase = phase, mode = mode, target = target,
                 onMode = { m, k -> mode = m; if (k != null) target = k }, text = text, onText = { text = it }, onSend = { text = "" }, onStop = noop,
                 onBack = noop, onOpen = {}, onMenu = {}, onRunPlan = {}, onCancelPlan = noop,
                 invite = { p -> InviteWorkCard(p, { "" }) {} },
@@ -113,13 +113,29 @@ internal object DemoData {
         minute = 0
         return listOf(
             msg("w1", "user", "2048 같은 퍼즐 게임 만들어 줘. 귀여운 과일 테마로"),
-            msg("w2", "astra", "게임 규칙은 Gemini, 코드는 Claude가 맡을게요."),
+            msg("w2", "astra", "이렇게 나눠 볼게요.\n1. Gemini: 게임 규칙과 과일 순서 정하기\n2. Claude: HTML 게임 코드 짜기\n3. GPT: 버그 점검하고 다듬기", task = JsonObject(mapOf("mode" to s("plan"), "steps" to JsonArray(listOf(
+                "gemini" to "게임 규칙과 과일 순서 정하기", "claude" to "HTML 게임 코드 짜기", "gpt" to "버그 점검하고 다듬기").map { (a, k) -> JsonObject(mapOf("agent" to s(a), "task" to s(k))) })))) ),
             msg("w3", "gemini", "규칙을 정했어요.\n• 4×4 판, 같은 과일 두 개가 만나면 한 단계 큰 과일\n• 체리 → 딸기 → 귤 → 사과 → 수박 순서\n• 수박을 만들면 승리", task = JsonObject(mapOf("step" to JsonPrimitive(1), "of" to JsonPrimitive(3))),
                 files = JsonArray(listOf(file("rules.md", "text/markdown", 1830, "# 과일 2048")))),
             msg("w4", "claude", "게임을 만들었어요. 방향키나 스와이프로 움직여요.\n```js\nfunction merge(row) {\n  return row.filter(Boolean)\n    .reduce(combine, []);\n}\n```", task = JsonObject(mapOf("step" to JsonPrimitive(2), "of" to JsonPrimitive(3))),
                 files = JsonArray(listOf(file("fruit-2048.html", "text/html", 14_200, "<html></html>")))),
         )
     }
+
+    /** A job ASTRA hands to one AI: the assignment note, then (in the demo) an invited AI's waiting card. */
+    fun assign(): List<Message> {
+        minute = 0
+        return listOf(
+            msg("i1", "user", "작은 카페에 어울리는 이름 5개 지어 줘"),
+            msg("i2", "astra", "Claude에게 맡길게요. 글은 Claude가 자연스럽게 써요.", task = JsonObject(mapOf("mode" to s("auto"), "to" to s("claude")))),
+            msg("i3", "claude", "1. 소복소복: 눈 쌓이듯 조용한 동네 카페\n2. 오후 세 시: 쉬어 가는 시간\n3. 온기상점: 손님을 데우는 가게\n4. 느린 필터: 드립 중심이라면\n5. 곁: 짧고 기억하기 쉬워요"),
+            msg("i4", "user", "3번 좋다. 로고 아이디어도 3개 줘"),
+            msg("i5", "astra", "피클에게 맡길게요. 글·디자인 작업이라 지금 방에 있는 AI 중 피클에게 맡겼어요.", task = JsonObject(mapOf("mode" to s("auto"), "to" to s("pickle")))),
+        )
+    }
+
+    /** The team job just before it starts: only the request and ASTRA's plan, which the plan card then shows. */
+    fun plan(): List<Message> = assign().take(3) + listOf(msg("p1", "user", "2048 같은 퍼즐 게임 만들어 줘. 귀여운 과일 테마로"))
 
     fun chat(): List<Message> {
         minute = 0
