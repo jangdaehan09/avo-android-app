@@ -16,6 +16,8 @@ adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 0
 python3 -c "import PIL" 2>/dev/null || pip install -q pillow 2>/dev/null || pip install -q --break-system-packages pillow 2>/dev/null || sudo apt-get install -y -q python3-pil >/dev/null 2>&1 || true
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
+# a quarter of the pixels, same dp layout: the software GPU draws 4x faster and typed keys stop being dropped as stale
+adb shell wm size 540x1140; adb shell wm density 220; sleep 5
 # t1: scripted core-flow checks with a screenshot per step (see .github/t1.py); results in flows/t1.jsonl, flows/t1-summary.txt
 python3 .github/t1.py
 ls -la $O | head -50

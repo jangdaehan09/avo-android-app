@@ -129,8 +129,9 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     var sentDraft by androidx.compose.runtime.saveable.rememberSaveable(id) { mutableStateOf(false) }
 
-    val unsent by run.unsent.collectAsStateWithLifecycle()
-    LaunchedEffect(unsent) { unsent?.let { if (text.isBlank()) text = it; run.unsent.value = null } }
+    // collected directly: the same line failing twice in a row (a double tap) must come back both times
+    LaunchedEffect(run) { run.unsent.collect { u -> if (u != null) { if (text.isBlank()) text = u; run.unsent.value = null } } }
+    var sentAt by remember { mutableLongStateOf(0L) }
     val ctx = LocalContext.current
 
     fun send() {
@@ -147,7 +148,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
             else -> null
         }
         if (needs != null && confirm == null) { confirm = needs; return }
-        text = ""; confirm = null
+        text = ""; confirm = null; sentAt = android.os.SystemClock.elapsedRealtime()
         when {
             mentioned != null -> run.direct(mentioned, at!!.groupValues[2])
             mode == Mode.Direct && target != null -> run.direct(target!!, q)
@@ -176,7 +177,8 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
                     Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
                 }, Modifier.weight(1f), singleLine = false)
                 Spacer(Modifier.width(8.dp))
-                if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { run.stop() }, tint = t.err)
+                // the send key turns into stop in the same spot: the second half of a double tap must not cancel what was just sent
+                if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { if (android.os.SystemClock.elapsedRealtime() - sentAt > 700) run.stop() }, tint = t.err)
                 else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", ::send, solid = text.isNotBlank())
             }
         }

@@ -8,6 +8,21 @@ sys.path.insert(0, ".github")
 import explore as E
 from explore import sh, dump, shot, note, ours, alive, check_crash, check_anr, launch, back, O
 
+# the screen is set to 540x1140 at 220 dpi (flows-t1.sh)
+E.W, E.H = 540, 1140
+E.scroll_down = lambda: (sh("input swipe 270 875 270 475 700"), time.sleep(2.5))
+
+
+def _title(root):
+    best = None
+    for n in (root.iter("node") if root is not None else []):
+        t = (n.get("text") or "").strip(); y = E.bounds(n)[1]
+        if t and 45 <= y <= 350 and (best is None or y < best[0]): best = (y, t)
+    return best[1][:30] if best else "?"
+
+
+E.title = _title
+T0 = time.time()
 REC = open(O + "/t1.jsonl", "a", buffering=1)
 N = [0]
 BAD = []
@@ -77,8 +92,8 @@ def tap(key, wait_s=1.5, exact=False, times=1, last=False, t=12):
 
 def scroll_to(key, n=5):
     for _ in range(n):
-        if wait(lambda r: node(r, key) is not None and E.bounds(node(r, key))[3] < 1750, 3): return True
-        sh("input swipe 540 1500 540 900 500"); time.sleep(2)
+        if wait(lambda r: node(r, key) is not None and E.bounds(node(r, key))[3] < 860, 3): return True
+        sh("input swipe 270 750 270 450 500"); time.sleep(3)
     return False
 
 
@@ -188,7 +203,9 @@ def new_debate(theme):
     scroll_to("AI마다 라운드당")
     sl = [n for n in nodes(dump()) if (n.get("class") or "").endswith("SeekBar")]
     if sl:
-        x1, y1, x2, y2 = E.bounds(sl[0]); sh(f"input tap {x2 - 20} {(y1 + y2) // 2}")
+        x1, y1, x2, y2 = E.bounds(sl[0]); sh(f"input tap {x2 - 10} {(y1 + y2) // 2}")
+        if not wait(lambda r: has(r, "라운드 · 5"), 8):
+            note("T1 slider: tap did nothing, dragging"); sh(f"input swipe {(x1 + x2) // 2} {(y1 + y2) // 2} {x2 - 4} {(y1 + y2) // 2} 800")
     record(f"{tag}: rounds slider", wait(lambda r: has(r, "라운드 · 5")), sliders=len(sl), rounds=[t for t in texts(dump()) if "라운드 ·" in t])
     snap(f"{tag}-rounds"); back(); record(f"{tag}: Back leaves", away())
 
@@ -323,6 +340,7 @@ if __name__ == "__main__":
     if "--no-explore" not in sys.argv:
         plan = [(x, "graphite") for x in ["home", "debate", "work", "work-plan", "result", "chat"]] + [("home", "white"), ("work", "christmas")]
         for rt, th in plan:
+            if time.time() - T0 > 105 * 60: note("T1 out of time, skip " + rt); continue
             try: E.explore(rt, th, 3, 20)
             except SystemExit: raise
             except Exception as e: note(f"explore {rt}-{th} failed: {e}")

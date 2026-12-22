@@ -82,7 +82,7 @@ def check_anr(tag):
 
 def dump():
     for i in range(3):
-        out = sh("uiautomator dump /sdcard/ui.xml", 45)
+        out = sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml", 45)   # a failed dump must not hand back the previous screen
         xml = sh("cat /sdcard/ui.xml", 20)
         if "<hierarchy" in xml:
             try:

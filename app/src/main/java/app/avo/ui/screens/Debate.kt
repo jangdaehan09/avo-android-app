@@ -140,7 +140,7 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
         GlassSection("라운드 · $rounds", 4)
         GlassCard(Modifier.fillMaxWidth(), 5, pad = 14.dp) {
             RoundDots(rounds, team.size)
-            Slider(rounds.toFloat(), { rounds = it.toInt() }, valueRange = 1f..5f, steps = 3, colors = glassSliderColors())
+            Slider(rounds.toFloat(), { rounds = (it + 0.5f).toInt() }, valueRange = 1f..5f, steps = 3, colors = glassSliderColors())
             Text("AI마다 라운드당 한 번씩 말하고, 마지막에 ASTRA가 결론을 써요.", color = t.muted, style = MaterialTheme.typography.bodySmall)
         }
         if (projects.isNotEmpty()) {

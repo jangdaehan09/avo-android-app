@@ -94,8 +94,9 @@ fun ChatScreen(nav: Navigator, id: String) {
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
     val busy = r?.busy?.collectAsStateWithLifecycle()?.value ?: false
     val cerr = r?.error?.collectAsStateWithLifecycle()?.value
-    val unsent = r?.unsent?.collectAsStateWithLifecycle()?.value
-    LaunchedEffect(unsent) { if (unsent != null) { if (text.isBlank()) text = unsent; r?.unsent?.value = null } }
+    // collected directly: the same line failing twice in a row (a double tap) must come back both times
+    LaunchedEffect(r) { r?.unsent?.collect { u -> if (u != null) { if (text.isBlank()) text = u; r.unsent.value = null } } }
+    var sentAt by remember { mutableLongStateOf(0L) }
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     val who = r?.conv?.team?.firstOrNull()
@@ -105,8 +106,8 @@ fun ChatScreen(nav: Navigator, id: String) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically) {
             GlassField(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
             Spacer(Modifier.width(8.dp))
-            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { r?.stop() }, tint = t.err)
-            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = r != null)
+            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { if (android.os.SystemClock.elapsedRealtime() - sentAt > 700) r?.stop() }, tint = t.err)
+            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { val q = text.trim(); text = ""; sentAt = android.os.SystemClock.elapsedRealtime(); r?.send(q) } }, solid = text.isNotBlank(), enabled = r != null)
         }
     }) {
         if (err != null) ErrorNote(err!!) { err = null; reload++ }
