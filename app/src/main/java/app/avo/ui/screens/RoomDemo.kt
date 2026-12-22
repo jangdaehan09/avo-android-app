@@ -114,7 +114,7 @@ internal object DemoData {
         return listOf(
             msg("w1", "user", "2048 같은 퍼즐 게임 만들어 줘. 귀여운 과일 테마로"),
             msg("w2", "astra", "이렇게 나눠 볼게요.\n1. Gemini: 게임 규칙과 과일 순서 정하기\n2. Claude: HTML 게임 코드 짜기\n3. GPT: 버그 점검하고 다듬기", task = JsonObject(mapOf("mode" to s("plan"), "steps" to JsonArray(listOf(
-                "gemini" to "게임 규칙과 과일 순서 정하기", "claude" to "HTML 게임 코드 짜기", "gpt" to "버그 점검하고 다듬기").map { (a, k) -> JsonObject(mapOf("agent" to s(a), "task" to s(k))) })))) ),
+                "gemini" to "게임 규칙과 과일 순서 정하기", "claude" to "HTML 게임 코드 짜기", "gpt" to "버그 점검하고 다듬기").map { (a, k) -> JsonObject(mapOf("agent" to s(a), "task" to s(k))) })))),
             msg("w3", "gemini", "규칙을 정했어요.\n• 4×4 판, 같은 과일 두 개가 만나면 한 단계 큰 과일\n• 체리 → 딸기 → 귤 → 사과 → 수박 순서\n• 수박을 만들면 승리", task = JsonObject(mapOf("step" to JsonPrimitive(1), "of" to JsonPrimitive(3))),
                 files = JsonArray(listOf(file("rules.md", "text/markdown", 1830, "# 과일 2048")))),
             msg("w4", "claude", "게임을 만들었어요. 방향키나 스와이프로 움직여요.\n```js\nfunction merge(row) {\n  return row.filter(Boolean)\n    .reduce(combine, []);\n}\n```", task = JsonObject(mapOf("step" to JsonPrimitive(2), "of" to JsonPrimitive(3))),
