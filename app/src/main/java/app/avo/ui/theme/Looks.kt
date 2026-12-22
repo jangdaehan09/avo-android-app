@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +38,18 @@ fun AvoTheme.look(): Look = when (if (id == "studio") app.avo.data.Prefs.studioB
     "fracture" -> Look(R.drawable.bg_fracture, R.drawable.tex_crystal, 0.06f, ButtonMat.Crystal, 0.72f)
     else -> Look(R.drawable.bg_graphite, R.drawable.tex_brushed, 0.07f, ButtonMat.Chrome, 0.86f)
 }
+
+/** A small (216px wide) copy of the theme's photo for the theme picker, so 14 tiles don't decode 14 full photos. */
+@DrawableRes fun AvoTheme.thumb(): Int = when (id) {
+    "graphite" -> R.drawable.thumb_graphite; "white" -> R.drawable.thumb_white; "stone" -> R.drawable.thumb_stone; "midnight" -> R.drawable.thumb_midnight
+    "christmas" -> R.drawable.thumb_christmas; "halloween" -> R.drawable.thumb_halloween; "summer" -> R.drawable.thumb_summer; "spring" -> R.drawable.thumb_spring
+    "autumn" -> R.drawable.thumb_autumn; "nature" -> R.drawable.thumb_nature; "cyber" -> R.drawable.thumb_cyber; "retro" -> R.drawable.thumb_retro
+    "luxury" -> R.drawable.thumb_luxury; "fracture" -> R.drawable.thumb_fracture; else -> R.drawable.thumb_graphite
+}
+
+/** Korean names of the live background effects (theme tiles, the studio). */
+val EFFECT_NAMES: List<Pair<String, String>> = listOf("None" to "없음", "Sheen" to "액체 크롬", "Dust" to "먼지", "Stars" to "별", "Snow" to "눈", "Petals" to "꽃잎", "Leaves" to "낙엽",
+    "Green" to "풀과 반딧불", "Grid" to "그리드", "Glints" to "반짝임", "Cracks" to "균열", "Sun" to "햇살", "Eyes" to "눈빛", "Prism" to "프리즘", "Pixel" to "픽셀")
 
 @Composable
 fun texBrush(@DrawableRes res: Int): ShaderBrush {
@@ -83,10 +96,10 @@ fun Modifier.buttonMaterial(t: AvoTheme, shape: androidx.compose.ui.graphics.Sha
             .background(texBrush(R.drawable.tex_stone), shape, alpha = .22f).border(1.dp, Mat.rim(t), shape)
         ButtonMat.Velvet -> lift.background(Brush.verticalGradient(listOf(Color(0xFF26305E), Color(0xFF0E1433))), shape)
             .background(texBrush(R.drawable.tex_velvet), shape, alpha = .12f).border(1.dp, Brush.verticalGradient(listOf(Color(0xFFF1D98E), Color(0xFF7A6430))), shape)
-        ButtonMat.Candy -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFF6B5E), Color(0xFFD7262A), Color(0xFF9C1418))), shape)
+        ButtonMat.Candy -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFF6B5E), Color(0xFFD7262A), Color(0xFF9C1418))), shape).clip(shape)
             .drawWithContent { drawContent(); var x = -size.height; while (x < size.width) { drawLine(Color.White.copy(alpha = .16f), Offset(x, size.height), Offset(x + size.height, 0f), 7f); x += 26f }
                 drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .35f), Color.Transparent), 0f, size.height * .45f)) }
-        ButtonMat.Pumpkin -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFFA64A), Color(0xFFE86A12), Color(0xFFA9430A))), shape)
+        ButtonMat.Pumpkin -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFFA64A), Color(0xFFE86A12), Color(0xFFA9430A))), shape).clip(shape)
             .drawWithContent { drawContent(); val n = 6; for (i in 1 until n) { val x = size.width * i / n; drawLine(Color(0xFF6A2A05).copy(alpha = .35f), Offset(x, 2f), Offset(x, size.height - 2f), 2.5f) } }
         ButtonMat.Wave -> lift.background(Brush.verticalGradient(listOf(Color(0xFF6FE0FF), Color(0xFF1AA6C9), Color(0xFF0B6F9A))), shape)
             .background(texBrush(R.drawable.tex_water), shape, alpha = .14f)

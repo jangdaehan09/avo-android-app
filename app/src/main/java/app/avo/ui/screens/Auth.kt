@@ -7,7 +7,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MarkEmailUnread
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -66,25 +71,26 @@ fun OnboardingScreen(nav: Navigator) {
                         Box(Modifier.fillMaxWidth().padding(top = 36.dp).popIn("o0"), contentAlignment = Alignment.Center) { Orb(170.dp) }
                         Image(painterResource(R.drawable.ic_mark), "a:vo", Modifier.padding(top = 28.dp).height(30.dp).popIn("o1", 120),
                             colorFilter = if (t.dark) null else androidx.compose.ui.graphics.ColorFilter.tint(t.ink))
-                        Text("여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 16.dp).popIn("o2", 220))
-                        Text("intelligence, in motion.", color = t.ink2, style = MaterialTheme.typography.titleMedium.copy(fontFamily = SerifItalic, fontStyle = FontStyle.Italic), modifier = Modifier.popIn("o3", 300))
-                        Text("GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지 한 주제로 묶어 보세요.", color = t.ink2, modifier = Modifier.padding(top = 10.dp).popIn("o4", 380))
+                        Text("여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.", style = MaterialTheme.typography.headlineSmall.legible(), color = t.ink, modifier = Modifier.padding(top = 16.dp).popIn("o2", 220))
+                        Text("intelligence, in motion.", color = t.ink2, style = MaterialTheme.typography.titleMedium.copy(fontFamily = SerifItalic, fontStyle = FontStyle.Italic).legible(), modifier = Modifier.popIn("o3", 300))
+                        Text("GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지 한 주제로 묶어 보세요.", color = t.ink2, style = MaterialTheme.typography.bodyLarge.legible(), modifier = Modifier.padding(top = 10.dp).popIn("o4", 380))
                     }
                     1 -> {
-                        Text("시작 전에 알아둘 것", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 36.dp).popIn("t1"))
+                        Text("시작 전에 알아둘 것", style = MaterialTheme.typography.headlineSmall.legible(), color = t.ink, modifier = Modifier.padding(top = 36.dp).popIn("t1"))
+                        val icons = listOf(Icons.Rounded.Key, Icons.Rounded.Savings, Icons.Rounded.SwapHoriz, Icons.Rounded.MailOutline)
                         listOf(
                             "API 키는 이 폰에만 암호화해서 저장해요" to "a:vo 서버로 보내지 않아요. 요청은 폰에서 각 회사로 바로 가요.",
                             "돈이 드는 호출은 먼저 물어봐요" to "토론을 시작하기 전에 예상 비용을 보여 주고, 월 한도를 넘기면 멈춰요.",
                             "AI 교체는 내가 승인할 때만" to "AI가 답하지 않으면 실제 오류를 보여 주고, 바꿀 후보를 제안만 해요.",
                             "초대로도 참여시킬 수 있어요" to "키가 없는 AI는 초대 프롬프트를 붙여 넣어 토론방에 들어오게 해요.",
                         ).forEachIndexed { i, (a, b) -> GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp).popIn("c$i", 90L * (i + 1)), seed(i)) {
-                            Row { Text("0${i + 1}", color = t.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 2.dp, end = 12.dp))
+                            Row { IconTile(icons[i]); Spacer(Modifier.width(Ds.s3))
                                 Column { Text(a, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(b, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) } }
                         } }
                     }
                     else -> {
-                        Text("테마를 골라 주세요", style = MaterialTheme.typography.headlineSmall, color = t.ink, modifier = Modifier.padding(top = 36.dp).popIn("t2"))
-                        Text("나중에 설정에서 언제든 바꿀 수 있어요.", color = t.ink2, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+                        Text("테마를 골라 주세요", style = MaterialTheme.typography.headlineSmall.legible(), color = t.ink, modifier = Modifier.padding(top = 36.dp).popIn("t2"))
+                        Text("나중에 설정에서 언제든 바꿀 수 있어요.", color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
                         ThemeGrid()
                     }
                 }
@@ -111,7 +117,7 @@ fun LoginScreen(nav: Navigator) {
         Box(Modifier.fillMaxWidth().padding(top = 40.dp).rise(0), contentAlignment = Alignment.Center) { Orb(150.dp) }
         Image(painterResource(R.drawable.ic_mark), "a:vo", Modifier.padding(top = 18.dp).height(26.dp).align(Alignment.CenterHorizontally).rise(1),
             colorFilter = if (t.dark) null else androidx.compose.ui.graphics.ColorFilter.tint(t.ink))
-        Text("intelligence, in motion.", color = t.ink2, style = MaterialTheme.typography.titleMedium.copy(fontFamily = SerifItalic, fontStyle = FontStyle.Italic),
+        Text("intelligence, in motion.", color = t.ink2, style = MaterialTheme.typography.titleMedium.copy(fontFamily = SerifItalic, fontStyle = FontStyle.Italic).legible(),
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp).rise(2))
         GlassCard(Modifier.fillMaxWidth().padding(top = 28.dp), 3, pad = 20.dp) {
         Text("로그인", style = MaterialTheme.typography.titleLarge, color = t.ink)
@@ -182,7 +188,7 @@ fun OtpScreen(nav: Navigator, email: String) {
             Text("$email 로 보냈어요. 버튼을 누르면 a:vo가 열리면서 바로 로그인돼요. 메일 안에 6자리 코드가 있다면 아래에 넣어도 돼요.",
                 color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
         }
-        linkErr?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
+        linkErr?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(18.dp))
         BasicTextField(code, { v -> if (tries < 5) { code = v.filter(Char::isDigit).take(6); err = null; if (code.length == 6) verify() } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.focusRequester(focus).rise(1),
@@ -203,7 +209,7 @@ fun OtpScreen(nav: Navigator, email: String) {
                     }
                 }
             })
-        if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
+        if (err != null) Text(err!!, color = t.err, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 10.dp))
         if (busy) GlassProgress(Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(20.dp))
         GlassBtn(if (wait > 0) "메일 다시 받기 (${wait}초)" else "메일 다시 받기", {
@@ -212,39 +218,81 @@ fun OtpScreen(nav: Navigator, email: String) {
                     .onFailure { e -> err = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: e.message }
             }
         }, Modifier.fillMaxWidth(), kind = Kind.Quiet, enabled = wait == 0)
-        Text("메일이 안 오면 스팸함을 확인해 주세요.", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp))
+        Text("메일이 안 오면 스팸함을 확인해 주세요.", color = t.ink2, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 12.dp))
     }
     }
 }
 
 private fun blink(t: Float) = 0.5f + 0.5f * kotlin.math.sin(t * 4f)
 
-/** Theme tiles: each tile is drawn in its own theme's colours and corner shape. */
+/** Theme tiles: each tile shows the theme's own photo, corner shape, button colour and font, and names its live effect. */
 @Composable
-fun ThemeGrid(onPick: (String) -> Unit = {}) {
+fun ThemeGrid(onStudio: (() -> Unit)? = null, onPick: (String) -> Unit = {}) {
     val cur by Prefs.theme.collectAsStateWithLifecycle()
-    val groups = THEMES.groupBy { it.group }
-    groups.forEach { (g, list) ->
-        GlassSection(g)
-        list.chunked(3).forEachIndexed { r, row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).rise(1 + r), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { th -> ThemeTile(th, th.id == cur, Modifier.weight(1f)) { Prefs.setTheme(th.id); onPick(th.id) } }
+    // one unbroken three-column grid; with the studio tile the fourteen themes fill it exactly
+    val tiles: List<AvoTheme?> = if (onStudio != null) THEMES + listOf(null) else THEMES
+    Column(Modifier.padding(top = Ds.s2)) {
+        tiles.chunked(3).forEachIndexed { n, row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = Ds.s3).rise(n + 1), horizontalArrangement = Arrangement.spacedBy(Ds.s3)) {
+                row.forEach { th ->
+                    if (th != null) ThemeTile(th, th.id == cur, Modifier.weight(1f)) { Prefs.setTheme(th.id); onPick(th.id) }
+                    else StudioTile(cur == "studio", Modifier.weight(1f)) { onStudio?.invoke() }
+                }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
 }
 
+/** The user's own theme as a tile: its accent colour over its base photo, or an invitation to make one. */
+@Composable
+private fun StudioTile(selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = avo
+    val rev by Prefs.studioRev.collectAsStateWithLifecycle()
+    val look = remember(rev) { resolveTheme("studio") }
+    val src = remember { MutableInteractionSource() }
+    val s by pressScale(src, 0.94f)
+    val sh = RoundedCornerShape(18.dp)
+    Column(modifier.aspectRatio(0.72f).graphicsLayer { scaleX = s; scaleY = s }.glass(sh, 3, sweep = false)
+        .border(if (selected) 2.dp else Ds.hair, if (selected) look.accent else t.rule2, sh)
+        .clickable(src, null, onClick = onClick).semantics { this.selected = selected; contentDescription = "스튜디오 테마" }.padding(10.dp)) {
+        Icon(Icons.Rounded.Brush, null, tint = t.ink, modifier = Modifier.size(Ds.icM))
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+            listOf(look.accent, look.pri, look.paper3).forEach { Box(Modifier.size(20.dp).clip(CircleShape).background(it).border(1.dp, t.ink.copy(alpha = 0.35f), CircleShape)) }
+        }
+        Text("스튜디오", color = t.ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(top = Ds.s2))
+        Text(if (selected) "사용 중" else "직접 만들기", color = t.ink2, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
+    }
+}
+
 @Composable
 fun ThemeTile(th: AvoTheme, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val sh = th.cardShape()
+    val t = avo
+    // the tile's corners follow the theme's own corner language, but stay small enough to read as a tile
+    val sh = when (th.shape) { Shape.Round -> RoundedCornerShape(th.rCard.coerceIn(4, 18).dp); else -> th.cardShape() }
     val src = remember { MutableInteractionSource() }
-    val s by pressScale(src, 0.93f)
+    val s by pressScale(src, 0.94f)
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 400f), label = "pick")
-    Column(modifier.graphicsLayer { scaleX = s * (1f + 0.03f * lift); scaleY = scaleX }.clip(sh).background(th.paper).border(if (selected) 2.dp else 1.dp, if (selected) th.accent else th.rule2, sh).clickable(src, null, onClick = onClick).padding(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { listOf(th.accent, th.accent2, th.ink).forEach { Box(Modifier.size(12.dp).clip(CircleShape).background(it)) } }
-        Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(14.dp).clip(th.ctlShape()).background(th.pri))
-        Box(Modifier.padding(top = 5.dp).fillMaxWidth(0.6f).height(8.dp).clip(th.ctlShape()).background(th.rule2))
-        Text(th.name, color = th.ink, style = MaterialTheme.typography.labelMedium.copy(fontFamily = th.font.family()), modifier = Modifier.padding(top = 8.dp))
+    val fx = EFFECT_NAMES.firstOrNull { it.first == th.effect.name }?.second
+    Box(modifier.aspectRatio(0.72f).graphicsLayer { scaleX = s * (1f + 0.03f * lift); scaleY = scaleX }
+        .clip(sh).background(th.paper)
+        .clickable(src, null, onClick = onClick)
+        .semantics { this.selected = selected; contentDescription = "${th.name} 테마" }) {
+        Image(painterResource(th.thumb()), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // the bottom third melts into the theme's paper so the name and the button swatch sit on its own colours
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to Color.Transparent, 1f to th.paper.copy(alpha = 0.94f))))
+        // one label in the corner: the live effect's name, or "in use" with a check on the current theme
+        Row(Modifier.align(Alignment.TopStart).padding(6.dp).clip(RoundedCornerShape(50)).background(if (selected) th.accent else th.paper.copy(alpha = 0.78f)).padding(horizontal = 7.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            if (selected) Icon(Icons.Rounded.Check, null, tint = th.accentInk, modifier = Modifier.padding(end = 3.dp).size(12.dp))
+            Text(if (selected) "사용 중" else fx ?: "", color = if (selected) th.accentInk else th.ink, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+        }
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 9.dp, vertical = 9.dp)) {
+            Box(Modifier.fillMaxWidth(0.62f).height(10.dp).clip(th.ctlShape()).background(th.pri))
+            Text(th.name, color = th.ink, style = MaterialTheme.typography.labelLarge.copy(fontFamily = th.font.family()), maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+        }
+        // a hairline frame, or the accent ring when picked
+        Box(Modifier.matchParentSize().border(if (selected) 2.dp else Ds.hair, if (selected) th.accent else (if (t.dark) Color.White.copy(alpha = 0.22f) else t.ink.copy(alpha = 0.14f)), sh))
     }
 }

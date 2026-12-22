@@ -61,7 +61,9 @@ fun Modifier.themePrimaryInner(t: AvoTheme): Modifier = when (t.id) {
 private fun Modifier.snowCap(t: AvoTheme) = drawWithContent {
     drawContent()
     val snow = Color(0xFFF7FBFF)
-    val y = 0f; val r = 6.dp.toPx(); val x0 = 6.dp.toPx(); val x1 = size.width - 6.dp.toPx()
+    val y = 0f; val r = 6.dp.toPx(); // on a pill the snow lies on the flat part only, not in the air past its round ends
+    val inset = if (size.height < 64.dp.toPx()) maxOf(6.dp.toPx(), size.height * 0.4f) else 6.dp.toPx()
+    val x0 = inset; val x1 = size.width - inset
     drawRoundRect(snow, Offset(x0, y), Size(x1 - x0, r), CornerRadius(r / 2))
     var x = x0 + r
     while (x < x1 - r) { drawCircle(snow, r * 0.85f, Offset(x, y + r * 0.2f)); x += r * 2.6f }

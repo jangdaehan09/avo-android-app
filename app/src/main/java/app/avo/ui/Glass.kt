@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.Prefs
 import app.avo.ui.theme.*
@@ -57,7 +59,7 @@ val AvoTheme.isGlass: Boolean get() = id == "graphite" || (id == "studio" && Pre
  * Smoke under graphite glass. The glass itself is nearly clear, and over the chrome-ribbon photo text on it was
  * unreadable; this tinted layer under every glass surface keeps the frosted look and gives text a dark ground.
  */
-val GlassSmoke = Color(0xA60E0F12)
+val GlassSmoke = Color(0xBF0D0E11)
 
 object Silver {
     val hi = Color(0xFFF6F7F9); val mid = Color(0xFFA4A8AE); val lo = Color(0xFF3A3C40)
@@ -167,25 +169,63 @@ fun DrawScope.lightPass(t: Float, seed: Int, color: Color) {
 
 /** The shape glass cards take on a theme. */
 @Composable
-fun glassShape(radius: Dp = 22.dp): androidx.compose.ui.graphics.Shape = avo.let { if (it.isGlass) RoundedCornerShape(radius) else it.cardShape() }
+fun glassShape(radius: Dp = 22.dp): androidx.compose.ui.graphics.Shape = avo.let { if (it.isGlass) RoundedCornerShape(radius) else it.skinShape(it.skin()) }
+
+/** Capsules (buttons, chips, segmented controls) in the theme's corner language: pills, cut corners, pixel steps, facets, leaves. */
+fun AvoTheme.pillShape(): androidx.compose.ui.graphics.Shape = if (isGlass) RoundedCornerShape(50) else skinPill()
+/** Round header keys; on cut, pixel, facet and leaf themes they take that corner instead, as on the home. */
+fun AvoTheme.keyShape(): androidx.compose.ui.graphics.Shape = if (isGlass || shape == app.avo.ui.theme.Shape.Round) CircleShape else skinPill()
+
+/** The page colour under a themed card, dense enough for small text over any theme photo. Pixel cards are paper: solid. */
+fun AvoTheme.cardBase(s: Skin): Color = when {
+    s.deco == SkinDeco.Pixel -> paper2
+    s.dark -> lerp(paper2, paper, 0.3f).copy(alpha = 0.8f)
+    else -> paper2.copy(alpha = 0.76f)
+}
 
 /**
- * Glass surface. Graphite: milky top, clear bottom, liquid rim and a passing light. Other themes: the theme's
- * own card material and ornaments, with the same rim and light tinted to the theme.
+ * The home's skin surface without its ornaments, for small parts (keys, chips, quiet buttons, segmented controls):
+ * no drop shadow showing through the glass, just the fill and a hairline rim; pixel themes keep their hard edge.
+ */
+@Composable
+fun Modifier.skinPlain(shape: androidx.compose.ui.graphics.Shape, pressed: Boolean = false, hard: Boolean = true): Modifier {
+    val t = avo
+    val s = remember(t) { t.skin() }
+    val pixel = s.deco == SkinDeco.Pixel
+    val rim: Brush = when {
+        pixel -> SolidColor(t.ink)
+        s.dark -> Brush.verticalGradient(listOf(s.rimA.copy(alpha = 0.42f), s.rimA.copy(alpha = 0.12f), s.rimB.copy(alpha = 0.26f)))
+        else -> Brush.verticalGradient(listOf(t.ink.copy(alpha = 0.07f), t.ink.copy(alpha = 0.18f)))
+    }
+    return this.then(if (pixel && hard && !pressed) Modifier.drawBehind { pixelShadow(shape, s.ink) } else Modifier)
+        .clip(shape).background(t.cardBase(s).let { if (s.dark || pixel) it else it.copy(alpha = 0.9f) }).background(Brush.verticalGradient(s.fill))
+        .let { if (pressed) it.background(s.press) else it }
+        .border(if (pixel) 1.5.dp else 1.dp, rim, shape)
+}
+
+/**
+ * Glass surface. Graphite: milky top, clear bottom, liquid rim and a passing light. Other themes: the home's
+ * skin card (its fill, rim and ornaments) on a base dense enough to read on.
  */
 @Composable
 fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape, seed: Int = 0, pressed: Boolean = false, tint: Color? = null, sweep: Boolean = true, live: Boolean = true): Modifier {
     val t = avo
     val tone = t.glassTone()
     val clock = LocalGlassClock.current
-    val base = if (t.isGlass) this.clip(shape)
+    if (!t.isGlass) {
+        // every themed card is the same surface as the home's: one card language per theme
+        val skin = remember(t) { t.skin() }
+        return this.skinCard(skin, shape, t.cardBase(skin), pressed, seed)
+            .let { if (tint != null) it.background(tint) else it }
+            .let { if (sweep && live) it.drawWithContent { drawContent(); lightPass(clock.value, seed, skin.sweep) } else it }
+    }
+    val base = this.clip(shape)
         .background(GlassSmoke)
         .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
-    else this.themeCard(t).cardMaterial(t, shape, if (pressed) 2.dp else 8.dp).clip(shape)
     return base
         .let { if (tint != null) it.background(tint) else it }
         .drawWithContent {
-            if (t.isGlass) drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
+            drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
             drawContent()
             val tt = if (live) clock.value else seed * 1.3f
             glassEdge(shape, tt, tone)
@@ -223,12 +263,13 @@ fun GlassBtn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, k
     val clock = LocalGlassClock.current
     val tone = t.glassTone()
     val shape = RoundedCornerShape(50)
-    val solid = kind == Kind.Primary || kind == Kind.Accent
-    val fg = when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
+    // disabled: the quiet glass with muted text, never a faded silver pill (grey on grey over the photo)
+    val solid = enabled && (kind == Kind.Primary || kind == Kind.Accent)
+    val fg = if (!enabled) t.muted else when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
     Row(
-        modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(shape)
+        modifier.heightIn(min = Ds.btn).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
             .let { if (solid) it.background(Silver.pill) else it.background(GlassSmoke).background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x1EFFFFFF), Color(0x08FFFFFF)))) }
-            .let { if (kind == Kind.Danger) it.background(t.err.copy(alpha = 0.10f)) else it }
+            .let { if (kind == Kind.Danger && enabled) it.background(t.err.copy(alpha = 0.12f)) else it }
             .drawWithContent {
                 drawContent()
                 if (solid) {
@@ -255,22 +296,26 @@ fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val src = remember { MutableInteractionSource() }
     val s by pressScale(src, 0.92f)
     if (!t.isGlass) {
-        Box(modifier.graphicsLayer { scaleX = s; scaleY = s }) { Chip(text, selected, onClick, leading = leading) }
+        Box(modifier.graphicsLayer { scaleX = s; scaleY = s }) { Chip(text, selected, onClick, leading = leading, src = src) }
         return
     }
     val sel by animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "chip")
     val fg by animateColorAsState(if (selected) Silver.ink else t.ink2, tween(260), label = "chipInk")
     val shape = RoundedCornerShape(50)
-    Row(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
-            .background(GlassSmoke).background(Color(0x14FFFFFF))
-            .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
-            .border(1.dp, Color(0x2AFFFFFF), shape)
-            .clickable(src, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading?.let { it(); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    // a 40dp capsule inside a 48dp touch band
+    Box(modifier.graphicsLayer { scaleX = s; scaleY = s }.clickable(src, null, onClick = onClick).padding(vertical = Ds.s1)
+        .semantics { this.selected = selected }) {
+        Row(
+            Modifier.heightIn(min = 40.dp).clip(shape)
+                .background(GlassSmoke).background(Color(0x14FFFFFF))
+                .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
+                .border(Ds.hair, Color(0x40FFFFFF), shape)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.let { it(); Spacer(Modifier.width(6.dp)) }
+            Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }
 
@@ -302,23 +347,66 @@ fun GlassField(
     }
 }
 
-/** ON/OFF switch: a glass track with a silver ball that slides on a spring. Other themes get Material's switch in theme colours. */
+/**
+ * ON/OFF switch in a 48dp touch band: a silver ball on a glass track on graphite; elsewhere the theme's accent track
+ * and corner language (square on retro, cut on cyber), so no stock switch shows up on any theme.
+ */
 @Composable
 fun GlassSwitch(on: Boolean, onChange: (Boolean) -> Unit, enabled: Boolean = true) {
     val t = avo
-    if (!t.isGlass) {
-        Switch(on, onChange, enabled = enabled, colors = SwitchDefaults.colors(checkedTrackColor = t.accent, checkedThumbColor = t.accentInk, uncheckedTrackColor = t.wash2, uncheckedBorderColor = t.rule2))
-        return
-    }
+    val glass = t.isGlass
     val x by animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = 0.6f, stiffness = 500f), label = "tog")
-    Box(Modifier.width(52.dp).height(30.dp).graphicsLayer { alpha = if (enabled) 1f else 0.4f }.clip(RoundedCornerShape(50))
-        .background(GlassSmoke).background(Silver.pill, alpha = x).background(Color(0x18FFFFFF))
-        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50))
-        // a real switch for TalkBack and UI tests: role and on/off state, not just a tappable box
-        .toggleable(on, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange).padding(3.dp)) {
-        Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(CircleShape)
-            .background(Brush.radialGradient(if (on) listOf(Color(0xFF55585E), Silver.ink) else listOf(Silver.hi, Silver.mid))))
+    val round = glass || (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8)
+    val track = if (round) RoundedCornerShape(50) else t.skinPill()
+    val knob = if (round) CircleShape else t.skinPill()
+    val pixel = t.shape == app.avo.ui.theme.Shape.Pixel
+    // a real switch for TalkBack and UI tests: role and on/off state, not just a tappable box
+    Box(Modifier.graphicsLayer { alpha = if (enabled) 1f else 0.4f }
+        .toggleable(on, remember { MutableInteractionSource() }, null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange).padding(vertical = 9.dp)) {
+        Box(Modifier.width(52.dp).height(30.dp).clip(track)
+            .let { if (glass) it.background(GlassSmoke).background(Silver.pill, alpha = x).background(Color(0x18FFFFFF)) else it.background(if (t.dark) lerp(t.paper3, t.ink, 0.08f) else lerp(t.paper3, t.ink, 0.10f)).background(t.accent.copy(alpha = x.coerceIn(0f, 1f))) }
+            .border(if (pixel) 1.5.dp else 1.dp, if (glass) Color(0x33FFFFFF) else if (pixel) t.ink else if (t.dark) Color.White.copy(alpha = 0.18f) else t.ink.copy(alpha = 0.10f), track).padding(3.dp)) {
+            Box(Modifier.size(24.dp).offset(x = 22.dp * x).clip(knob).let {
+                if (glass) it.background(Brush.radialGradient(if (on) listOf(Color(0xFF55585E), Silver.ink) else listOf(Silver.hi, Silver.mid)))
+                else it.background(if (on) t.accentInk else if (t.dark) t.ink2 else Color.White).border(Ds.hair, t.ink.copy(alpha = if (pixel) 1f else 0.12f), knob) })
+        }
     }
+}
+
+/**
+ * Slider with a hairline-thin track and a small ball, in place of Material's thick bar and stick: silver on graphite,
+ * the accent elsewhere, square on pixel themes. [steps] shows as small notches.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPointRange<Float>, modifier: Modifier = Modifier, steps: Int = 0) {
+    val t = avo
+    val glass = t.isGlass
+    val pixel = t.shape == app.avo.ui.theme.Shape.Pixel
+    val round = glass || (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8)
+    val live = if (glass) Color(0xFFD5D8DD) else t.accent
+    val rest = if (t.dark) Color.White.copy(alpha = 0.16f) else t.ink.copy(alpha = if (pixel) 0.35f else 0.14f)
+    val src = remember { MutableInteractionSource() }
+    val s by pressScale(src, 1.15f)
+    Slider(value, onChange, modifier.height(48.dp), valueRange = range, steps = steps, interactionSource = src,
+        thumb = {
+            val sh = if (round) CircleShape else t.skinPill()
+            Box(Modifier.size(24.dp).graphicsLayer { scaleX = s; scaleY = s }.clip(sh)
+                .background(if (glass) Brush.radialGradient(listOf(Silver.hi, Silver.mid)) else if (pixel) SolidColor(t.accent) else Mat.chrome(t.accent))
+                .border(if (pixel) 1.5.dp else 1.dp, if (pixel) t.ink else Color.White.copy(alpha = if (glass) 0.7f else 0.55f), sh))
+        },
+        track = { st ->
+            Canvas(Modifier.fillMaxWidth().height(24.dp)) {
+                // Material insets the track by half the ball; run the line out to the row's own edges
+                val e = 12.dp.toPx(); val h = (if (pixel) 6.dp else 4.dp).toPx(); val y = (size.height - h) / 2
+                val r = if (round) CornerRadius(h / 2) else CornerRadius.Zero
+                val f = ((st.value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+                drawRoundRect(rest, Offset(-e, y), Size(size.width + 2 * e, h), r)
+                drawRoundRect(live, Offset(-e, y), Size(size.width * f + e, h), r)
+                if (steps > 0) for (i in 0..steps + 1) { val q = i / (steps + 1f)
+                    drawCircle(if (q <= f) live else rest.copy(alpha = (rest.alpha * 2.4f).coerceAtMost(1f)), 3.dp.toPx(), Offset(size.width * q, size.height / 2)) }
+            }
+        })
 }
 
 /** Slider colours: silver on graphite, the accent elsewhere. */
@@ -425,11 +513,13 @@ fun GlassKey(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Mo
         t.isGlass -> Brush.verticalGradient(listOf(Color(0xB0303237), Color(0xA6121316)))
         else -> Mat.slab(t)
     }
+    val kshape = t.keyShape()
+    val quiet = !solid && !t.isGlass
     val fg = tint ?: when { solid && t.isGlass -> Silver.ink; solid -> t.accentInk; else -> t.ink }
-    Box(modifier.size(size).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(CircleShape).background(fill)
-        .drawWithContent { drawContent(); if (!solid) glassEdge(CircleShape, clock.value, tone) }
+    Box(modifier.size(size).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.let { if (quiet) it.skinPlain(kshape) else it.clip(kshape).background(fill) }
+        .drawWithContent { drawContent(); if (!solid && !quiet) glassEdge(CircleShape, clock.value, tone) }
         .clickable(src, null, enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(icon, label, tint = fg, modifier = Modifier.size(size * 0.45f))
+        Icon(icon, label, tint = fg, modifier = Modifier.size(if (size >= 44.dp) Ds.icM else size * 0.45f))
     }
 }
 
