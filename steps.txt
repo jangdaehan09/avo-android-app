@@ -1,0 +1,144 @@
+[01:28:00] ===== C: process death and restore =====
+[01:28:16] dump failed (1): 
+[01:28:23] dump failed (2): 
+[01:28:29] dump failed (3): 
+[01:28:32] tap_label miss '설정'
+[01:28:35] dump failed (1): 
+[01:28:41] dump failed (2): 
+[01:28:48] dump failed (3): 
+[01:29:30] dump failed (1): 
+[01:29:36] dump failed (2): 
+[01:30:14] C-settings-tab: killed 5577->5577 title ? -> 늦은 시간이네요 expect=None -> LOST
+[01:31:08] C-history-tab: killed 6552->none title 늦은 시간이네요 -> 늦은 시간이네요 expect=None -> restored
+[01:31:54] C-settings-scrolled: killed 6769->none title 설정 -> 설정 expect=None -> restored
+[01:33:34] C-new-topic-typed: killed 6975->none title 새 토론 -> 새 토론 expect=stresstopic -> LOST
+[01:35:18] C-newwork-typed: killed 7278->none title 새 작업방 -> 새 작업방 expect=stresswork -> LOST
+[01:36:34] C-newchat-typed: killed 7498->none title Tue, Dec 22 -> ? expect=stresschat -> LOST
+[01:36:49] no EditText
+[01:38:15] C-home-ask-typed: killed 7708->7708 title 늦은 시간이네요 -> 늦은 시간이네요 expect=stressask -> LOST
+[01:39:40] C-login-email-typed: killed 7878->none title 늦은 시간이네요 -> 늦은 시간이네요 expect=a@b.invalid -> LOST
+[01:40:18] C-studio: killed 8085->none title 테마 스튜디오 -> 테마 스튜디오 expect=None -> restored
+[01:40:59] C-themes-scrolled: killed 8248->none title 테마 -> 테마 expect=None -> restored
+[01:41:39] C-agent: killed 8426->none title Claude -> Claude expect=None -> restored
+[01:41:54] tap_label miss '설정'
+[01:42:50] C-fontchange -> kept
+[01:43:50] C-resume-christmas: ok
+[01:44:44] C-resume-fracture: ok
+[01:45:44] C-resume-cyber: ok
+[01:46:42] C-resume-autumn: ok
+[01:46:42] phase C took 1121s
+[01:46:43] ===== B: font_scale 1.3 + small screen =====
+[01:47:11] B-home-graphite: ok issues=0 []
+[01:47:32] B-onboarding-graphite: ok issues=0 []
+[01:47:58] B-login-graphite: ok issues=0 []
+[01:48:10] B-otp-graphite: ok issues=0 []
+[01:48:42] B-new-graphite: ok issues=0 []
+[01:49:18] B-agents-graphite: ok issues=0 []
+[01:49:40] B-agent-graphite: ok issues=0 []
+[01:50:13] B-history-graphite: ok issues=0 []
+[01:50:40] B-projects-graphite: ok issues=0 []
+[01:51:06] B-memory-graphite: ok issues=0 []
+[01:51:59] B-voice-graphite: ok issues=0 []
+[01:52:11] B-settings-graphite: ok issues=0 []
+[01:52:33] B-themes-graphite: ok issues=0 []
+[01:52:54] B-studio-graphite: ok issues=0 []
+[01:53:16] B-usage-graphite: ok issues=0 []
+[01:53:52] B-newchat-graphite: ok issues=0 []
+[01:54:13] B-inbox-graphite: ok issues=0 []
+[01:54:42] B-newwork-graphite: ok issues=0 []
+[01:55:25] B-tools-graphite: ok issues=0 []
+[01:55:48] B-settings-white: ok issues=0 []
+[01:56:08] B-agent-white: ok issues=0 []
+[01:56:36] B-new-white: ok issues=0 []
+[01:57:17] B-login-white: ok issues=0 []
+[01:57:35] B-onboarding-white: ok issues=0 []
+[01:57:57] B-home-white: ok issues=0 []
+[01:58:41] B-home-stone: ok issues=0 []
+[01:59:06] B-home-midnight: ok issues=0 []
+[01:59:31] B-home-christmas: ok issues=0 []
+[01:59:55] B-home-halloween: ok issues=0 []
+[02:00:13] B-home-summer: ok issues=0 []
+[02:00:56] B-home-spring: ok issues=0 []
+[02:01:17] B-home-autumn: ok issues=0 []
+[02:01:37] B-home-nature: ok issues=0 []
+[02:01:53] B-home-cyber: ok issues=0 []
+[02:02:23] B-home-retro: ok issues=0 []
+[02:02:48] B-home-luxury: ok issues=0 []
+[02:03:09] B-home-fracture: ok issues=0 []
+[02:03:14] phase B took 990s
+[02:03:14] ===== D: frame timing + memory, live effects =====
+[02:06:06] D christmas: {'frames': 195, 'janky': 100.0, 'p50': 1950, 'p90': 2900, 'p95': 3000, 'p99': 3200, 'slow_ui': 195, 'slow_draw': 195, 'deadline': 195} pss=[120576, 120336, 119948, 120416, 120948] java=[12448, 11776, 11768, 11680, 11960] 
+[02:08:56] D cyber: {'frames': 275, 'janky': 100.0, 'p50': 1200, 'p90': 2000, 'p95': 2100, 'p99': 2200, 'slow_ui': 275, 'slow_draw': 275, 'deadline': 275} pss=[128462, 129046, 131569, 129049, 129177] java=[15424, 15980, 15924, 15656, 15736] 
+[02:11:50] D autumn: {'frames': 261, 'janky': 100.0, 'p50': 1450, 'p90': 1900, 'p95': 2150, 'p99': 2250, 'slow_ui': 261, 'slow_draw': 261, 'deadline': 261} pss=[125711, 126191, 126427, 126448, 126568] java=[16120, 16548, 16548, 16496, 16436] 
+[02:14:41] D fracture: {'frames': 207, 'janky': 100.0, 'p50': 2150, 'p90': 2400, 'p95': 2500, 'p99': 2600, 'slow_ui': 207, 'slow_draw': 207, 'deadline': 207} pss=[136971, 139093, 132028, 131869, 132035] java=[21528, 21276, 21108, 20984, 21228] 
+[02:17:39] D graphite: {'frames': 267, 'janky': 100.0, 'p50': 1350, 'p90': 2150, 'p95': 2200, 'p99': 2250, 'slow_ui': 266, 'slow_draw': 267, 'deadline': 267} pss=[125081, 126040, 126491, 126196, 126751] java=[19520, 19616, 19660, 19592, 19628] 
+[02:18:30] tap_label miss 'AI'
+[02:18:32] tap_label miss '기록'
+[02:18:38] tap_label miss '설정'
+[02:18:40] tap_label miss 'AI'
+[02:18:42] tap_label miss '기록'
+[02:18:48] tap_label miss '설정'
+[02:18:50] tap_label miss 'AI'
+[02:18:52] tap_label miss '기록'
+[02:18:58] tap_label miss '설정'
+[02:19:00] tap_label miss 'AI'
+[02:19:02] tap_label miss '기록'
+[02:19:08] tap_label miss '설정'
+[02:19:10] tap_label miss 'AI'
+[02:19:12] tap_label miss '기록'
+[02:19:18] tap_label miss '설정'
+[02:19:20] tap_label miss 'AI'
+[02:19:22] tap_label miss '기록'
+[02:19:28] tap_label miss '설정'
+[02:19:30] tap_label miss 'AI'
+[02:19:32] tap_label miss '기록'
+[02:19:38] tap_label miss '설정'
+[02:19:40] tap_label miss 'AI'
+[02:19:42] tap_label miss '기록'
+[02:19:48] tap_label miss '설정'
+[02:19:50] tap_label miss 'AI'
+[02:19:52] tap_label miss '기록'
+[02:19:58] tap_label miss '설정'
+[02:20:00] tap_label miss 'AI'
+[02:20:02] tap_label miss '기록'
+[02:20:08] tap_label miss '설정'
+[02:20:10] tap_label miss 'AI'
+[02:20:12] tap_label miss '기록'
+[02:20:18] tap_label miss '설정'
+[02:20:20] tap_label miss 'AI'
+[02:20:22] tap_label miss '기록'
+[02:20:28] tap_label miss '설정'
+[02:20:30] tap_label miss 'AI'
+[02:20:32] tap_label miss '기록'
+[02:20:38] tap_label miss '설정'
+[02:20:40] tap_label miss 'AI'
+[02:20:42] tap_label miss '기록'
+[02:20:51] D tabs leak check: {'pss': 120594, 'java': 19824, 'native': 25448, 'gfx': 0} -> {'pss': 119243, 'java': 56, 'native': 1912, 'gfx': 0}
+[02:20:51] phase D took 1057s
+[02:20:51] ===== E: back spam =====
+[02:22:13] E graphite: ok focus=Window{a814231 u0 com.google.android.apps.nexuslauncher/com.
+[02:23:01] E christmas: ok focus=Window{a814231 u0 com.google.android.apps.nexuslauncher/com.
+[02:23:29] E transition: ok
+[02:23:29] phase E took 158s
+[02:23:29] ===== F: monkey =====
+[02:28:09] F seed 491 graphite: finished [] 
+[02:33:15] F seed 491 christmas: finished [] 
+[02:38:15] F seed 497 graphite: finished [] 
+[02:43:27] F seed 497 christmas: finished [] 
+[02:43:27] phase F took 1197s
+[02:43:28] ===== A: every route x every theme =====
+[02:47:37] A theme graphite done (4777s)
+[02:50:22] A theme white done (4942s)
+[02:53:47] A theme stone done (5148s)
+[02:57:20] A theme midnight done (5360s)
+[03:00:51] A theme christmas done (5571s)
+[03:04:09] A theme halloween done (5769s)
+[03:07:40] A theme summer done (5980s)
+[03:11:00] A theme spring done (6180s)
+[03:14:29] A theme autumn done (6389s)
+[03:17:40] A theme nature done (6580s)
+[03:20:04] A theme cyber done (6725s)
+[03:22:32] A theme retro done (6872s)
+[03:25:06] A theme luxury done (7026s)
+[03:27:46] A theme fracture done (7186s)
+[03:27:46] phase A took 2658s

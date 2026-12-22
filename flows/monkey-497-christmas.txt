@@ -1,0 +1,547 @@
+  bash arg: -p
+  bash arg: app.avo.debug
+  bash arg: -s
+  bash arg: 497
+  bash arg: --throttle
+  bash arg: 300
+  bash arg: --pct-syskeys
+  bash arg: 5
+  bash arg: --pct-appswitch
+  bash arg: 2
+  bash arg: --pct-anyevent
+  bash arg: 0
+  bash arg: -v
+  bash arg: 2000
+:Monkey: seed=497 count=2000
+:AllowPackage: app.avo.debug
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 16.80723%
+//   1: 11.20482%
+//   2: 2.240964%
+//   3: 16.80723%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 28.012049%
+//   7: 16.80723%
+//   8: 5.0%
+//   9: 2.0%
+//   10: 1.120482%
+//   11: -0.0%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(932.0,388.0)
+:Sending Touch (ACTION_UP): 0:(930.708,388.34668)
+:Sending Touch (ACTION_DOWN): 0:(320.0,1231.0)
+:Sending Touch (ACTION_UP): 0:(320.62988,1245.0693)
+:Sending Touch (ACTION_DOWN): 0:(897.0,1834.0)
+:Sending Touch (ACTION_UP): 0:(876.7949,1710.4355)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+    //[calendar_time:2026-12-22 02:38:42.166  system_uptime:4330801]
+    // Sending event #100
+:Sending Touch (ACTION_DOWN): 0:(724.0,340.0)
+:Sending Touch (ACTION_UP): 0:(745.16406,328.82227)
+:Sending Touch (ACTION_DOWN): 0:(105.0,545.0)
+:Sending Touch (ACTION_UP): 0:(118.0293,543.5)
+:Sending Touch (ACTION_DOWN): 0:(62.0,2153.0)
+:Sending Touch (ACTION_UP): 0:(40.82715,2129.4219)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(632.0,297.0)
+:Sending Touch (ACTION_UP): 0:(619.8721,303.5625)
+:Sending Touch (ACTION_DOWN): 0:(926.0,2110.0)
+:Sending Touch (ACTION_UP): 0:(897.7832,2154.539)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(381.0,702.0)
+:Sending Touch (ACTION_UP): 0:(398.2129,677.16797)
+:Sending Touch (ACTION_DOWN): 0:(927.0,485.0)
+:Sending Touch (ACTION_UP): 0:(910.4297,486.50684)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(521.0,1296.0)
+:Sending Touch (ACTION_UP): 0:(519.80664,1305.8213)
+:Sending Touch (ACTION_DOWN): 0:(672.0,923.0)
+:Sending Touch (ACTION_UP): 0:(670.1338,923.4082)
+    //[calendar_time:2026-12-22 02:38:54.882  system_uptime:4343503]
+    // Sending event #200
+    //[calendar_time:2026-12-22 02:38:55.183  system_uptime:4343803]
+    // Sending event #200
+:Sending Touch (ACTION_DOWN): 0:(618.0,72.0)
+:Sending Touch (ACTION_UP): 0:(587.64746,45.512695)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(820.0,1468.0)
+:Sending Touch (ACTION_UP): 0:(852.59766,1429.5986)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(891.0,544.0)
+:Sending Touch (ACTION_UP): 0:(878.2285,547.5664)
+:Sending Touch (ACTION_DOWN): 0:(382.0,1142.0)
+:Sending Touch (ACTION_UP): 0:(383.76758,1138.6436)
+:Sending Touch (ACTION_DOWN): 0:(812.0,1604.0)
+:Sending Touch (ACTION_UP): 0:(830.9746,1595.3057)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(7.0,807.0)
+:Sending Touch (ACTION_UP): 0:(8.436523,807.9619)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(181.0,1496.0)
+:Sending Touch (ACTION_UP): 0:(138.49512,1477.6455)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+    //[calendar_time:2026-12-22 02:39:16.802  system_uptime:4365423]
+    // Sending event #300
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(825.0,804.0)
+:Sending Touch (ACTION_UP): 0:(836.8701,818.8623)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(193.0,1457.0)
+:Sending Touch (ACTION_UP): 0:(187.58008,1457.9717)
+:Sending Touch (ACTION_DOWN): 0:(415.0,614.0)
+:Sending Touch (ACTION_UP): 0:(411.3623,615.6406)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(1055.0,1973.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,2005.0215)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(226.0,1472.0)
+:Sending Touch (ACTION_UP): 0:(226.55176,1472.1543)
+    //[calendar_time:2026-12-22 02:39:30.816  system_uptime:4379438]
+    // Sending event #400
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(778.0,1205.0)
+:Sending Touch (ACTION_UP): 0:(862.2871,1122.4678)
+:Sending Touch (ACTION_DOWN): 0:(719.0,1563.0)
+:Sending Touch (ACTION_UP): 0:(712.93066,1552.0527)
+:Sending Touch (ACTION_DOWN): 0:(433.0,1624.0)
+:Sending Touch (ACTION_UP): 0:(420.94043,1623.5527)
+:Sending Touch (ACTION_DOWN): 0:(486.0,869.0)
+:Sending Touch (ACTION_UP): 0:(431.43848,794.33887)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(929.0,2177.0)
+:Sending Touch (ACTION_UP): 0:(926.6543,2214.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(989.0,1220.0)
+:Sending Touch (ACTION_UP): 0:(990.28613,1230.5947)
+:Sending Touch (ACTION_DOWN): 0:(574.0,1363.0)
+:Sending Touch (ACTION_UP): 0:(573.9297,1354.793)
+:Sending Touch (ACTION_DOWN): 0:(317.0,1734.0)
+:Sending Touch (ACTION_UP): 0:(308.7998,1729.8057)
+:Sending Touch (ACTION_DOWN): 0:(796.0,17.0)
+:Sending Touch (ACTION_UP): 0:(806.4463,16.661133)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-5.0)
+    //[calendar_time:2026-12-22 02:39:42.884  system_uptime:4391505]
+    // Sending event #500
+:Sending Touch (ACTION_DOWN): 0:(152.0,1716.0)
+:Sending Touch (ACTION_UP): 0:(166.97949,1715.1982)
+:Sending Touch (ACTION_DOWN): 0:(71.0,709.0)
+:Sending Touch (ACTION_UP): 0:(137.78613,707.2471)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(489.0,1175.0)
+:Sending Touch (ACTION_UP): 0:(487.67188,1172.1787)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(352.0,1874.0)
+:Sending Touch (ACTION_UP): 0:(344.37988,1878.6611)
+:Sending Touch (ACTION_DOWN): 0:(989.0,2175.0)
+:Sending Touch (ACTION_UP): 0:(981.7324,2098.1914)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(154.0,1257.0)
+:Sending Touch (ACTION_UP): 0:(153.0625,1202.0361)
+:Sending Touch (ACTION_DOWN): 0:(302.0,107.0)
+:Sending Touch (ACTION_UP): 0:(420.95703,65.13086)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+    //[calendar_time:2026-12-22 02:39:50.422  system_uptime:4399043]
+    // Sending event #600
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(236.0,1977.0)
+:Sending Touch (ACTION_UP): 0:(264.80664,1915.4062)
+:Sending Touch (ACTION_DOWN): 0:(603.0,903.0)
+:Sending Touch (ACTION_UP): 0:(604.584,910.25586)
+:Sending Touch (ACTION_DOWN): 0:(124.0,44.0)
+:Sending Touch (ACTION_UP): 0:(112.76172,43.125)
+:Sending Touch (ACTION_DOWN): 0:(207.0,954.0)
+:Sending Touch (ACTION_UP): 0:(209.10156,958.4697)
+:Sending Touch (ACTION_DOWN): 0:(98.0,407.0)
+:Sending Touch (ACTION_UP): 0:(96.7168,411.15527)
+:Sending Touch (ACTION_DOWN): 0:(83.0,1294.0)
+:Sending Touch (ACTION_UP): 0:(79.48828,1295.1328)
+:Sending Touch (ACTION_DOWN): 0:(46.0,366.0)
+:Sending Touch (ACTION_UP): 0:(20.492188,347.61914)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(712.0,1488.0)
+:Sending Touch (ACTION_UP): 0:(700.7031,1495.5254)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(1054.0,316.0)
+:Sending Touch (ACTION_UP): 0:(1055.0127,316.6797)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+    //[calendar_time:2026-12-22 02:40:05.013  system_uptime:4413634]
+    // Sending event #700
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(550.0,1802.0)
+:Sending Touch (ACTION_UP): 0:(547.333,1792.125)
+:Sending Touch (ACTION_DOWN): 0:(550.0,1347.0)
+:Sending Touch (ACTION_UP): 0:(561.11035,1393.794)
+:Sending Touch (ACTION_DOWN): 0:(94.0,1790.0)
+:Sending Touch (ACTION_UP): 0:(96.802734,1786.0342)
+:Sending Touch (ACTION_DOWN): 0:(800.0,1081.0)
+:Sending Touch (ACTION_UP): 0:(783.8828,1070.0342)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(747.0,481.0)
+:Sending Touch (ACTION_UP): 0:(744.4453,479.3877)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(81.0,1109.0)
+:Sending Touch (ACTION_UP): 0:(79.41406,1080.8418)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-22 02:40:20.345  system_uptime:4428966]
+    // Sending event #800
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(144.0,901.0)
+:Sending Touch (ACTION_UP): 0:(137.32324,878.1738)
+:Sending Touch (ACTION_DOWN): 0:(984.0,77.0)
+:Sending Touch (ACTION_UP): 0:(990.2363,73.012695)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(937.0,1042.0)
+:Sending Touch (ACTION_UP): 0:(1004.9795,1067.6445)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(822.0,1160.0)
+:Sending Touch (ACTION_UP): 0:(846.3379,1157.0859)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.camera2 cmp=com.android.camera2/com.android.camera.CameraLauncher } in package com.android.camera2
+:Sending Touch (ACTION_DOWN): 0:(245.0,591.0)
+:Sending Touch (ACTION_UP): 0:(259.54395,591.81445)
+:Sending Touch (ACTION_DOWN): 0:(1067.0,426.0)
+:Sending Touch (ACTION_UP): 0:(1075.001,428.6006)
+    //[calendar_time:2026-12-22 02:40:35.904  system_uptime:4444525]
+    // Sending event #900
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(749.0,1928.0)
+:Sending Touch (ACTION_UP): 0:(746.22656,1925.5547)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(1010.0,603.0)
+:Sending Touch (ACTION_UP): 0:(999.26855,604.0117)
+:Sending Touch (ACTION_DOWN): 0:(516.0,1082.0)
+:Sending Touch (ACTION_UP): 0:(589.14453,1075.1055)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.dialer/.extensions.GoogleDialtactsActivity } in package com.google.android.dialer
+:Sending Touch (ACTION_DOWN): 0:(935.0,1768.0)
+:Sending Touch (ACTION_UP): 0:(934.8457,1764.2412)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] pkg=com.android.camera2 cmp=com.android.camera2/com.android.camera.CameraLauncher } in package com.android.camera2
+:Sending Touch (ACTION_DOWN): 0:(574.0,145.0)
+:Sending Touch (ACTION_UP): 0:(559.8174,166.11914)
+:Sending Touch (ACTION_DOWN): 0:(133.0,270.0)
+:Sending Touch (ACTION_UP): 0:(131.44824,255.375)
+:Sending Touch (ACTION_DOWN): 0:(653.0,140.0)
+:Sending Touch (ACTION_UP): 0:(585.59766,194.61621)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(290.0,1090.0)
+    //[calendar_time:2026-12-22 02:40:52.083  system_uptime:4460704]
+    // Sending event #1000
+:Sending Touch (ACTION_UP): 0:(290.76465,1091.2461)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(755.0,336.0)
+:Sending Touch (ACTION_UP): 0:(765.26953,344.71094)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(279.0,1569.0)
+:Sending Touch (ACTION_UP): 0:(313.44336,1515.1484)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(442.0,1961.0)
+:Sending Touch (ACTION_UP): 0:(436.34375,1965.6211)
+:Sending Touch (ACTION_DOWN): 0:(366.0,1146.0)
+:Sending Touch (ACTION_UP): 0:(343.62695,1222.6562)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+    // Rejecting start of Intent { act=android.intent.action.SET_WALLPAPER pkg=com.google.android.apps.wallpaper cmp=com.google.android.apps.wallpaper/com.android.customization.picker.CustomizationPickerActivity } in package com.google.android.apps.wallpaper
+:Sending Touch (ACTION_DOWN): 0:(521.0,107.0)
+:Sending Touch (ACTION_UP): 0:(491.45898,153.27539)
+:Sending Touch (ACTION_DOWN): 0:(707.0,1815.0)
+:Sending Touch (ACTION_UP): 0:(699.2041,1815.5674)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.chrome/com.google.android.apps.chrome.Main } in package com.android.chrome
+:Sending Touch (ACTION_DOWN): 0:(676.0,806.0)
+:Sending Touch (ACTION_UP): 0:(683.67285,795.6201)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(661.0,1041.0)
+:Sending Touch (ACTION_UP): 0:(657.17285,1035.6816)
+:Sending Touch (ACTION_DOWN): 0:(271.0,393.0)
+:Sending Touch (ACTION_UP): 0:(270.84668,389.94336)
+:Sending Touch (ACTION_DOWN): 0:(173.0,232.0)
+:Sending Touch (ACTION_UP): 0:(171.41113,222.92578)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.googlequicksearchbox/.SearchActivity } in package com.google.android.googlequicksearchbox
+    //[calendar_time:2026-12-22 02:41:07.364  system_uptime:4475985]
+    // Sending event #1100
+    //[calendar_time:2026-12-22 02:41:07.665  system_uptime:4476286]
+    // Sending event #1100
+:Sending Touch (ACTION_DOWN): 0:(104.0,467.0)
+:Sending Touch (ACTION_UP): 0:(116.65918,462.12695)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.settings/.Settings } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(328.0,1667.0)
+:Sending Touch (ACTION_UP): 0:(323.35156,1661.3623)
+:Sending Touch (ACTION_DOWN): 0:(1053.0,420.0)
+:Sending Touch (ACTION_UP): 0:(1040.2783,425.83008)
+:Sending Touch (ACTION_DOWN): 0:(0.0,323.0)
+:Sending Touch (ACTION_UP): 0:(92.243164,254.19727)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(451.0,1213.0)
+:Sending Touch (ACTION_UP): 0:(468.6953,1289.1992)
+    //[calendar_time:2026-12-22 02:41:22.925  system_uptime:4491546]
+    // Sending event #1200
+:Sending Touch (ACTION_DOWN): 0:(206.0,2073.0)
+:Sending Touch (ACTION_UP): 0:(243.43066,2070.6572)
+:Sending Touch (ACTION_DOWN): 0:(866.0,1715.0)
+:Sending Touch (ACTION_UP): 0:(865.1533,1716.0371)
+:Sending Touch (ACTION_DOWN): 0:(313.0,1364.0)
+:Sending Touch (ACTION_UP): 0:(319.05957,1342.3408)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(142.0,212.0)
+:Sending Touch (ACTION_UP): 0:(152.14648,211.65234)
+:Sending Touch (ACTION_DOWN): 0:(510.0,1111.0)
+:Sending Touch (ACTION_UP): 0:(512.83887,1104.5166)
+:Sending Touch (ACTION_DOWN): 0:(566.0,761.0)
+:Sending Touch (ACTION_UP): 0:(569.7656,727.9541)
+:Sending Touch (ACTION_DOWN): 0:(724.0,2041.0)
+:Sending Touch (ACTION_UP): 0:(723.7295,2048.4814)
+:Sending Touch (ACTION_DOWN): 0:(515.0,2173.0)
+:Sending Touch (ACTION_UP): 0:(531.374,2154.5781)
+:Sending Touch (ACTION_DOWN): 0:(974.0,930.0)
+:Sending Touch (ACTION_UP): 0:(955.05664,918.49023)
+:Sending Touch (ACTION_DOWN): 0:(1009.0,2167.0)
+:Sending Touch (ACTION_UP): 0:(1014.02734,2156.0713)
+:Sending Touch (ACTION_DOWN): 0:(647.0,753.0)
+:Sending Touch (ACTION_UP): 0:(628.1328,823.8867)
+:Sending Touch (ACTION_DOWN): 0:(233.0,639.0)
+:Sending Touch (ACTION_UP): 0:(230.70996,652.9248)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(387.0,1342.0)
+:Sending Touch (ACTION_UP): 0:(381.1504,1324.4785)
+    //[calendar_time:2026-12-22 02:41:38.744  system_uptime:4507367]
+    // Sending event #1300
+    //[calendar_time:2026-12-22 02:41:39.048  system_uptime:4507669]
+    // Sending event #1300
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(128.0,539.0)
+:Sending Touch (ACTION_UP): 0:(97.2793,546.9883)
+:Sending Touch (ACTION_DOWN): 0:(980.0,443.0)
+:Sending Touch (ACTION_UP): 0:(979.6543,430.25098)
+:Sending Touch (ACTION_DOWN): 0:(117.0,1707.0)
+:Sending Touch (ACTION_UP): 0:(116.87305,1693.874)
+:Sending Touch (ACTION_DOWN): 0:(498.0,1263.0)
+:Sending Touch (ACTION_UP): 0:(487.00195,1259.3408)
+:Sending Touch (ACTION_DOWN): 0:(603.0,1159.0)
+:Sending Touch (ACTION_UP): 0:(556.5654,1075.5225)
+:Sending Touch (ACTION_DOWN): 0:(132.0,280.0)
+:Sending Touch (ACTION_UP): 0:(131.91406,284.52148)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(699.0,1921.0)
+:Sending Touch (ACTION_UP): 0:(696.4922,1914.7363)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.chrome/com.google.android.apps.chrome.Main } in package com.android.chrome
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+    //[calendar_time:2026-12-22 02:41:58.437  system_uptime:4527058]
+    // Sending event #1400
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(807.0,274.0)
+:Sending Touch (ACTION_UP): 0:(801.1553,264.42578)
+:Sending Touch (ACTION_DOWN): 0:(1048.0,2082.0)
+:Sending Touch (ACTION_UP): 0:(1003.82324,2129.8105)
+:Sending Touch (ACTION_DOWN): 0:(905.0,6.0)
+:Sending Touch (ACTION_UP): 0:(914.23926,13.361328)
+:Sending Touch (ACTION_DOWN): 0:(747.0,1286.0)
+:Sending Touch (ACTION_UP): 0:(805.49805,1278.876)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(791.0,1770.0)
+:Sending Touch (ACTION_UP): 0:(790.14355,1774.3047)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(690.0,147.0)
+:Sending Touch (ACTION_UP): 0:(790.43945,184.03418)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(477.0,840.0)
+:Sending Touch (ACTION_UP): 0:(428.2754,920.5791)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+    //[calendar_time:2026-12-22 02:42:12.112  system_uptime:4540733]
+    // Sending event #1500
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(941.0,1259.0)
+:Sending Touch (ACTION_UP): 0:(974.2256,1217.0078)
+:Sending Touch (ACTION_DOWN): 0:(949.0,1971.0)
+:Sending Touch (ACTION_UP): 0:(941.3037,1972.3896)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(896.0,467.0)
+:Sending Touch (ACTION_UP): 0:(897.11035,464.70215)
+:Sending Touch (ACTION_DOWN): 0:(397.0,1144.0)
+:Sending Touch (ACTION_UP): 0:(301.98242,1111.6084)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(769.0,1998.0)
+:Sending Touch (ACTION_UP): 0:(754.125,1997.2529)
+:Sending Touch (ACTION_DOWN): 0:(117.0,2075.0)
+:Sending Touch (ACTION_UP): 0:(122.85449,2070.0664)
+    //[calendar_time:2026-12-22 02:42:28.401  system_uptime:4557022]
+    // Sending event #1600
+:Sending Touch (ACTION_DOWN): 0:(203.0,1798.0)
+:Sending Touch (ACTION_UP): 0:(196.91699,1799.3438)
+:Sending Touch (ACTION_DOWN): 0:(400.0,455.0)
+:Sending Touch (ACTION_UP): 0:(452.2832,425.44336)
+:Sending Touch (ACTION_DOWN): 0:(925.0,1449.0)
+:Sending Touch (ACTION_UP): 0:(925.39453,1449.7197)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(1079.0,487.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,551.4951)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(139.0,1903.0)
+:Sending Touch (ACTION_UP): 0:(139.28418,1909.7686)
+    //[calendar_time:2026-12-22 02:42:42.548  system_uptime:4571169]
+    // Sending event #1700
+    //[calendar_time:2026-12-22 02:42:42.848  system_uptime:4571469]
+    // Sending event #1700
+:Sending Touch (ACTION_DOWN): 0:(676.0,1837.0)
+:Sending Touch (ACTION_UP): 0:(655.8447,1840.5059)
+:Sending Touch (ACTION_DOWN): 0:(670.0,907.0)
+:Sending Touch (ACTION_UP): 0:(669.4463,912.30566)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(985.0,2055.0)
+:Sending Touch (ACTION_UP): 0:(978.5654,2045.9277)
+:Sending Touch (ACTION_DOWN): 0:(935.0,1976.0)
+:Sending Touch (ACTION_UP): 0:(931.2676,1976.0068)
+:Sending Touch (ACTION_DOWN): 0:(567.0,1059.0)
+:Sending Touch (ACTION_UP): 0:(596.6338,1060.3818)
+:Sending Touch (ACTION_DOWN): 0:(503.0,1646.0)
+:Sending Touch (ACTION_UP): 0:(498.6006,1643.9209)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(542.0,501.0)
+:Sending Touch (ACTION_UP): 0:(518.3721,498.3125)
+:Sending Touch (ACTION_DOWN): 0:(640.0,1341.0)
+    //[calendar_time:2026-12-22 02:42:57.954  system_uptime:4586575]
+    // Sending event #1800
+:Sending Touch (ACTION_UP): 0:(640.20605,1347.5557)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(8.0,366.0)
+:Sending Touch (ACTION_UP): 0:(96.22656,312.85938)
+:Sending Touch (ACTION_DOWN): 0:(1030.0,68.0)
+:Sending Touch (ACTION_UP): 0:(1029.919,58.410156)
+:Sending Touch (ACTION_DOWN): 0:(758.0,573.0)
+:Sending Touch (ACTION_UP): 0:(742.6338,579.36426)
+:Sending Touch (ACTION_DOWN): 0:(782.0,1849.0)
+:Sending Touch (ACTION_UP): 0:(780.4004,1842.6104)
+:Sending Touch (ACTION_DOWN): 0:(932.0,1083.0)
+:Sending Touch (ACTION_UP): 0:(932.1377,1064.1006)
+:Sending Touch (ACTION_DOWN): 0:(483.0,215.0)
+:Sending Touch (ACTION_UP): 0:(507.15234,200.34766)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(808.0,752.0)
+:Sending Touch (ACTION_UP): 0:(808.23145,752.4287)
+:Sending Touch (ACTION_DOWN): 0:(270.0,14.0)
+:Sending Touch (ACTION_UP): 0:(299.16992,36.555664)
+:Sending Touch (ACTION_DOWN): 0:(451.0,2066.0)
+:Sending Touch (ACTION_UP): 0:(454.67188,2064.833)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(379.0,1282.0)
+:Sending Touch (ACTION_UP): 0:(363.56934,1282.0898)
+:Sending Touch (ACTION_DOWN): 0:(818.0,1511.0)
+:Sending Touch (ACTION_UP): 0:(817.8545,1525.669)
+:Sending Touch (ACTION_DOWN): 0:(485.0,263.0)
+:Sending Touch (ACTION_UP): 0:(481.82812,268.97754)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(808.0,1711.0)
+    //[calendar_time:2026-12-22 02:43:08.499  system_uptime:4597120]
+    // Sending event #1900
+:Sending Touch (ACTION_UP): 0:(845.5869,1629.6816)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(105.0,695.0)
+:Sending Touch (ACTION_UP): 0:(117.36426,696.1406)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(270.0,18.0)
+:Sending Touch (ACTION_UP): 0:(277.69043,17.154297)
+:Sending Touch (ACTION_DOWN): 0:(433.0,678.0)
+:Sending Touch (ACTION_UP): 0:(421.78613,678.79004)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(154.0,2162.0)
+:Sending Touch (ACTION_UP): 0:(165.67871,2164.8564)
+:Sending Touch (ACTION_DOWN): 0:(708.0,177.0)
+:Sending Touch (ACTION_UP): 0:(693.1494,177.22559)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(1029.0,219.0)
+:Sending Touch (ACTION_UP): 0:(1038.1104,219.22363)
+:Sending Touch (ACTION_DOWN): 0:(635.0,757.0)
+:Sending Touch (ACTION_UP): 0:(637.21875,757.042)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+Events injected: 2000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=4 pointers=1 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=296256ms (0ms mobile, 0ms wifi, 296256ms not connected)
+// Monkey finished

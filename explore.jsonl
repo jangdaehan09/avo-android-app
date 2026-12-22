@@ -1,0 +1,345 @@
+{"kind": "C", "name": "settings-tab", "pid_before": "5577", "pid_after_kill": "5577", "title_before": "?", "title_after": "늦은 시간이네요", "expect": null, "result": "LOST", "missing": []}
+{"kind": "C", "name": "history-tab", "pid_before": "6552", "pid_after_kill": "", "title_before": "늦은 시간이네요", "title_after": "늦은 시간이네요", "expect": null, "result": "restored", "missing": []}
+{"kind": "C", "name": "settings-scrolled", "pid_before": "6769", "pid_after_kill": "", "title_before": "설정", "title_after": "설정", "expect": null, "result": "restored", "missing": []}
+{"kind": "C", "name": "new-topic-typed", "pid_before": "6975", "pid_after_kill": "", "title_before": "새 토론", "title_after": "새 토론", "expect": "stresstopic", "result": "LOST", "missing": ["str"]}
+{"kind": "C", "name": "newwork-typed", "pid_before": "7278", "pid_after_kill": "", "title_before": "새 작업방", "title_after": "새 작업방", "expect": "stresswork", "result": "LOST", "missing": ["stresswo"]}
+{"kind": "C", "name": "newchat-typed", "pid_before": "7498", "pid_after_kill": "", "title_before": "Tue, Dec 22", "title_after": "?", "expect": "stresschat", "result": "LOST", "missing": []}
+{"kind": "C", "name": "home-ask-typed", "pid_before": "7708", "pid_after_kill": "7708", "title_before": "늦은 시간이네요", "title_after": "늦은 시간이네요", "expect": "stressask", "result": "LOST", "missing": []}
+{"kind": "C", "name": "login-email-typed", "pid_before": "7878", "pid_after_kill": "", "title_before": "늦은 시간이네요", "title_after": "늦은 시간이네요", "expect": "a@b.invalid", "result": "LOST", "missing": []}
+{"kind": "C", "name": "studio", "pid_before": "8085", "pid_after_kill": "", "title_before": "테마 스튜디오", "title_after": "테마 스튜디오", "expect": null, "result": "restored", "missing": []}
+{"kind": "C", "name": "themes-scrolled", "pid_before": "8248", "pid_after_kill": "", "title_before": "테마", "title_after": "테마", "expect": null, "result": "restored", "missing": []}
+{"kind": "C", "name": "agent", "pid_before": "8426", "pid_after_kill": "", "title_before": "Claude", "title_after": "Claude", "expect": null, "result": "restored", "missing": []}
+{"kind": "C", "name": "font size changed in background", "result": "kept", "title_after": "ASTRA · AI 연결 필요"}
+{"kind": "C", "name": "resume x3 live christmas", "result": "ok", "focus": "Window{ce53707 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live fracture", "result": "ok", "focus": "Window{3a6950 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live cyber", "result": "ok", "focus": "Window{1af59dc u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live autumn", "result": "ok", "focus": "Window{4941df2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "B", "route": "home", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "onboarding", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "login", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "otp", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "new", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "new", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "agents", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "agents", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "agent", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "agent", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "history", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "projects", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "memory", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "memory", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "voice", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "settings", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "settings", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "themes", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "themes", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "studio", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "studio", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "usage", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "usage", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "newchat", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "inbox", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "newwork", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "newwork", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "tools", "theme": "graphite", "result": "ok", "issues": []}
+{"kind": "B", "route": "tools", "theme": "graphite", "page": 2, "issues": []}
+{"kind": "B", "route": "settings", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "settings", "theme": "white", "page": 2, "issues": []}
+{"kind": "B", "route": "agent", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "agent", "theme": "white", "page": 2, "issues": []}
+{"kind": "B", "route": "new", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "new", "theme": "white", "page": 2, "issues": []}
+{"kind": "B", "route": "login", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "onboarding", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "white", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "stone", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "midnight", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "christmas", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "halloween", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "summer", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "spring", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "autumn", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "nature", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "cyber", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "retro", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "luxury", "result": "ok", "issues": []}
+{"kind": "B", "route": "home", "theme": "fracture", "result": "ok", "issues": []}
+{"kind": "D", "theme": "christmas", "secs": 150, "gfx": {"frames": 195, "janky": 100.0, "p50": 1950, "p90": 2900, "p95": 3000, "p99": 3200, "slow_ui": 195, "slow_draw": 195, "deadline": 195}, "mem": [{"pss": 120576, "java": 12448, "native": 30540, "gfx": 0}, {"pss": 120336, "java": 11776, "native": 30688, "gfx": 0}, {"pss": 119948, "java": 11768, "native": 30280, "gfx": 0}, {"pss": 120416, "java": 11680, "native": 30792, "gfx": 0}, {"pss": 120948, "java": 11960, "native": 31016, "gfx": 0}], "result": "ok"}
+{"kind": "D", "theme": "cyber", "secs": 150, "gfx": {"frames": 275, "janky": 100.0, "p50": 1200, "p90": 2000, "p95": 2100, "p99": 2200, "slow_ui": 275, "slow_draw": 275, "deadline": 275}, "mem": [{"pss": 128462, "java": 15424, "native": 34912, "gfx": 0}, {"pss": 129046, "java": 15980, "native": 34756, "gfx": 0}, {"pss": 131569, "java": 15924, "native": 37260, "gfx": 0}, {"pss": 129049, "java": 15656, "native": 35012, "gfx": 0}, {"pss": 129177, "java": 15736, "native": 35052, "gfx": 0}], "result": "ok"}
+{"kind": "D", "theme": "autumn", "secs": 150, "gfx": {"frames": 261, "janky": 100.0, "p50": 1450, "p90": 1900, "p95": 2150, "p99": 2250, "slow_ui": 261, "slow_draw": 261, "deadline": 261}, "mem": [{"pss": 125711, "java": 16120, "native": 31924, "gfx": 0}, {"pss": 126191, "java": 16548, "native": 31832, "gfx": 0}, {"pss": 126427, "java": 16548, "native": 32036, "gfx": 0}, {"pss": 126448, "java": 16496, "native": 32032, "gfx": 0}, {"pss": 126568, "java": 16436, "native": 32160, "gfx": 0}], "result": "ok"}
+{"kind": "D", "theme": "fracture", "secs": 150, "gfx": {"frames": 207, "janky": 100.0, "p50": 2150, "p90": 2400, "p95": 2500, "p99": 2600, "slow_ui": 207, "slow_draw": 207, "deadline": 207}, "mem": [{"pss": 136971, "java": 21528, "native": 39952, "gfx": 0}, {"pss": 139093, "java": 21276, "native": 42200, "gfx": 0}, {"pss": 132028, "java": 21108, "native": 35300, "gfx": 0}, {"pss": 131869, "java": 20984, "native": 35236, "gfx": 0}, {"pss": 132035, "java": 21228, "native": 35080, "gfx": 0}], "result": "ok"}
+{"kind": "D", "theme": "graphite", "secs": 150, "gfx": {"frames": 267, "janky": 100.0, "p50": 1350, "p90": 2150, "p95": 2200, "p99": 2250, "slow_ui": 266, "slow_draw": 267, "deadline": 267}, "mem": [{"pss": 125081, "java": 19520, "native": 30428, "gfx": 0}, {"pss": 126040, "java": 19616, "native": 31132, "gfx": 0}, {"pss": 126491, "java": 19660, "native": 31448, "gfx": 0}, {"pss": 126196, "java": 19592, "native": 31124, "gfx": 0}, {"pss": 126751, "java": 19628, "native": 31404, "gfx": 0}], "result": "ok"}
+{"kind": "D", "name": "45 tab switches", "before": {"pss": 120594, "java": 19824, "native": 25448, "gfx": 0}, "after": {"pss": 119243, "java": 56, "native": 1912, "gfx": 0}, "result": "ok"}
+{"kind": "E", "name": "25 fast backs graphite", "result": "ok", "focus": "Window{a814231 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
+{"kind": "E", "name": "25 fast backs christmas", "result": "ok", "focus": "Window{a814231 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
+{"kind": "E", "name": "tap+Back during transition x20", "result": "ok", "focus": "Window{a814231 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
+{"kind": "F", "seed": "491", "theme": "graphite", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "491", "theme": "christmas", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "497", "theme": "graphite", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "497", "theme": "christmas", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "A", "route": "home", "theme": "graphite", "result": "ok", "focus": "Window{59a3fa9 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "graphite", "result": "ok", "focus": "Window{4c953c3 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "graphite", "result": "ok", "focus": "Window{af3a305 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "graphite", "result": "ok", "focus": "Window{25f78b8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "graphite", "result": "ok", "focus": "Window{381567b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "graphite", "result": "ok", "focus": "Window{746638d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "graphite", "result": "ok", "focus": "Window{b0508ba u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "graphite", "result": "ok", "focus": "Window{d2145d7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "graphite", "result": "ok", "focus": "Window{26963ba u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "graphite", "result": "ok", "focus": "Window{3dfeab7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "graphite", "result": "ok", "focus": "Window{f192b1b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "graphite", "result": "ok", "focus": "Window{8e595f3 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "graphite", "result": "ok", "focus": "Window{e500573 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "graphite", "result": "ok", "focus": "Window{a947967 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "graphite", "result": "ok", "focus": "Window{d38cbff u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "graphite", "result": "ok", "focus": "Window{23dbf0 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "graphite", "result": "ok", "focus": "Window{ee90856 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "graphite", "result": "ok", "focus": "Window{616fcfe u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "graphite", "result": "ok", "focus": "Window{9a74ee2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "white", "result": "ok", "focus": "Window{54fd25a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "white", "result": "ok", "focus": "Window{be6ced7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "white", "result": "ok", "focus": "Window{fe58db2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "white", "result": "ok", "focus": "Window{eb29ada u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "white", "result": "ok", "focus": "Window{7c23952 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "white", "result": "ok", "focus": "Window{85b6eed u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "white", "result": "ok", "focus": "Window{3d565a8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "white", "result": "ok", "focus": "Window{c58226a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "white", "result": "ok", "focus": "Window{f91443a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "white", "result": "ok", "focus": "Window{dfc975f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "white", "result": "ok", "focus": "Window{19cd0ce u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "white", "result": "ok", "focus": "Window{4dbf0e4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "white", "result": "ok", "focus": "Window{d4843a5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "white", "result": "ok", "focus": "Window{e8e3d54 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "white", "result": "ok", "focus": "Window{700e737 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "white", "result": "ok", "focus": "Window{ea8995c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "white", "result": "ok", "focus": "Window{d4bc45f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "white", "result": "ok", "focus": "Window{89bc8ef u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "white", "result": "ok", "focus": "Window{9443087 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "stone", "result": "ok", "focus": "Window{5e85a6c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "stone", "result": "ok", "focus": "Window{f5a04ee u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "stone", "result": "ok", "focus": "Window{f480d40 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "stone", "result": "ok", "focus": "Window{98078aa u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "stone", "result": "ok", "focus": "Window{c507922 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "stone", "result": "ok", "focus": "Window{7e784b4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "stone", "result": "ok", "focus": "Window{444a41f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "stone", "result": "ok", "focus": "Window{64e30cb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "stone", "result": "ok", "focus": "Window{7e890ca u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "stone", "result": "ok", "focus": "Window{3598345 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "stone", "result": "ok", "focus": "Window{1ae3079 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "stone", "result": "ok", "focus": "Window{237a73e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "stone", "result": "ok", "focus": "Window{3fb436 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "stone", "result": "ok", "focus": "Window{26e8748 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "stone", "result": "ok", "focus": "Window{1a61df1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "stone", "result": "ok", "focus": "Window{190283 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "stone", "result": "ok", "focus": "Window{5442850 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "stone", "result": "ok", "focus": "Window{b17d0d2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "stone", "result": "ok", "focus": "Window{931546d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "midnight", "result": "ok", "focus": "Window{26f957d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "midnight", "result": "ok", "focus": "Window{7f553a2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "midnight", "result": "ok", "focus": "Window{b362d4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "midnight", "result": "ok", "focus": "Window{93ab8d8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "midnight", "result": "ok", "focus": "Window{9733d09 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "midnight", "result": "ok", "focus": "Window{acbd719 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "midnight", "result": "ok", "focus": "Window{c9a4fc8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "midnight", "result": "ok", "focus": "Window{cb9dc71 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "midnight", "result": "ok", "focus": "Window{d31f47 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "midnight", "result": "ok", "focus": "Window{2a3c556 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "midnight", "result": "ok", "focus": "Window{eafa674 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "midnight", "result": "ok", "focus": "Window{a800192 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "midnight", "result": "ok", "focus": "Window{19b4998 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "midnight", "result": "ok", "focus": "Window{7996cda u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "midnight", "result": "ok", "focus": "Window{4e87195 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "midnight", "result": "ok", "focus": "Window{b45a8d2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "midnight", "result": "ok", "focus": "Window{78a903 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "midnight", "result": "ok", "focus": "Window{634730b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "midnight", "result": "ok", "focus": "Window{9c017ac u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "christmas", "result": "ok", "focus": "Window{2dfa8fc u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "christmas", "result": "ok", "focus": "Window{55cb0fe u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "christmas", "result": "ok", "focus": "Window{f7c4bfc u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "christmas", "result": "ok", "focus": "Window{8b5327b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "christmas", "result": "ok", "focus": "Window{36fd682 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "christmas", "result": "ok", "focus": "Window{4dd7926 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "christmas", "result": "ok", "focus": "Window{2205182 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "christmas", "result": "ok", "focus": "Window{bfaad52 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "christmas", "result": "ok", "focus": "Window{82c32ed u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "christmas", "result": "ok", "focus": "Window{cc4827f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "christmas", "result": "ok", "focus": "Window{1360c6e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "christmas", "result": "ok", "focus": "Window{8fe01e4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "christmas", "result": "ok", "focus": "Window{659a0a5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "christmas", "result": "ok", "focus": "Window{d5053ec u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "christmas", "result": "ok", "focus": "Window{8e83f0d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "christmas", "result": "ok", "focus": "Window{b4a3c42 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "christmas", "result": "ok", "focus": "Window{b2ef8be u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "christmas", "result": "ok", "focus": "Window{e913189 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "christmas", "result": "ok", "focus": "Window{cd695d4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "halloween", "result": "ok", "focus": "Window{eb749bf u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "halloween", "result": "ok", "focus": "Window{b1f722 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "halloween", "result": "ok", "focus": "Window{a91dfec u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "halloween", "result": "ok", "focus": "Window{6e251e9 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "halloween", "result": "ok", "focus": "Window{d220dc1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "halloween", "result": "ok", "focus": "Window{c1e90f8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "halloween", "result": "ok", "focus": "Window{5fe1e1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "halloween", "result": "ok", "focus": "Window{f8765d6 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "halloween", "result": "ok", "focus": "Window{17d3929 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "halloween", "result": "ok", "focus": "Window{1f40983 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "halloween", "result": "ok", "focus": "Window{bad9e57 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "halloween", "result": "ok", "focus": "Window{c1fe8cf u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "halloween", "result": "ok", "focus": "Window{ff200b2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "halloween", "result": "ok", "focus": "Window{8bbbef7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "halloween", "result": "ok", "focus": "Window{1ebaee u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "halloween", "result": "ok", "focus": "Window{40027b1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "halloween", "result": "ok", "focus": "Window{6c530a8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "halloween", "result": "ok", "focus": "Window{90d7a5b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "halloween", "result": "ok", "focus": "Window{15ee7af u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "summer", "result": "ok", "focus": "Window{9a13286 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "summer", "result": "ok", "focus": "Window{9799dea u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "summer", "result": "ok", "focus": "Window{e9cbdc8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "summer", "result": "ok", "focus": "Window{b873145 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "summer", "result": "ok", "focus": "Window{84ed69d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "summer", "result": "ok", "focus": "Window{105afd7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "summer", "result": "ok", "focus": "Window{c09486f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "summer", "result": "ok", "focus": "Window{8e5e459 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "summer", "result": "ok", "focus": "Window{33d4a4e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "summer", "result": "ok", "focus": "Window{bccc7f7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "summer", "result": "ok", "focus": "Window{6a2985a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "summer", "result": "ok", "focus": "Window{58d83c9 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "summer", "result": "ok", "focus": "Window{642eba1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "summer", "result": "ok", "focus": "Window{4d6ac22 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "summer", "result": "ok", "focus": "Window{6964797 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "summer", "result": "ok", "focus": "Window{57b3b41 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "summer", "result": "ok", "focus": "Window{55f0b8e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "summer", "result": "ok", "focus": "Window{c1f63ca u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "summer", "result": "ok", "focus": "Window{8086cb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "spring", "result": "ok", "focus": "Window{2f115e0 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "spring", "result": "ok", "focus": "Window{3fbcc4a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "spring", "result": "ok", "focus": "Window{aa01cc5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "spring", "result": "ok", "focus": "Window{98b6bb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "spring", "result": "ok", "focus": "Window{a8f4dd3 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "spring", "result": "ok", "focus": "Window{cfb678c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "spring", "result": "ok", "focus": "Window{fb92029 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "spring", "result": "ok", "focus": "Window{b2978f5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "spring", "result": "ok", "focus": "Window{3c4af81 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "spring", "result": "ok", "focus": "Window{ab1a7cf u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "spring", "result": "ok", "focus": "Window{22e1ff8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "spring", "result": "ok", "focus": "Window{c22108c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "spring", "result": "ok", "focus": "Window{7ed5e4f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "spring", "result": "ok", "focus": "Window{7917471 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "spring", "result": "ok", "focus": "Window{682015a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "spring", "result": "ok", "focus": "Window{461fbf7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "spring", "result": "ok", "focus": "Window{d900ac6 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "spring", "result": "ok", "focus": "Window{5c48bd0 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "spring", "result": "ok", "focus": "Window{e6fc852 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "autumn", "result": "ok", "focus": "Window{da18417 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "autumn", "result": "ok", "focus": "Window{8362aaa u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "autumn", "result": "ok", "focus": "Window{71680a5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "autumn", "result": "ok", "focus": "Window{3e83095 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "autumn", "result": "ok", "focus": "Window{f30977a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "autumn", "result": "ok", "focus": "Window{ce39169 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "autumn", "result": "ok", "focus": "Window{c23f2d4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "autumn", "result": "ok", "focus": "Window{9555b6 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "autumn", "result": "ok", "focus": "Window{6ecba1a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "autumn", "result": "ok", "focus": "Window{9f0a2db u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "autumn", "result": "ok", "focus": "Window{2b5f8d4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "autumn", "result": "ok", "focus": "Window{a4dae66 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "autumn", "result": "ok", "focus": "Window{3d9803f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "autumn", "result": "ok", "focus": "Window{8126eb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "autumn", "result": "ok", "focus": "Window{df474b2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "autumn", "result": "ok", "focus": "Window{b2d1564 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "autumn", "result": "ok", "focus": "Window{c08a58b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "autumn", "result": "ok", "focus": "Window{f145864 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "autumn", "result": "ok", "focus": "Window{d6ff087 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "nature", "result": "ok", "focus": "Window{e811a6c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "nature", "result": "ok", "focus": "Window{e0f40a2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "nature", "result": "ok", "focus": "Window{bdb7fca u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "nature", "result": "ok", "focus": "Window{3e40e45 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "nature", "result": "ok", "focus": "Window{5fa9f6a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "nature", "result": "ok", "focus": "Window{695fb48 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "nature", "result": "ok", "focus": "Window{d2f4b9 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "nature", "result": "ok", "focus": "Window{f959293 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "nature", "result": "ok", "focus": "Window{276eaa u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "nature", "result": "ok", "focus": "Window{ba0e8ce u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "nature", "result": "ok", "focus": "Window{2fc0252 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "nature", "result": "ok", "focus": "Window{d753f0b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "nature", "result": "ok", "focus": "Window{3d4c823 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "nature", "result": "ok", "focus": "Window{96122a5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "nature", "result": "ok", "focus": "Window{c9a544a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "nature", "result": "ok", "focus": "Window{219c4c5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "nature", "result": "ok", "focus": "Window{1ec71ee u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "nature", "result": "ok", "focus": "Window{8eb1579 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "nature", "result": "ok", "focus": "Window{bdf9389 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "cyber", "result": "ok", "focus": "Window{da1185e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "cyber", "result": "ok", "focus": "Window{c114c42 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "cyber", "result": "ok", "focus": "Window{3380b9d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "cyber", "result": "ok", "focus": "Window{7315cd7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "cyber", "result": "ok", "focus": "Window{49d156f u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "cyber", "result": "ok", "focus": "Window{fd6d5ff u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "cyber", "result": "ok", "focus": "Window{f742797 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "cyber", "result": "ok", "focus": "Window{4361b41 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "cyber", "result": "ok", "focus": "Window{6488ede u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "cyber", "result": "ok", "focus": "Window{9013ae u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "cyber", "result": "ok", "focus": "Window{8081e00 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "cyber", "result": "ok", "focus": "Window{b016c26 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "cyber", "result": "ok", "focus": "Window{1ec0e59 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "cyber", "result": "ok", "focus": "Window{b48faa2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "cyber", "result": "ok", "focus": "Window{7ecfcc5 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "cyber", "result": "ok", "focus": "Window{ca2e48c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "cyber", "result": "ok", "focus": "Window{272ea44 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "cyber", "result": "ok", "focus": "Window{110c5e7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "cyber", "result": "ok", "focus": "Window{2aacdaa u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "retro", "result": "ok", "focus": "Window{ebf499c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "retro", "result": "ok", "focus": "Window{c392049 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "retro", "result": "ok", "focus": "Window{b13c446 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "retro", "result": "ok", "focus": "Window{8e4e6a2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "retro", "result": "ok", "focus": "Window{c69421a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "retro", "result": "ok", "focus": "Window{7707bde u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "retro", "result": "ok", "focus": "Window{66d6529 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "retro", "result": "ok", "focus": "Window{86e8300 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "retro", "result": "ok", "focus": "Window{3aec511 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "retro", "result": "ok", "focus": "Window{5b70fd2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "retro", "result": "ok", "focus": "Window{9afe71c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "retro", "result": "ok", "focus": "Window{5d4f596 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "retro", "result": "ok", "focus": "Window{142198e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "retro", "result": "ok", "focus": "Window{4145ee3 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "retro", "result": "ok", "focus": "Window{94deefb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "retro", "result": "ok", "focus": "Window{5709981 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "retro", "result": "ok", "focus": "Window{23f5d93 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "retro", "result": "ok", "focus": "Window{348da1 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "retro", "result": "ok", "focus": "Window{432cdbe u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "luxury", "result": "ok", "focus": "Window{6dbb453 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "luxury", "result": "ok", "focus": "Window{71fdd41 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "luxury", "result": "ok", "focus": "Window{b403db u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "luxury", "result": "ok", "focus": "Window{8eca96b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "luxury", "result": "ok", "focus": "Window{78b2e83 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "luxury", "result": "ok", "focus": "Window{b46b102 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "luxury", "result": "ok", "focus": "Window{ea2f488 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "luxury", "result": "ok", "focus": "Window{75489bb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "luxury", "result": "ok", "focus": "Window{9efb74b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "luxury", "result": "ok", "focus": "Window{96d80db u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "luxury", "result": "ok", "focus": "Window{627c7ba u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "luxury", "result": "ok", "focus": "Window{b0bc5eb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "luxury", "result": "ok", "focus": "Window{6f30fb2 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "luxury", "result": "ok", "focus": "Window{177df82 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "luxury", "result": "ok", "focus": "Window{ed1bb4 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "luxury", "result": "ok", "focus": "Window{acd7a6c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "luxury", "result": "ok", "focus": "Window{5d96baf u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "luxury", "result": "ok", "focus": "Window{be88b47 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "luxury", "result": "ok", "focus": "Window{d0c02eb u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "home", "theme": "fracture", "result": "ok", "focus": "Window{9f47803 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "onboarding", "theme": "fracture", "result": "ok", "focus": "Window{72f8363 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "login", "theme": "fracture", "result": "ok", "focus": "Window{1438598 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "otp", "theme": "fracture", "result": "ok", "focus": "Window{8210e94 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "new", "theme": "fracture", "result": "ok", "focus": "Window{baaceaa u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agents", "theme": "fracture", "result": "ok", "focus": "Window{790f02b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "agent", "theme": "fracture", "result": "ok", "focus": "Window{a0f74f9 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "history", "theme": "fracture", "result": "ok", "focus": "Window{5a2ad28 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "projects", "theme": "fracture", "result": "ok", "focus": "Window{88178db u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "memory", "theme": "fracture", "result": "ok", "focus": "Window{e94afe3 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "voice", "theme": "fracture", "result": "ok", "focus": "Window{eff80d7 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "settings", "theme": "fracture", "result": "ok", "focus": "Window{179df7b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "themes", "theme": "fracture", "result": "ok", "focus": "Window{71967e8 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "studio", "theme": "fracture", "result": "ok", "focus": "Window{708997c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "usage", "theme": "fracture", "result": "ok", "focus": "Window{5712d15 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newchat", "theme": "fracture", "result": "ok", "focus": "Window{541801c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "inbox", "theme": "fracture", "result": "ok", "focus": "Window{b98f56c u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "newwork", "theme": "fracture", "result": "ok", "focus": "Window{ace328d u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "A", "route": "tools", "theme": "fracture", "result": "ok", "focus": "Window{ce8f60d u0 app.avo.debug/app.avo.MainActivity}"}
