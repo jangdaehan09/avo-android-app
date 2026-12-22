@@ -44,7 +44,8 @@ sealed interface Route {
 class Navigator(start: Route) {
     val stack = mutableStateListOf(start)
     val top: Route get() = stack.last()
-    fun go(r: Route) { stack += r }
+    /** A double tap must not stack the same screen twice (Back would then seem to do nothing). */
+    fun go(r: Route) { if (top != r) stack += r }
     fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
     fun reset(r: Route) { stack.clear(); stack += r }
     fun replace(r: Route) { stack[stack.lastIndex] = r }
@@ -73,7 +74,7 @@ internal fun unpack(s: String): String = if (s.startsWith(LONG)) longTexts[s] ?:
 private val DraftSaver = Saver<MutableState<String>, String>({ pack(it.value) }, { mutableStateOf(unpack(it)) })
 /** A half-typed text that survives opening another screen and the app being killed in the background. Never for keys or codes: it is written to saved state. */
 @Composable
-fun rememberDraft(initial: String = ""): MutableState<String> = rememberSaveable(saver = DraftSaver) { mutableStateOf(initial) }
+fun rememberDraft(initial: String = "", vararg keys: Any?): MutableState<String> = rememberSaveable(*keys, saver = DraftSaver) { mutableStateOf(initial) }
 
 /** Stores the stack as strings (route name + its arguments) so it fits in the saved-state bundle. */
 private const val SEP = "\u001F"
@@ -176,5 +177,9 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
     "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork; "tools" -> Route.Tools
+    // debug-only sample rooms (app.avo.ai.Demo), so CI can press the room controls while signed out
+    "debate" -> Route.Debate("t1-debate"); "debate-stall" -> Route.Debate("t1-stall"); "result" -> Route.Result("t1-done")
+    "inbox-full" -> { app.avo.ai.Demo.seedInbox(); Route.Inbox }
+    "work" -> Route.Work("t1-work"); "work-plan" -> Route.Work("t1-plan"); "chat" -> Route.Chat("t1-chat")
     else -> null
 }

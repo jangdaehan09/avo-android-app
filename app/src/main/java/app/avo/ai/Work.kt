@@ -98,9 +98,14 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     val messages = MutableStateFlow<List<Message>>(emptyList())
     val phase = MutableStateFlow<WorkPhase>(WorkPhase.Idle)
     private var job: Job? = null
+    private var loading: Job? = null
+    /** A job is running, also in the short gaps where [phase] is Idle (saving your line, between two plan steps). */
+    val active: Boolean get() = job?.isActive == true
+    /** A request that could not even be saved (offline, or stopped at once): handed back to the input box so you don't retype it. */
+    val unsent = MutableStateFlow<String?>(null)
     private val dir: File get() = File(AvoApp.app.filesDir, "work/${conv.id}").apply { mkdirs() }
 
-    fun load() = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { phase.value = WorkPhase.Failed(null, errText(it)) } }
+    fun load() { loading = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { phase.value = WorkPhase.Failed(null, errText(it)) } } }
     fun stop() { job?.cancel(); phase.value = WorkPhase.Idle }
 
     private val pasted = java.util.concurrent.ConcurrentHashMap<String, String>()
@@ -113,17 +118,22 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     private fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: (e.message ?: e.javaClass.simpleName)
 
     private suspend fun post(m: Message): Message = Supa.addMessage(m).also { messages.value = messages.value + it }
+    /** Your own line; if it can't be saved it goes back to the input box. */
+    private suspend fun ask(text: String, task: JsonObject) {
+        try { post(Message(conversation_id = conv.id, author = "user", content = text, task = task)) }
+        catch (e: Exception) { unsent.value = text; throw e }
+    }
     private suspend fun astra(text: String, task: JsonObject? = null) = post(Message(conversation_id = conv.id, author = "astra", content = text, task = task))
 
     /** One AI, chosen by you. */
     fun direct(agent: String, text: String) = launch {
-        post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "direct"); put("to", agent) }))
+        ask(text, buildJsonObject { put("mode", "direct"); put("to", agent) })
         doTask(agent, text, Router.classify(text), context = recent())
     }
 
     /** ASTRA picks who does it. */
     fun auto(text: String) = launch {
-        post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "auto") }))
+        ask(text, buildJsonObject { put("mode", "auto") })
         val skill = Router.classify(text)
         val (agent, why) = Router.pick(skill, conv.team) ?: run {
             astra("이 방에 일할 수 있는 AI가 없어요. AI 연결에서 API 키를 넣거나 초대 링크로 연결한 뒤 방에 넣어 주세요.")
@@ -135,7 +145,7 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
 
     /** Several AIs together: ASTRA writes a plan first and waits for your OK (it costs money). */
     fun team(text: String) = launch {
-        post(Message(conversation_id = conv.id, author = "user", content = text, task = buildJsonObject { put("mode", "team") }))
+        ask(text, buildJsonObject { put("mode", "team") })
         val workers = conv.team.filter { Router.canWork(it) }
         if (workers.isEmpty()) { astra("이 방에 일할 수 있는 AI가 없어요. AI 연결에서 API 키를 넣거나 초대 링크로 연결해 주세요."); return@launch }
         // ASTRA's planning needs one AI it can call directly; any API-connected AI will do, in the room or not
@@ -197,8 +207,11 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
     }
 
     private fun launch(block: suspend CoroutineScope.() -> Unit) {
-        if (job?.isActive == true) return
+        if (active) return
+        // busy from the tap on: until your line is saved the send key must not take (and lose) a second request
+        phase.value = WorkPhase.Doing("astra", "준비하는 중")
         job = scope.launch {
+            loading?.join()   // a history load landing after your line would drop it, or list it twice (a crash)
             try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) { phase.value = WorkPhase.Failed(null, errText(e)) }
             if (phase.value is WorkPhase.Doing) phase.value = WorkPhase.Idle
         }
@@ -313,13 +326,20 @@ class WorkRun(val conv: Conversation, private val scope: CoroutineScope) {
                 buildJsonObject { put("name", f.name); put("mime", mimeOf(f.name)); put("local", f.absolutePath); put("size", f.length()); if (body.length < 120_000) put("text", body) }
             })
             val content = if (keepFiles) text.ifBlank { "파일 ${files.size}개를 만들었어요." } else raw
-            Supa.patchMessage(slot.id, mapOf("content" to content, "status" to "done", "attachments" to att, "task" to tag))
+            // a dropped connection must not throw away a long answer that was pasted by hand: retry for a while before giving up
+            var tries = 0
+            while (true) try {
+                Supa.patchMessage(slot.id, mapOf("content" to content, "status" to "done", "attachments" to att, "task" to tag)); break
+            } catch (e: CancellationException) { throw e
+            } catch (e: Exception) { if (++tries >= 10) throw e; delay(3000) }
             val done = slot.copy(content = content, status = "done", attachments = att, task = tag)
             messages.value = messages.value.map { if (it.id == slot.id) done else it }.let { l -> if (l.any { it.id == slot.id }) l else l + done }
             phase.value = WorkPhase.Idle
             return raw
         } catch (e: CancellationException) {
-            withContext(NonCancellable) { runCatching { Supa.deleteMessage(slot.id) }; messages.value = messages.value.filter { it.id != slot.id } }
+            // off the list first, so a request sent right after "멈춤" doesn't reuse the turn being deleted
+            messages.value = messages.value.filter { it.id != slot.id }
+            withContext(NonCancellable) { runCatching { Supa.deleteMessage(slot.id) } }
             throw e
         } catch (e: Exception) {
             val err = errText(e)

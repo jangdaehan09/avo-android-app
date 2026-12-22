@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.ai.ChatRun
+import app.avo.ai.Demo
 import app.avo.ai.josa
 import app.avo.data.*
 import app.avo.ui.*
@@ -71,20 +72,28 @@ fun NewChatScreen(nav: Navigator, demoReady: List<String>? = null) {
     }
 }
 
+/** Chats outlive their screen: an answer you paid for is still saved when you leave while it is being written. */
+private object ChatRuns {
+    private val runs = mutableMapOf<String, ChatRun>()
+    fun get(c: Conversation): ChatRun = Demo.chat(c, Runs.scope) ?: runs[c.id]?.takeIf { it.busy.value } ?: ChatRun(c, Runs.scope).also { runs[c.id] = it; it.load() }
+}
+
 @Composable
 fun ChatScreen(nav: Navigator, id: String) {
-    val scope = rememberCoroutineScope()
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
-    LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) {
+        runCatching { Demo.conv(id) ?: Supa.conversation(id) ?: error("대화를 찾지 못했어요. 지워졌거나 다른 계정의 대화예요.") }
+            .onSuccess { run = ChatRuns.get(it) }.onFailure { err = errText(it) }
+    }
     val r = run
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
     val busy = r?.busy?.collectAsStateWithLifecycle()?.value ?: false
     val cerr = r?.error?.collectAsStateWithLifecycle()?.value
     ChatRoom(who = r?.conv?.team?.firstOrNull(), msgs = msgs, busy = busy, ready = r != null, chatErr = cerr, err = err,
-        onRetry = { err = null; reload++ }, onBack = { nav.back() }, onSend = { r?.send(it) }, onStop = { r?.stop() }, onMenu = { menuFor = it })
+        onRetry = { err = null; reload++ }, onBack = { nav.back() }, onSend = { r?.send(it) }, onStop = { r?.stop() }, onMenu = { menuFor = it }, unsent = r?.unsent)
     menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
@@ -93,9 +102,13 @@ fun ChatScreen(nav: Navigator, id: String) {
 internal fun ChatRoom(
     who: String?, msgs: List<Message>, busy: Boolean, ready: Boolean, chatErr: String?, err: String?,
     onRetry: () -> Unit, onBack: () -> Unit, onSend: (String) -> Unit, onStop: () -> Unit, onMenu: (Message) -> Unit,
+    unsent: kotlinx.coroutines.flow.MutableStateFlow<String?>? = null,
 ) {
     val t = avo
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
+    // collected directly: the same line failing twice in a row (a double tap) must come back both times
+    LaunchedEffect(unsent) { unsent?.collect { u -> if (u != null) { if (text.isBlank()) text = u; unsent.value = null } } }
+    var sentAt by remember { mutableLongStateOf(0L) }
     val days = remember(msgs) { msgs.map { dayOf(it.created_at) } }
     val dayAt = days.mapIndexed { i, d -> d != null && d != days.take(i).lastOrNull { it != null } }
     val tail = msgs.size + dayAt.count { it }
@@ -107,8 +120,8 @@ internal fun ChatRoom(
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically) {
             GlassField(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
             Spacer(Modifier.width(8.dp))
-            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", onStop, tint = t.err)
-            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = ready)
+            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { if (android.os.SystemClock.elapsedRealtime() - sentAt > 700) onStop() }, tint = t.err)
+            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { val q = text.trim(); text = ""; sentAt = android.os.SystemClock.elapsedRealtime(); onSend(q) } }, solid = text.isNotBlank(), enabled = ready)
         }
     }) {
         if (err != null) ErrorNote(err) { onRetry() }

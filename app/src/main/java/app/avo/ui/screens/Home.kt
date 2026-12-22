@@ -52,7 +52,8 @@ fun HomeScreen(nav: Navigator) {
     }
 
     /** The ask bar hands the request to a quick work room, where ASTRA picks the AI that fits. */
-    var asking by remember { mutableStateOf(false) }
+    var asking by HomeAsk.sending
+    DisposableEffect(Unit) { onDispose { HomeAsk.sending.value = false } }   // leaving home cancels a pending send
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun ask(q: String) {
         // one request at a time: a double tap on a chip must not open the room twice or make two rooms
@@ -60,10 +61,19 @@ fun HomeScreen(nav: Navigator) {
         asking = true
         scope.launch {
             runCatching {
-                val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
-                    ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
+                // everyone who can work right now (API key or invite link), so an AI connected after the room was made is in it too
+                val team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }
+                val found = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
+                val room = when {
+                    found == null -> Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = team, rounds = 1, status = "done"))
+                    team.isNotEmpty() && found.team.toSet() != team.toSet() -> { Supa.patchConversation(found.id, mapOf("team" to team)); found.copy(team = team) }
+                    else -> found
+                }
                 nav.go(Route.Work(room.id, q))
+                HomeAsk.clear()   // sent: the bar is empty when you come back; on failure it keeps what you typed
             }.onFailure {
+                // you moved to another tab before it was sent: nothing went wrong, the text is still in the bar
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 err = errText(it)
                 // the error card sits at the bottom of home, out of sight from the ask bar and chips: say it where the user is looking
                 android.widget.Toast.makeText(ctx, "보내지 못했어요 · ${errText(it)}", android.widget.Toast.LENGTH_LONG).show()
@@ -74,6 +84,43 @@ fun HomeScreen(nav: Navigator) {
 
     if (t.id == "graphite") { DashHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }; return }
     ThemedHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }
+}
+
+/**
+ * The home ask bar's text, shared by both homes (graphite DashHome and ThemedHome). It outlives a failed send, and the
+ * quick chips put a starter line in front of what you typed instead of sending two words to a paid AI on a single tap.
+ */
+object HomeAsk {
+    // TextFieldState, not a hoisted value: with value + callback a slow frame could reset the caret while you type ("neon" -> "eonn")
+    val state = androidx.compose.foundation.text.input.TextFieldState("")
+    private var restored = false
+    /** Keeps the typed line across process death. Restored once per process, so a sent question never comes back. */
+    @Composable
+    fun Keep() {
+        var saved by rememberDraft()
+        LaunchedEffect(Unit) {
+            if (!restored) { restored = true; if (state.text.isEmpty() && saved.isNotEmpty()) put(saved) }
+            snapshotFlow { state.text.toString() }.collect { saved = it }
+        }
+    }
+    private fun put(s: String) = state.edit { replace(0, length, s); placeCursorAtEnd() }
+    /** Bumped when a chip fills the bar, so the bar takes focus and opens the keyboard. */
+    val focus = mutableIntStateOf(0)
+    /** A request is on its way: the send key turns into a spinner, so a slow network doesn't look like a dead tap. */
+    val sending = mutableStateOf(false)
+    private val starters = mapOf(
+        "무엇이든 묻기" to "", "코딩 도우미" to "코드를 짜 줘: ", "이미지 만들기" to "이미지를 그려 줘: ",
+        "하루 계획" to "오늘 하루 계획을 세워 줘: ", "기획서 초안" to "기획서 초안을 써 줘: ", "뉴스 정리" to "오늘 주요 뉴스를 찾아서 정리해 줘",
+    )
+    fun fill(chip: String) {
+        // keep what is already typed; only an earlier chip's starter is swapped
+        val typed = state.text.toString().let { now -> starters.values.filter { it.isNotEmpty() }.firstOrNull { now.startsWith(it.trim()) }?.let { now.removePrefix(it.trim()) } ?: now }.trim()
+        val start = starters[chip] ?: chip
+        val s = if (typed.isEmpty()) start else if (start.isEmpty() || start.endsWith(" ")) start + typed else "$start $typed"
+        put(s)
+        focus.intValue++
+    }
+    fun clear() { put("") }
 }
 
 fun convRoute(c: Conversation): Route = when {

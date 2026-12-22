@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -317,7 +317,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             Row(Modifier.dEdgeFade(20.dp).horizontalScroll(rememberScrollState()).widthIn(min = w).padding(horizontal = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEach { q ->
-                    Box(Modifier.heightIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null) { ask(q) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.heightIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null) { HomeAsk.fill(q) }, contentAlignment = Alignment.Center) {
                         Text(q, color = G.ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(HomeSmoke).background(Color(0x12FFFFFF))
                             .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }.wrapContentHeight().padding(horizontal = 14.dp, vertical = 9.dp))
                     }
@@ -542,7 +542,14 @@ private fun RoundGlyph(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** The ask pill: frosted glass, a chrome rim with a glint that runs along it, and a send button that pops in when you type. */
 @Composable
 private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
-    var text by rememberDraft()
+    // shared with the quick chips and kept after a failed send (HomeAsk in Home.kt)
+    HomeAsk.Keep()
+    val text = HomeAsk.state.text.toString()
+    val focusTick by HomeAsk.focus
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    // only a chip tapped on this visit focuses the bar; coming back to home must not pop the keyboard
+    val seenTick = remember { HomeAsk.focus.intValue }
+    LaunchedEffect(focusTick) { if (focusTick != seenTick) runCatching { fr.requestFocus() } }
     val shape = RoundedCornerShape(28.dp)
     val clock = LocalClock.current
     val hasText = text.isNotBlank()
@@ -568,15 +575,16 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.ink2, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(color = G.ink, fontSize = 14.sp),
+            BasicTextField(HomeAsk.state, lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine, textStyle = ts(color = G.ink, fontSize = 14.sp),
                 cursorBrush = SolidColor(G.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
+                onKeyboardAction = { if (HomeAsk.state.text.isNotBlank()) onSend(HomeAsk.state.text.toString().trim()) }, modifier = Modifier.fillMaxWidth().focusRequester(fr))
         }
-        Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()) } else onMic() }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Mic, "음성", tint = G.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
             Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                 .clip(CircleShape).background(Brush.verticalGradient(listOf(G.silverHi, G.silverMid))), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.ArrowUpward, "보내기", tint = Color(0xFF16171A), modifier = Modifier.size(18.dp))
+                if (HomeAsk.sending.value) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF16171A), strokeWidth = 2.dp)
+                else Icon(Icons.Rounded.ArrowUpward, "보내기", tint = Color(0xFF16171A), modifier = Modifier.size(18.dp))
             }
         }
     }

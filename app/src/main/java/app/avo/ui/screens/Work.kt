@@ -42,7 +42,18 @@ import java.io.File
 
 object WorkRuns {
     private val runs = mutableMapOf<String, WorkRun>()
-    fun get(c: Conversation) = runs.getOrPut(c.id) { WorkRun(c, Runs.scope).also { it.load() } }
+    /** One run per room; a new one when the room's members changed (e.g. the quick room got newly connected AIs), unless it is mid-job. */
+    fun get(c: Conversation): WorkRun {
+        Demo.work(c, Runs.scope)?.let { return it }
+        runs[c.id]?.let { r ->
+            val p = r.phase.value
+            if (r.active) return r
+            // mid-job: keep it. Otherwise keep it unless the members changed or it failed (a failed load would never list the messages)
+            if (p !is WorkPhase.Idle && p !is WorkPhase.Failed) return r
+            if (r.conv.team == c.team && p !is WorkPhase.Failed) return r
+        }
+        return WorkRun(c, Runs.scope).also { runs[c.id] = it; it.load() }
+    }
 }
 
 @Composable
@@ -53,6 +64,12 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
     val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Router.canWork(it.key) } }
     var team by remember { mutableStateOf(ready.map { it.key }) }
     var title by rememberDraft()
+    val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
+    // saveable: a trip to "AI 연결하기" and back keeps the name and picks
+    var team by rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
+    // back from "AI 연결하기": the AI just connected joins the picks, one that was disconnected leaves them
+    var known by rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
+    LaunchedEffect(Unit) { val now = ready.map { it.key }; team = ArrayList(team.filter { it in now } + (now - known.toSet())); known = ArrayList(now) }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {
@@ -99,7 +116,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) { runCatching { conv = Demo.conv(id) ?: Supa.conversation(id) ?: error("작업방을 찾지 못했어요. 지워졌거나 다른 계정의 방이에요.") }.onFailure { err = errText(it) } }
     val c = conv
     if (c == null) { GlassStage { Screen("작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) { err?.let { ErrorNote(it) { err = null; reload++ } } ?: GlassProgress(Modifier.padding(top = 12.dp)) } }; return }
     val run = remember(c.id) { WorkRuns.get(c) }
@@ -113,8 +130,15 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var menuFor by remember { mutableStateOf<Message?>(null) }
     var sentDraft by androidx.compose.runtime.saveable.rememberSaveable(id) { mutableStateOf(false) }
 
+    // collected directly: the same line failing twice in a row (a double tap) must come back both times
+    LaunchedEffect(run) { run.unsent.collect { u -> if (u != null) { if (text.isBlank()) text = u; run.unsent.value = null } } }
+    var sentAt by remember { mutableLongStateOf(0L) }
+    val ctx = LocalContext.current
+
     fun send() {
         val q = text.trim(); if (q.isBlank()) return
+        // still on the last job (e.g. an invited AI working for minutes): keep the request in the box instead of losing it
+        if (run.active) { android.widget.Toast.makeText(ctx, "앞의 일이 끝나면 보낼 수 있어요. 적은 내용은 그대로 둘게요.", android.widget.Toast.LENGTH_LONG).show(); return }
         // "@이름 ..." talks to that AI directly, whatever mode is selected
         val at = Regex("^@(\\S+)\\s+(.*)", RegexOption.DOT_MATCHES_ALL).find(q)
         val mentioned = at?.let { m -> c.team.firstOrNull { k -> Agents.get(k)?.name?.replace(" ", "") == m.groupValues[1] || k == m.groupValues[1] } }
@@ -125,7 +149,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
             else -> null
         }
         if (needs != null && confirm == null) { confirm = needs; return }
-        text = ""; confirm = null
+        text = ""; confirm = null; sentAt = android.os.SystemClock.elapsedRealtime()
         when {
             mentioned != null -> run.direct(mentioned, at!!.groupValues[2])
             mode == Mode.Direct && target != null -> run.direct(target!!, q)
@@ -139,7 +163,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
 
     WorkRoom(
         title = c.title, team = c.team, msgs = msgs, phase = phase, mode = mode, target = target,
-        onMode = { m, k -> mode = m; if (k != null) target = k }, text = text, onText = { text = it }, onSend = ::send, onStop = { run.stop() },
+        onMode = { m, k -> mode = m; if (k != null) target = k }, text = text, onText = { text = it }, onSend = ::send, onStop = { if (android.os.SystemClock.elapsedRealtime() - sentAt > 700) run.stop() },
         onBack = { nav.back() }, onOpen = { openFile = it }, onMenu = { menuFor = it },
         onRunPlan = { p -> run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, onCancelPlan = { run.phase.value = WorkPhase.Idle },
         invite = { p -> InviteWorkCard(p, { run.handoffText() }) { run.pasteAnswer(p.agent, it) } },
@@ -222,7 +246,7 @@ internal fun WorkRoom(
 internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
-    var text by rememberSaveable(p.agent, p.task) { mutableStateOf("") }
+    var text by rememberDraft("", p.agent, p.task)
     var copied by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
     var sent by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
