@@ -49,7 +49,13 @@ fun Face.family(): FontFamily = families.getOrPut(this) {
         Face.BlackHanSans -> gf("Black Han Sans")
         Face.DoHyeon -> gf("Do Hyeon")
         Face.NotoSerif -> gf("Noto Serif KR")
-        Face.Galmuri -> gf("DotGothic16")
+        // Galmuri11 (SIL OFL, quiple), bundled and subset to KS X 1001 Hangul + Latin: a pixel face that has Korean,
+        // where DotGothic16 had none and Korean fell back to the system font beside pixel Latin
+        Face.Galmuri -> FontFamily(
+            androidx.compose.ui.text.font.Font(R.font.galmuri11_regular, FontWeight.Normal), androidx.compose.ui.text.font.Font(R.font.galmuri11_regular, FontWeight.Medium),
+            androidx.compose.ui.text.font.Font(R.font.galmuri11_bold, FontWeight.SemiBold), androidx.compose.ui.text.font.Font(R.font.galmuri11_bold, FontWeight.Bold),
+            androidx.compose.ui.text.font.Font(R.font.galmuri11_regular, FontWeight.Light), androidx.compose.ui.text.font.Font(R.font.galmuri11_regular, FontWeight.ExtraLight),
+        )
     }
 }
 val Mono: FontFamily by lazy { gf("IBM Plex Mono") }

@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.Prefs
 import app.avo.ui.theme.*
@@ -57,7 +59,7 @@ val AvoTheme.isGlass: Boolean get() = id == "graphite" || (id == "studio" && Pre
  * Smoke under graphite glass. The glass itself is nearly clear, and over the chrome-ribbon photo text on it was
  * unreadable; this tinted layer under every glass surface keeps the frosted look and gives text a dark ground.
  */
-val GlassSmoke = Color(0xA60E0F12)
+val GlassSmoke = Color(0xBF0D0E11)
 
 object Silver {
     val hi = Color(0xFFF6F7F9); val mid = Color(0xFFA4A8AE); val lo = Color(0xFF3A3C40)
@@ -223,12 +225,13 @@ fun GlassBtn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, k
     val clock = LocalGlassClock.current
     val tone = t.glassTone()
     val shape = RoundedCornerShape(50)
-    val solid = kind == Kind.Primary || kind == Kind.Accent
-    val fg = when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
+    // disabled: the quiet glass with muted text, never a faded silver pill (grey on grey over the photo)
+    val solid = enabled && (kind == Kind.Primary || kind == Kind.Accent)
+    val fg = if (!enabled) t.muted else when (kind) { Kind.Danger -> t.err; Kind.Quiet -> t.ink; else -> Silver.ink }
     Row(
-        modifier.heightIn(min = 52.dp).graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else 0.4f }.clip(shape)
+        modifier.heightIn(min = Ds.btn).graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
             .let { if (solid) it.background(Silver.pill) else it.background(GlassSmoke).background(Brush.verticalGradient(listOf(Color(if (pressed) 0x30FFFFFF else 0x1EFFFFFF), Color(0x08FFFFFF)))) }
-            .let { if (kind == Kind.Danger) it.background(t.err.copy(alpha = 0.10f)) else it }
+            .let { if (kind == Kind.Danger && enabled) it.background(t.err.copy(alpha = 0.12f)) else it }
             .drawWithContent {
                 drawContent()
                 if (solid) {
@@ -255,22 +258,26 @@ fun GlassChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mo
     val src = remember { MutableInteractionSource() }
     val s by pressScale(src, 0.92f)
     if (!t.isGlass) {
-        Box(modifier.graphicsLayer { scaleX = s; scaleY = s }) { Chip(text, selected, onClick, leading = leading) }
+        Box(modifier.graphicsLayer { scaleX = s; scaleY = s }) { Chip(text, selected, onClick, leading = leading, src = src) }
         return
     }
     val sel by animateFloatAsState(if (selected) 1f else 0f, tween(260), label = "chip")
     val fg by animateColorAsState(if (selected) Silver.ink else t.ink2, tween(260), label = "chipInk")
     val shape = RoundedCornerShape(50)
-    Row(
-        modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(shape)
-            .background(GlassSmoke).background(Color(0x14FFFFFF))
-            .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
-            .border(1.dp, Color(0x2AFFFFFF), shape)
-            .clickable(src, null, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading?.let { it(); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+    // a 40dp capsule inside a 48dp touch band
+    Box(modifier.graphicsLayer { scaleX = s; scaleY = s }.clickable(src, null, onClick = onClick).padding(vertical = Ds.s1)
+        .semantics { this.selected = selected }) {
+        Row(
+            Modifier.heightIn(min = 40.dp).clip(shape)
+                .background(GlassSmoke).background(Color(0x14FFFFFF))
+                .drawBehind { if (sel > 0f) drawRect(Silver.pill, alpha = sel) }
+                .border(Ds.hair, Color(0x40FFFFFF), shape)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading?.let { it(); Spacer(Modifier.width(6.dp)) }
+            Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }
 

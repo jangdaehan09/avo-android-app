@@ -38,6 +38,18 @@ fun AvoTheme.look(): Look = when (if (id == "studio") app.avo.data.Prefs.studioB
     else -> Look(R.drawable.bg_graphite, R.drawable.tex_brushed, 0.07f, ButtonMat.Chrome, 0.86f)
 }
 
+/** A small (216px wide) copy of the theme's photo for the theme picker, so 14 tiles don't decode 14 full photos. */
+@DrawableRes fun AvoTheme.thumb(): Int = when (id) {
+    "graphite" -> R.drawable.thumb_graphite; "white" -> R.drawable.thumb_white; "stone" -> R.drawable.thumb_stone; "midnight" -> R.drawable.thumb_midnight
+    "christmas" -> R.drawable.thumb_christmas; "halloween" -> R.drawable.thumb_halloween; "summer" -> R.drawable.thumb_summer; "spring" -> R.drawable.thumb_spring
+    "autumn" -> R.drawable.thumb_autumn; "nature" -> R.drawable.thumb_nature; "cyber" -> R.drawable.thumb_cyber; "retro" -> R.drawable.thumb_retro
+    "luxury" -> R.drawable.thumb_luxury; "fracture" -> R.drawable.thumb_fracture; else -> R.drawable.thumb_graphite
+}
+
+/** Korean names of the live background effects (theme tiles, the studio). */
+val EFFECT_NAMES: List<Pair<String, String>> = listOf("None" to "없음", "Sheen" to "액체 크롬", "Dust" to "먼지", "Stars" to "별", "Snow" to "눈", "Petals" to "꽃잎", "Leaves" to "낙엽",
+    "Green" to "풀과 반딧불", "Grid" to "그리드", "Glints" to "반짝임", "Cracks" to "균열", "Sun" to "햇살", "Eyes" to "눈빛", "Prism" to "프리즘", "Pixel" to "픽셀")
+
 @Composable
 fun texBrush(@DrawableRes res: Int): ShaderBrush {
     val img = ImageBitmap.imageResource(res)

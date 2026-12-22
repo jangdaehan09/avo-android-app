@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import app.avo.R
 import app.avo.data.Agents
 import app.avo.data.Prefs
@@ -50,6 +52,46 @@ import kotlin.math.sin
 /** The four places you can always reach from the bottom bar. */
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("홈", Icons.Rounded.SpaceDashboard), Rooms("기록", Icons.Rounded.Forum), Agents("AI", Icons.Rounded.Hub), Settings("설정", Icons.Rounded.Tune)
+}
+
+/**
+ * The design system's fixed steps. Every screen outside the rooms takes its spacing, corners, icon sizes and touch
+ * sizes from here, so the same gap or corner never shows up as 12 on one card and 14 on the next.
+ */
+object Ds {
+    // spacing: 4-pt steps
+    val s1 = 4.dp; val s2 = 8.dp; val s3 = 12.dp; val s4 = 16.dp; val s5 = 20.dp; val s6 = 24.dp; val s8 = 32.dp
+    /** Page side margin, card inner padding, gap between cards. */
+    val page = 20.dp; val cardPad = 16.dp; val cardGap = 12.dp
+    // corners: cards, controls (fields, segmented), small tiles; pills are RoundedCornerShape(50)
+    val rCard = 22.dp; val rCtl = 16.dp; val rTile = 11.dp
+    // icons: inline glyphs, row/list icons, header keys
+    val icS = 16.dp; val icM = 20.dp; val icL = 24.dp
+    /** Smallest touch size; also the round header keys. */
+    val touch = 48.dp
+    /** List rows: one line / with a subtitle. */
+    val row = 56.dp
+    /** Button height for every button kind. */
+    val btn = 52.dp
+    /** A hairline: about one device pixel. */
+    val hair = 0.5.dp
+}
+
+/**
+ * Text that sits straight on the theme photo (titles, section labels, intro lines, empty states) gets a soft halo in
+ * the page's own dark or light, so it stays readable over stars, chrome ribbons and leaves without a box behind it.
+ */
+@Composable
+fun androidx.compose.ui.text.TextStyle.legible(): androidx.compose.ui.text.TextStyle {
+    val t = avo
+    return copy(shadow = Shadow(if (t.dark) Color.Black.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.9f), Offset(0f, 1f), 10f))
+}
+
+/** An intro line under a screen title, on the photo. */
+@Composable
+fun Lede(text: String, modifier: Modifier = Modifier) {
+    val t = avo
+    Text(text, color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = modifier.padding(top = Ds.s1, bottom = Ds.s2))
 }
 
 /**
@@ -72,7 +114,7 @@ fun Screen(
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
             if (title != null || onBack != null) Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) { GlassIcon(Icons.AutoMirrored.Rounded.ArrowBack, "뒤로", onBack); Spacer(Modifier.width(12.dp)) }
-                Text(title.orEmpty(), style = MaterialTheme.typography.titleLarge, color = t.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(title.orEmpty(), style = MaterialTheme.typography.titleLarge.legible(), color = t.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 actions()
             }
             // scrolling content fades out at its edges instead of being cut by a hard line under the header and above the bars
@@ -201,41 +243,48 @@ enum class Kind { Primary, Accent, Quiet, Danger }
 fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: Kind = Kind.Primary, enabled: Boolean = true, busy: Boolean = false, icon: ImageVector? = null) {
     val t = avo
     val haptic = LocalHapticFeedback.current
-    val fg = when (kind) { Kind.Primary -> t.buttonInk(false); Kind.Accent -> t.buttonInk(true); Kind.Quiet -> t.ink; Kind.Danger -> t.errInk }
+    // a disabled button keeps its shape but drops to the quiet glass with muted text: readable on any photo, and plainly not the next step
+    val k = if (enabled) kind else Kind.Quiet
+    val fg = if (!enabled) t.muted else when (kind) { Kind.Primary -> t.buttonInk(false); Kind.Accent -> t.buttonInk(true); Kind.Quiet -> t.ink; Kind.Danger -> t.errInk }
     val shape = t.ctlShape().let { if (t.rCtl < 18 && t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(26.dp) else it }
     Row(
-        modifier.heightIn(min = 54.dp).let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimary(t) else it }
-            .alpha(if (enabled) 1f else 0.4f)
-            .let { when (kind) {
+        modifier.heightIn(min = Ds.btn).let { if (k == Kind.Primary || k == Kind.Accent) it.themePrimary(t) else it }
+            .let { when (k) {
                 Kind.Primary -> it.buttonMaterial(t, shape, false)
                 Kind.Accent -> it.buttonMaterial(t, shape, true)
                 Kind.Quiet -> it.slab(t, shape, 6.dp, Mat.glass(t))
                 Kind.Danger -> it.slab(t, shape, 10.dp, Mat.chrome(t.err))
             } }.clip(shape)
-            .let { if (kind == Kind.Primary || kind == Kind.Accent) it.themePrimaryInner(t) else it }
+            .let { if (k == Kind.Primary || k == Kind.Accent) it.themePrimaryInner(t) else it }
             .clickable(enabled = enabled && !busy) { if (Prefs.haptics.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
-            .padding(horizontal = 22.dp, vertical = 14.dp),
+            .padding(horizontal = 22.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = fg, strokeWidth = 2.dp)
         else {
-            if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(19.dp)); Spacer(Modifier.width(8.dp)) }
+            if (icon != null) { Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)) }
             Text(text, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
         }
     }
 }
 
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leading: @Composable (() -> Unit)? = null) {
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leading: @Composable (() -> Unit)? = null, src: MutableInteractionSource? = null) {
     val t = avo
     val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(50) else t.ctlShape()
-    Row(
-        modifier.let { if (selected) it.buttonMaterial(t, shape, false) else it.slab(t, shape, 2.dp, Mat.glass(t)) }.clip(shape)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        leading?.let { it(); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = if (selected) t.buttonInk(false) else t.ink2, style = MaterialTheme.typography.labelMedium)
+    val fg = if (selected) t.buttonInk(false) else t.ink2
+    val own = remember { MutableInteractionSource() }
+    Box(modifier.clickable(src ?: own, null, onClick = onClick).padding(vertical = Ds.s1)
+        .semantics { this.selected = selected }) {
+        Row(
+            Modifier.heightIn(min = 40.dp).let { if (selected) it.buttonMaterial(t, shape, false) else it.slab(t, shape, 2.dp, Mat.glass(t)) }.clip(shape)
+                .padding(start = if (selected && leading == null) 10.dp else 14.dp, end = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (selected && leading == null) { Icon(Icons.Rounded.Check, null, tint = fg, modifier = Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)) }
+            leading?.let { it(); Spacer(Modifier.width(6.dp)) }
+            Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
     }
 }
 
@@ -302,46 +351,73 @@ fun AgentFace(key: String, size: Dp = 36.dp, ring: Boolean = false) {
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, more: String? = null, onMore: (() -> Unit)? = null) {
     val t = avo
-    Row(modifier.fillMaxWidth().padding(top = 16.dp, bottom = 2.dp, start = 2.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        if (more != null && onMore != null) Text(more, color = t.ink2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
+    Row(modifier.fillMaxWidth().padding(top = Ds.s5, bottom = Ds.s1, start = Ds.s1).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold).legible(), modifier = Modifier.weight(1f))
+        if (more != null && onMore != null) Text(more, color = t.ink2, style = MaterialTheme.typography.labelMedium.legible(),
+            modifier = Modifier.heightIn(min = Ds.touch).clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 15.dp))
     }
 }
 
+/**
+ * The one list row: optional leading (an [IconTile] or a face), a title, an optional one-line subtitle, and a trailing
+ * slot (switch, value, [Chevron]). At least 56dp tall; [danger] tints the title for destructive rows.
+ */
 @Composable
-fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null) {
+fun Row2(title: String, sub: String? = null, onClick: (() -> Unit)? = null, leading: @Composable (() -> Unit)? = null, trailing: @Composable (() -> Unit)? = null, danger: Boolean = false) {
     val t = avo
-    Row(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
-        leading?.let { it(); Spacer(Modifier.width(14.dp)) }
+    Row(Modifier.fillMaxWidth().heightIn(min = Ds.row).let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        leading?.let { it(); Spacer(Modifier.width(Ds.s3)) }
         Column(Modifier.weight(1f)) {
-            Text(title, color = t.ink, style = MaterialTheme.typography.titleSmall)
-            if (sub != null) Text(sub, color = t.muted, style = MaterialTheme.typography.bodySmall)
+            Text(title, color = if (danger) t.err else t.ink, style = MaterialTheme.typography.titleSmall)
+            if (sub != null) Text(sub, color = t.ink2.copy(alpha = 0.86f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 1.dp))
         }
-        trailing?.invoke()
+        trailing?.let { Spacer(Modifier.width(Ds.s3)); it() }
     }
 }
 
+/** The square tile that leads a list row: the theme's wash with a 20dp glyph. */
 @Composable
-fun Divider() = Box(Modifier.fillMaxWidth().height(1.dp).background(avo.rule))
+fun IconTile(icon: ImageVector, tint: Color? = null) {
+    val t = avo
+    val c = tint ?: t.ink
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(Ds.rTile)).background(if (tint != null) tint.copy(alpha = 0.14f) else if (t.dark) Color.White.copy(alpha = 0.08f) else t.ink.copy(alpha = 0.06f))
+        .border(Ds.hair, if (t.dark) Color.White.copy(alpha = 0.12f) else t.ink.copy(alpha = 0.08f), RoundedCornerShape(Ds.rTile)),
+        contentAlignment = Alignment.Center) { Icon(icon, null, tint = c, modifier = Modifier.size(Ds.icM)) }
+}
+
+/** The "opens another screen" mark at the end of a row. */
+@Composable
+fun Chevron() = Icon(Icons.Rounded.ChevronRight, null, tint = avo.muted, modifier = Modifier.size(Ds.icM))
+
+/** A small value shown at the end of a row or a slider's label line. */
+@Composable
+fun ValueText(text: String) = Text(text, color = avo.ink2, style = MaterialTheme.typography.labelLarge)
+
+@Composable
+fun Divider() = Box(Modifier.fillMaxWidth().height(Ds.hair).background(avo.rule2))
 
 @Composable
 fun ErrorNote(text: String, onRetry: (() -> Unit)? = null) {
     val t = avo
-    Card(Modifier.fillMaxWidth(), tint = t.err.copy(alpha = 0.10f)) {
-        Text("문제가 생겼어요", color = t.err, style = MaterialTheme.typography.titleSmall)
-        Text(text, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
-        if (onRetry != null) Btn("다시 시도", onRetry, Modifier.padding(top = 10.dp), kind = Kind.Quiet)
+    Card(Modifier.fillMaxWidth(), tint = t.err.copy(alpha = 0.08f), pad = Ds.cardPad) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.ErrorOutline, null, tint = t.err, modifier = Modifier.size(Ds.icM))
+            Text("문제가 생겼어요", color = t.err, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Ds.s2))
+            if (onRetry != null) Text("다시 시도", color = t.ink, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.heightIn(min = Ds.touch).clip(RoundedCornerShape(50)).clickable(onClick = onRetry).padding(horizontal = Ds.s3, vertical = 15.dp))
+        }
+        Text(text, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 28.dp))
     }
 }
 
 @Composable
 fun Empty(title: String, sub: String, action: String? = null, onAction: (() -> Unit)? = null) {
     val t = avo
-    Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Orb(96.dp)
-        Text(title, color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 14.dp))
-        Text(sub, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, start = 20.dp, end = 20.dp))
-        if (action != null && onAction != null) Btn(action, onAction, Modifier.padding(top = 16.dp), kind = Kind.Primary)
+    Column(Modifier.fillMaxWidth().padding(vertical = Ds.s8), horizontalAlignment = Alignment.CenterHorizontally) {
+        Orb(72.dp)
+        Text(title, color = t.ink, style = MaterialTheme.typography.titleMedium.legible(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = Ds.s3))
+        Text(sub, color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = Ds.s1, start = Ds.s6, end = Ds.s6))
+        if (action != null && onAction != null) GlassBtn(action, onAction, Modifier.padding(top = Ds.s4), kind = Kind.Accent)
     }
 }
 
