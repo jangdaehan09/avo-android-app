@@ -114,6 +114,8 @@ private val NavSaver = Saver<Navigator, ArrayList<String>>(
 
 @Composable
 fun AvoRoot(preview: String? = null) {
+    // debug builds only: filled demo rooms for screenshots (preview is always null in release; see MainActivity)
+    if (app.avo.BuildConfig.DEBUG && preview?.startsWith("demo-") == true) { RoomDemo(preview); return }
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
     // saveable: the screen stack survives the process being killed in the background and activity recreation (font size, dark mode)
     val nav = rememberSaveable(saver = NavSaver) { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
