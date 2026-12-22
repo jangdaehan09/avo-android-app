@@ -36,9 +36,12 @@ fun HistoryScreen(nav: Navigator) {
         delay(if (q.isBlank()) 0 else 350)
         err = null
         runCatching {
-            convs = Supa.conversations(kind = kind, q = q)
-            hits = if (q.length >= 2) Supa.searchMessages(q) else emptyList()
-        }.onFailure { err = errText(it); convs = convs ?: emptyList() }
+            val s = q.trim()
+            convs = Supa.conversations(kind = kind, q = s)
+            hits = if (s.length >= 2) Supa.searchMessages(s) else emptyList()
+        }.onFailure {
+            if (it is kotlinx.coroutines.CancellationException) throw it // typing on cancels the last search; that is not an error to show
+            err = errText(it); convs = convs ?: emptyList() }
     }
     GlassStage {
     // projects had no way in once any room existed (home shows recent rooms instead of its link), so they live here too
@@ -98,7 +101,7 @@ fun ProjectsScreen(nav: Navigator) {
     var goal by rememberDraft()
     var color by remember { mutableLongStateOf(PROJECT_COLORS[0]) }
     var rev by remember { mutableIntStateOf(0) }
-    LaunchedEffect(rev) { runCatching { list = Supa.projects() }.onFailure { err = errText(it); list = list ?: emptyList() } }
+    LaunchedEffect(rev) { runCatching { list = Supa.projects(); err = null }.onFailure { err = errText(it); list = list ?: emptyList() } }
     GlassStage {
     Screen("프로젝트", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, actions = { GlassKey(Icons.Rounded.Add, "새 프로젝트", { adding = true }) }) {
         Lede("관련 토론과 기억을 한곳에 묶어요.", Modifier.rise(0))
@@ -115,14 +118,16 @@ fun ProjectsScreen(nav: Navigator) {
         title = { Text("새 프로젝트", color = t.ink) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassField(name, { name = it }, "이름"); GlassField(goal, { goal = it }, "목표 (선택)", singleLine = false)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { PROJECT_COLORS.forEach { c ->
+            Row { PROJECT_COLORS.forEach { c ->
                 val sel by androidx.compose.animation.core.animateFloatAsState(if (c == color) 1f else 0f, androidx.compose.animation.core.spring(dampingRatio = 0.45f, stiffness = 600f), label = "sw")
-                Box(Modifier.size(26.dp).graphicsLayer { scaleX = 1f + 0.15f * sel; scaleY = scaleX }.clip(CircleShape).background(Color(c)).border(if (c == color) 2.dp else 0.dp, t.ink, CircleShape).clickable { color = c }) } }
+                Box(Modifier.weight(1f).height(48.dp).clip(CircleShape).clickable { color = c }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(26.dp).graphicsLayer { scaleX = 1f + 0.15f * sel; scaleY = scaleX }.clip(CircleShape).background(Color(c)).border(if (c == color) 2.dp else 0.dp, t.ink, CircleShape)) } } }
         } },
         confirmButton = { TextButton({
             adding = false
-            scope.launch { runCatching { Supa.newProject(Project(name = name.trim(), goal = goal.trim().ifBlank { null }, color = "#%06X".format(color and 0xFFFFFF))) }.onFailure { err = errText(it) }; name = ""; goal = ""; rev++ }
-        }, enabled = name.isNotBlank()) { Text("만들기", color = t.accent) } },
+            // what was typed stays for another try when saving fails
+            scope.launch { runCatching { Supa.newProject(Project(name = name.trim(), goal = goal.trim().ifBlank { null }, color = "#%06X".format(color and 0xFFFFFF))) }.onSuccess { name = ""; goal = ""; err = null; rev++ }.onFailure { err = errText(it) } }
+        }, enabled = name.isNotBlank()) { Text("만들기", color = if (name.isNotBlank()) t.accent else t.muted) } },
         dismissButton = { TextButton({ adding = false }) { Text("취소", color = t.ink2) } })
 }
 
@@ -221,6 +226,7 @@ fun ProjectScreen(nav: Navigator, id: String) {
 
 @Composable
 fun MemoryScreen(nav: Navigator) {
+    SyncOnLeave() // the memory switch is part of the synced settings
     val t = avo
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<List<Memory>?>(null) }
@@ -230,7 +236,7 @@ fun MemoryScreen(nav: Navigator) {
     var wipe by remember { mutableStateOf(false) }
     var rev by remember { mutableIntStateOf(0) }
     LaunchedEffect(rev) { runCatching { list = Supa.memories() }.onFailure { err = errText(it); list = list ?: emptyList() } }
-    fun act(block: suspend () -> Unit) = scope.launch { runCatching { block() }.onFailure { err = errText(it) }; rev++ }
+    fun act(block: suspend () -> Unit) = scope.launch { err = null; runCatching { block() }.onFailure { err = errText(it) }; rev++ }
     GlassStage {
     Screen("기억", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         GlassCard(Modifier.fillMaxWidth().padding(top = Ds.s1), 0, pad = Ds.s4) {
@@ -240,9 +246,9 @@ fun MemoryScreen(nav: Navigator) {
         Row(Modifier.padding(top = Ds.s3).rise(1), verticalAlignment = Alignment.CenterVertically) {
             GlassField(add, { add = it }, "직접 추가: 예) 나는 짧은 결론을 좋아해", Modifier.weight(1f))
             Spacer(Modifier.width(Ds.s2))
-            GlassKey(Icons.Rounded.Add, "추가", { if (add.isNotBlank()) { val c = add.trim(); add = ""; act { Supa.addMemory(Memory(content = c.take(500), source = "직접", status = "saved")) } } }, solid = add.isNotBlank())
+            GlassKey(Icons.Rounded.Add, "추가", { if (add.isNotBlank()) { val c = add.trim(); add = ""; act { try { Supa.addMemory(Memory(content = c.take(500), source = "직접", status = "saved")) } catch (e: Exception) { if (add.isBlank()) add = c; throw e } } } }, solid = add.isNotBlank())
         }
-        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { rev++ } }
+        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { err = null; rev++ } }
         val l = list
         if (l == null) GlassProgress(Modifier.padding(top = 14.dp))
         else {

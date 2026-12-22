@@ -115,20 +115,23 @@ private suspend fun makeRoom(key: String, a: AgentDef): Room {
     return r
 }
 
+/** Past its 7 days: the server no longer lets anyone in with it. */
+private fun Room.over() = expires_at?.let { runCatching { java.time.OffsetDateTime.parse(it).isBefore(java.time.OffsetDateTime.now()) }.getOrDefault(false) } ?: false
+
 @Composable
 private fun RoomStatus(r: Room?) {
     val t = avo
-    val c = when { r == null -> t.muted; r.revoked -> t.err; r.last_seen != null -> t.ok; else -> t.warn }
+    val c = when { r == null -> t.muted; r.revoked || r.over() -> t.err; r.last_seen != null -> t.ok; else -> t.warn }
     val clock = LocalGlassClock.current
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // a beacon that pulses while waiting for the AI to come in
         androidx.compose.foundation.Canvas(Modifier.size(14.dp)) {
-            val p = if (r != null && !r.revoked && r.last_seen == null) (clock.value % 1.6f) / 1.6f else 0f
+            val p = if (r != null && !r.revoked && !r.over() && r.last_seen == null) (clock.value % 1.6f) / 1.6f else 0f
             if (p > 0f) drawCircle(c.copy(alpha = 1f - p), size.minDimension / 2 * (0.4f + 0.6f * p))
             drawCircle(c, size.minDimension * 0.2f)
         }
-        Text(" " + when { r == null -> "상태 확인 중"; r.revoked -> "취소된 초대예요"; r.last_seen != null -> "들어옴 · 마지막 확인 ${ago(r.last_seen)}"; else -> "아직 들어오지 않았어요" },
-            color = if (r?.last_seen != null) t.ok else t.muted, style = MaterialTheme.typography.bodySmall)
+        Text(" " + when { r == null -> "상태 확인 중"; r.revoked -> "취소된 초대예요"; r.over() -> "기한이 지난 초대예요"; r.last_seen != null -> "들어옴 · 마지막 확인 ${ago(r.last_seen)}"; else -> "아직 들어오지 않았어요" },
+            color = if (r?.over() == true) t.err else if (r?.last_seen != null) t.ok else t.muted, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -178,6 +181,10 @@ fun AgentScreen(nav: Navigator, key: String) {
     var askOff by remember { mutableStateOf(false) }
     var verified by remember { mutableStateOf(false) }
     val defaultJoin = remember { mutableStateOf(false) }
+    // the stored key belongs to one company: on an AI that can switch companies, never offer or send it to another one
+    val savedKey = remember(rev, provider) { Secrets.apiKey(key)?.takeIf { Agents.providerFor(key) == provider } }
+    // a changed key or company makes an earlier check worthless, so its result and the save button go away with it
+    fun unverify() { err = null; msg = null; verified = false; models = emptyList() }
 
     LaunchedEffect(tab, rev) {
         if (tab >= 1 && Secrets.roomKey(key) != null) while (true) { room = runCatching { Supa.room(key) }.getOrNull(); delay(5000) }
@@ -203,30 +210,33 @@ fun AgentScreen(nav: Navigator, key: String) {
                 if (a.provider == null) {
                     GlassSection("어느 회사 모델로 움직일까요?")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Provider.entries.forEach { p -> GlassChip(p.label, provider == p, { provider = p; model = p.defaultModel; models = emptyList(); verified = false }) }
+                        Provider.entries.forEach { p -> GlassChip(p.label, provider == p, { if (p != provider) { provider = p; model = if (Agents.providerFor(key) == p) Agents.modelFor(key) ?: p.defaultModel else p.defaultModel; unverify() } }) }
                     }
                 }
                 GlassSection("${provider.label} API 키")
-                GlassField(apiKey, { apiKey = it.trim(); err = null; verified = false }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err, mono = true)
+                GlassField(apiKey, { apiKey = it.trim(); unverify() }, if (savedKey != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err, mono = true)
                 TextButton({ runCatching { uri.openUri(provider.consoleUrl) }.onFailure { err = "브라우저를 열지 못했어요: ${provider.consoleUrl}" } }, Modifier.heightIn(min = Ds.touch)) {
                     Text("키 발급 페이지 열기", color = t.ink, style = MaterialTheme.typography.labelLarge.legible())
                     Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = t.ink, modifier = Modifier.padding(start = 6.dp).size(Ds.icS)) }
                 GlassBtn("키 확인 (무료)", {
-                    busy = true; err = null; msg = null
+                    busy = true; unverify()
+                    val typed = apiKey; val asked = provider
                     scope.launch {
                         try {
-                            val k = apiKey.ifBlank { Secrets.apiKey(key) ?: "" }
+                            val k = typed.ifBlank { savedKey ?: "" }
                             val pre = provider.keyPrefix; if (pre != null && !k.startsWith(pre)) throw IllegalArgumentException("${provider.label} 키는 보통 ${pre}로 시작해요")
-                            models = Providers.verify(provider, k)
+                            val found = Providers.verify(asked, k)
+                            if (apiKey != typed || provider != asked) { busy = false; return@launch } // edited meanwhile: this answer is about another key
+                            models = found
                             if (model !in models && models.isNotEmpty()) model = Providers.pickTextModel(provider, models) ?: models.first()
-                            Providers.pickImageModel(provider, models)?.let { Secrets.setImageModel(key, it) }
                             verified = true
                             msg = if (models.isEmpty()) "키가 맞아요. 모델 목록은 못 받았지만 기본 모델(${model})로 저장할 수 있어요." else "키가 맞아요. 모델 ${models.size}개를 찾았어요."
-                        } catch (e: HttpError) { err = if (e.code == 401 || e.code == 403) "키가 맞지 않거나 권한이 없어요 (${e.short()})" else "${e.short()} · ${e.detail()}" }
+                        } // Google answers a wrong key with 400 API_KEY_INVALID, not 401
+                        catch (e: HttpError) { err = if (e.code == 401 || e.code == 403 || (e.code == 400 && (e.body.contains("API_KEY_INVALID") || e.body.contains("API key not valid")))) "키가 맞지 않거나 권한이 없어요 (${e.short()})" else "${e.short()} · ${e.detail()}" }
                         catch (e: Exception) { err = e.message }
                         busy = false
                     }
-                }, Modifier.fillMaxWidth(), kind = Kind.Quiet, busy = busy, enabled = apiKey.isNotBlank() || Secrets.apiKey(key) != null)
+                }, Modifier.fillMaxWidth(), kind = Kind.Quiet, busy = busy, enabled = apiKey.isNotBlank() || savedKey != null)
                 msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 8.dp).popIn(it)) }
                 // the save button shows once the key checked out, even when the company sent no model list
                 if (verified || models.isNotEmpty()) {
@@ -239,6 +249,8 @@ fun AgentScreen(nav: Navigator, key: String) {
                     GlassBtn("저장", {
                         scope.launch {
                             if (apiKey.isNotBlank()) Secrets.setApiKey(key, apiKey)
+                            // set on save, not on check, and cleared when the new company has none (an old company's image model would fail)
+                            if (models.isNotEmpty()) Secrets.setImageModel(key, Providers.pickImageModel(provider, models))
                             Secrets.setModel(key, if (a.provider == null) "${provider.name}|$model" else model)
                             runCatching { Supa.saveAgent(AgentRow(agent_key = key, display_name = a.name, role = a.role, connection = "api", model = model, default_join = defaultJoin.value)) }
                             apiKey = ""; rev++; verified = false; models = emptyList(); msg = "저장했어요"
@@ -276,6 +288,8 @@ fun AgentScreen(nav: Navigator, key: String) {
                     }
                     msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 6.dp).popIn(it)) }
                 }
+                if (stored != null && room?.over() == true) GlassBtn("새 초대 만들기", { scope.launch { busy = true; err = runCatching { room = makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
+                    Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Quiet, busy = busy)
                 err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 8.dp)) }
             }
             else -> {
@@ -302,6 +316,8 @@ fun AgentScreen(nav: Navigator, key: String) {
                     GlassBtn("프롬프트 복사", { clip.setText(AnnotatedString(prompt)); msg = "복사했어요. ${a.name}에게 붙여 넣으세요." }, Modifier.fillMaxWidth().padding(top = 10.dp), kind = Kind.Accent, icon = Icons.Rounded.ContentCopy)
                     msg?.let { Text(it, color = t.ok, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 6.dp).popIn(it)) }
                 }
+                if (stored != null && room?.over() == true) GlassBtn("새 초대 만들기", { scope.launch { busy = true; err = runCatching { room = makeRoom(key, a) }.exceptionOrNull()?.let { errText(it) }; busy = false; rev++ } },
+                    Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Quiet, busy = busy)
                 err?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 8.dp)) }
             }
         }
@@ -321,6 +337,6 @@ fun AgentScreen(nav: Navigator, key: String) {
         askOff = false
         Secrets.setApiKey(key, null); Secrets.setRoomKey(key, null); if (Prefs.astraBrain == key) Prefs.astraBrain = null
         scope.launch { runCatching { Supa.revokeRooms(key) }; runCatching { Supa.deleteAgent(key) } }
-        rev++; room = null; models = emptyList(); msg = null
+        rev++; room = null; apiKey = ""; unverify()
     }, { askOff = false }, danger = true)
 }

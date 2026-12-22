@@ -109,6 +109,7 @@ fun LoginScreen(nav: Navigator) {
     val t = avo
     val scope = rememberCoroutineScope()
     var email by rememberDraft()
+    val linkErr by Supa.linkError.collectAsStateWithLifecycle()
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val valid = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email.trim())
@@ -132,6 +133,8 @@ fun LoginScreen(nav: Navigator) {
                 busy = false
             }
         }, Modifier.fillMaxWidth().padding(top = 14.dp), kind = Kind.Accent, enabled = valid, busy = busy)
+        // an expired mail link opens the app here when it was closed meanwhile: say so instead of showing a plain login
+        linkErr?.let { Text(it, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -147,6 +150,7 @@ fun OtpScreen(nav: Navigator, email: String) {
     var busy by remember { mutableStateOf(false) }
     var wait by remember { mutableIntStateOf(60) }
     var tries by remember { mutableIntStateOf(0) }
+    var sending by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(wait) { if (wait > 0) { delay(1000); wait-- } }
 
@@ -160,14 +164,20 @@ fun OtpScreen(nav: Navigator, email: String) {
                 runCatching { if (Supa.profile()?.onboarded == true) Supa.pullSettings() else Supa.pushSettings() }
                 nav.reset(Route.Home)
             } catch (e: HttpError) {
-                tries++
+                // only a refused code uses up a try, not a lost connection, a timeout (408) or a rate limit
+                val wrong = e.code in 400..499 && e.code != 408 && e.code != 429
+                if (wrong) tries++
                 err = when {
-                    tries >= 5 -> "5번 틀렸어요. 새 코드를 받아 주세요."
-                    e.detail().contains("expired", true) -> "코드가 만료됐어요. 새 코드를 받아 주세요."
-                    e.code in 400..499 -> "코드가 맞지 않아요 (${5 - tries}번 남음)"
+                    e.code == 429 -> "잠시 후 다시 시도해 주세요 (요청이 많아요)"
+                    wrong && tries >= 5 -> "5번 틀렸어요. 새 코드를 받아 주세요."
+                    // the server gives one answer ("expired or is invalid") for a wrong and for an old code
+                    wrong -> "코드가 맞지 않거나 만료됐어요 (${5 - tries}번 남음)"
                     else -> "${e.short()} · ${e.detail()}"
                 }
                 code = ""
+            } catch (e: Exception) {
+                // an odd answer (not JSON, a broken session) must not close the app or leave the spinner on
+                err = e.message ?: "확인하지 못했어요. 다시 시도해 주세요."; code = ""
             }
             busy = false
         }
@@ -213,9 +223,11 @@ fun OtpScreen(nav: Navigator, email: String) {
         if (busy) GlassProgress(Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(20.dp))
         GlassBtn(if (wait > 0) "메일 다시 받기 (${wait}초)" else "메일 다시 받기", {
-            scope.launch {
+            if (!sending) scope.launch {
+                sending = true
                 runCatching { Supa.sendCode(email) }.onSuccess { wait = 60; tries = 0; err = null; code = "" }
                     .onFailure { e -> err = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: e.message }
+                sending = false
             }
         }, Modifier.fillMaxWidth(), kind = Kind.Quiet, enabled = wait == 0)
         Text("메일이 안 오면 스팸함을 확인해 주세요.", color = t.ink2, style = MaterialTheme.typography.bodySmall.legible(), modifier = Modifier.padding(top = 12.dp))
