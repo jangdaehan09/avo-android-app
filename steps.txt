@@ -1,0 +1,59 @@
+[06:53:44] ===== B: font_scale 1.3 + small screen =====
+[06:54:01] dump failed (1): 
+[06:54:07] dump failed (2): 
+[06:54:12] dump failed (3): 
+[06:54:26] B-home-graphite: ok issues=0 []
+[06:54:50] B-onboarding-graphite: ok issues=0 []
+[06:55:17] B-login-graphite: ok issues=0 []
+[06:55:29] B-otp-graphite: ok issues=0 []
+[06:55:55] B-new-graphite: ok issues=0 []
+[06:56:35] B-agents-graphite: ok issues=0 []
+[06:56:57] B-agent-graphite: ok issues=0 []
+[06:57:29] B-history-graphite: ok issues=0 []
+[06:57:49] B-projects-graphite: ok issues=0 []
+[06:58:13] B-memory-graphite: ok issues=0 []
+[06:59:07] B-voice-graphite: ok issues=0 []
+[06:59:20] B-settings-graphite: ok issues=0 []
+[06:59:42] B-themes-graphite: ok issues=0 []
+[07:00:03] B-studio-graphite: ok issues=0 []
+[07:00:25] B-usage-graphite: ok issues=0 []
+[07:01:00] B-newchat-graphite: ok issues=0 []
+[07:01:19] B-inbox-graphite: ok issues=0 []
+[07:01:47] B-newwork-graphite: ok issues=0 []
+[07:02:20] B-tools-graphite: ok issues=0 []
+[07:02:42] B-settings-white: ok issues=0 []
+[07:03:03] B-agent-white: ok issues=0 []
+[07:03:28] B-new-white: ok issues=0 []
+[07:04:07] B-login-white: ok issues=0 []
+[07:04:23] B-onboarding-white: ok issues=0 []
+[07:04:55] B-home-white: ok issues=0 []
+[07:05:33] B-home-stone: ok issues=0 []
+[07:05:45] dump failed (1): 
+[07:06:01] B-home-midnight: ok issues=0 []
+[07:06:13] dump failed (1): 
+[07:06:19] dump failed (2): 
+[07:06:25] dump failed (3): 
+[07:06:36] B-home-christmas: ok issues=0 []
+[07:06:48] dump failed (1): 
+[07:07:20] B-home-halloween: ok issues=0 []
+[07:07:32] dump failed (1): 
+[07:07:38] dump failed (2): 
+[07:07:43] dump failed (3): 
+[07:07:55] B-home-summer: ok issues=0 []
+[07:08:07] dump failed (1): 
+[07:08:13] dump failed (2): 
+[07:08:18] dump failed (3): 
+[07:08:31] B-home-spring: ok issues=0 []
+[07:08:43] dump failed (1): 
+[07:09:13] B-home-autumn: ok issues=0 []
+[07:09:26] dump failed (1): 
+[07:09:31] dump failed (2): 
+[07:09:37] dump failed (3): 
+[07:09:44] B-home-nature: ok issues=0 []
+[07:09:56] dump failed (1): 
+[07:10:06] B-home-cyber: ok issues=0 []
+[07:10:31] B-home-retro: ok issues=0 []
+[07:11:06] B-home-luxury: ok issues=0 []
+[07:11:18] dump failed (1): 
+[07:11:43] B-home-fracture: ok issues=0 []
+[07:11:48] phase B took 1083s
