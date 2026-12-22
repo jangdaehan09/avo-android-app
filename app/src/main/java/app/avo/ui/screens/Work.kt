@@ -173,18 +173,19 @@ internal fun WorkRoom(
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     GlassStage {
     Screen(title, onBack = onBack, scroll = false, backdrop = { GlassBackdrop() }, actions = {
-        Row(Modifier.padding(end = 8.dp)) { team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp).rise(1 + i)) { AgentFace(k, 28.dp, ring = busy && ((phase as? WorkPhase.Doing)?.agent ?: (phase as? WorkPhase.Waiting)?.agent) == k) } } }
+        Row(Modifier.padding(start = 8.dp, end = 4.dp), horizontalArrangement = Arrangement.spacedBy((-8).dp)) { team.take(4).forEachIndexed { i, k -> Box(Modifier.rise(1 + i)) { AgentFace(k, 28.dp, ring = busy && ((phase as? WorkPhase.Doing)?.agent ?: (phase as? WorkPhase.Waiting)?.agent) == k) } } }
     }, bottom = {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).rise(4)) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.padding(vertical = 8.dp).rise(4)) {
+            // the chips scroll under the screen edge instead of being cut at the margin
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GlassChip("ASTRA가 배정", mode == Mode.Auto, { onMode(Mode.Auto, null) })
                 GlassChip("함께 만들기", mode == Mode.Team, { onMode(Mode.Team, null) })
                 team.forEach { k -> GlassChip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { onMode(Mode.Direct, k) }, leading = { AgentFace(k, 18.dp) }) }
             }
-            Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 GlassField(text, onText, when (mode) {
-                    Mode.Auto -> "무엇을 할까요? 잘하는 AI에게 맡길게요"
-                    Mode.Team -> "함께 만들 것: 예) 2048 같은 퍼즐 게임"
+                    Mode.Auto -> "무엇을 맡길까요?"
+                    Mode.Team -> "함께 만들 것: 예) 퍼즐 게임"
                     Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
                 }, Modifier.weight(1f), singleLine = false)
                 Spacer(Modifier.width(8.dp))

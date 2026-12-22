@@ -249,7 +249,7 @@ internal fun DebateRoom(
             when (footer) {
                 DebateFooter.Result -> GlassBtn("ASTRA 결론 보기", onResult, Modifier.fillMaxWidth(), kind = Kind.Accent)
                 DebateFooter.Interject -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
+                    GlassField(note, { note = it }, "끼어들기 · 다음 차례부터 반영", Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { onInterject(note.trim()); note = "" } }, solid = note.isNotBlank())
                 }
@@ -320,7 +320,7 @@ private fun TopicCard(topic: String, team: List<String>) {
     GlassCard(Modifier.fillMaxWidth(), 3, pad = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("주제", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-            Row { team.take(5).forEachIndexed { i, k -> Box(Modifier.offset(x = (-6 * i).dp)) { AgentFace(k, 24.dp) } } }
+            Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) { team.take(6).forEach { k -> AgentFace(k, 24.dp) } }
         }
         Text(topic, color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
     }
