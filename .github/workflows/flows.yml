@@ -4,6 +4,8 @@ on:
     workflows: [build-apk]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      phases: { description: "JSON list of stress-t3.py phases", default: '["CE","B","D","F","A"]' }
 permissions:
   contents: write
   actions: read
@@ -17,7 +19,7 @@ jobs:
     timeout-minutes: 170
     strategy:
       fail-fast: false
-      matrix: { phases: [CE, B, D, F, A] }   # one emulator each, side by side (see stress-t3.py)
+      matrix: { phases: "${{ fromJSON(inputs.phases || '[\"CE\",\"B\",\"D\",\"F\",\"A\"]') }}" }   # one emulator each, side by side (see stress-t3.py)
     steps:
       - uses: actions/checkout@v4
       - name: Pick the build run (the triggering one, or the latest good build when run by hand)

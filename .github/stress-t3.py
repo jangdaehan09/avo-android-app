@@ -185,12 +185,20 @@ def secret_case():
 
 
 def type_into_first_field(txt, times=1):
-    root = dump() or dump()
-    eds = [n for n in root.iter("node") if (n.get("class") or "").endswith("EditText")] if root is not None else []
+    eds = []
+    for _ in range(4):   # the page may still be settling
+        root = dump()
+        eds = [n for n in root.iter("node") if (n.get("class") or "").endswith("EditText")] if root is not None else []
+        if eds: break
+        time.sleep(3)
     if not eds: note("no EditText"); return False
-    b = E.bounds(eds[0]); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
-    for _ in range(times): sh(f"input text {txt}", 90); time.sleep(1.5)
-    time.sleep(2); sh("input keyevent KEYCODE_BACK"); time.sleep(2)
+    b = E.bounds(eds[0]); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(6)
+    # short pieces: at 1-2 frames a second the emulator drops keys that come in one burst. No Back afterwards:
+    # if the keyboard is not up yet, Back leaves the screen
+    step = 3 if times == 1 else len(txt)
+    for _ in range(times):
+        for i in range(0, len(txt), step): sh(f"input text {txt[i:i + step]}", 90); time.sleep(1.5)
+    time.sleep(4)
     return True
 
 
@@ -342,7 +350,7 @@ def phase_f():
     for s in seeds:
         for th in ("graphite", "christmas"):
             start("home", th, th == "graphite", 12)
-            out = sh(f"monkey -p {PKG} -s {s} --throttle 300 --pct-syskeys 5 --pct-appswitch 2 --pct-anyevent 0 -v {n}", 1800)
+            out = sh(f"monkey -p {PKG} -s {s} --throttle 300 --pct-syskeys 5 --pct-appswitch 2 --pct-anyevent 0 --ignore-security-exceptions -v {n}", 1800)
             open(f"{O}/monkey-{s}-{th}.txt", "w").write(out)
             bad = re.findall(r"// (CRASH|NOT RESPONDING).*", out)
             p = problems(f"F-{s}-{th}")
