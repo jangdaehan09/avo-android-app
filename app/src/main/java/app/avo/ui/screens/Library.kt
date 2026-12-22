@@ -105,15 +105,7 @@ fun ProjectsScreen(nav: Navigator) {
         when {
             list == null -> GlassProgress(Modifier.padding(top = 8.dp))
             list!!.isEmpty() -> Empty("프로젝트가 없어요", "주제별로 토론을 모아 보세요.", "만들기") { adding = true }
-            else -> list!!.forEachIndexed { i, p -> GlassCard(Modifier.fillMaxWidth().padding(bottom = Ds.s3), 1 + i, onClick = { nav.go(Route.Project(p.id)) }, pad = Ds.s4) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconTile(Icons.Rounded.Folder, hex(p.color))
-                    Text(p.name, color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Ds.s3), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(ago(p.updated_at), color = t.ink2, style = MaterialTheme.typography.labelSmall)
-                    Spacer(Modifier.width(Ds.s1)); Chevron()
-                }
-                p.goal?.takeIf { it.isNotBlank() }?.let { Text(it, color = t.ink2, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 48.dp, top = Ds.s1)) }
-            } }
+            else -> list!!.forEachIndexed { i, p -> ProjectCard(p, 1 + i) { nav.go(Route.Project(p.id)) } }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -131,6 +123,30 @@ fun ProjectsScreen(nav: Navigator) {
             scope.launch { runCatching { Supa.newProject(Project(name = name.trim(), goal = goal.trim().ifBlank { null }, color = "#%06X".format(color and 0xFFFFFF))) }.onFailure { err = errText(it) }; name = ""; goal = ""; rev++ }
         }, enabled = name.isNotBlank()) { Text("만들기", color = t.accent) } },
         dismissButton = { TextButton({ adding = false }) { Text("취소", color = t.ink2) } })
+}
+
+@Composable
+private fun ProjectCard(p: Project, i: Int, onClick: () -> Unit) {
+    val t = avo
+    GlassCard(Modifier.fillMaxWidth().padding(bottom = Ds.s3), i, onClick = onClick, pad = Ds.s4) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconTile(Icons.Rounded.Folder, hex(p.color))
+            Text(p.name, color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Ds.s3), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(ago(p.updated_at), color = t.ink2, style = MaterialTheme.typography.labelSmall)
+            Spacer(Modifier.width(Ds.s1)); Chevron()
+        }
+        p.goal?.takeIf { it.isNotBlank() }?.let { Text(it, color = t.ink2, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 48.dp, top = Ds.s1)) }
+    }
+}
+
+@Composable
+private fun MemoryRow(m: Memory, onToggle: (Boolean) -> Unit, onDelete: () -> Unit) {
+    val t = avo
+    Row(Modifier.fillMaxWidth().heightIn(min = Ds.row).padding(vertical = Ds.s1), verticalAlignment = Alignment.CenterVertically) {
+        Text(m.content, color = if (m.enabled) t.ink else t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+        GlassSwitch(m.enabled, onToggle)
+        IconButton(onDelete, Modifier.size(Ds.touch)) { Icon(Icons.Rounded.Close, "삭제", tint = t.muted, modifier = Modifier.size(Ds.icM)) }
+    }
 }
 
 /** A room in the list: overlapping faces, title, status tag and time, with a delete key. */
@@ -241,11 +257,7 @@ fun MemoryScreen(nav: Navigator) {
             else GlassCard(Modifier.fillMaxWidth(), 9, pad = Ds.s4) {
                 kept.forEachIndexed { i, m ->
                     if (i > 0) Divider()
-                    Row(Modifier.fillMaxWidth().heightIn(min = Ds.row).padding(vertical = Ds.s1), verticalAlignment = Alignment.CenterVertically) {
-                        Text(m.content, color = if (m.enabled) t.ink else t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                        GlassSwitch(m.enabled, { v -> act { Supa.patchMemory(m.id, mapOf("enabled" to v)) } })
-                        IconButton({ act { Supa.deleteMemory(m.id) } }, Modifier.size(Ds.touch)) { Icon(Icons.Rounded.Close, "삭제", tint = t.muted, modifier = Modifier.size(Ds.icM)) }
-                    }
+                    MemoryRow(m, { v -> act { Supa.patchMemory(m.id, mapOf("enabled" to v)) } }) { act { Supa.deleteMemory(m.id) } }
                 }
             }
             if (kept.isNotEmpty()) GlassBtn("모든 기억 지우기", { wipe = true }, Modifier.fillMaxWidth().padding(top = 18.dp).rise(10), kind = Kind.Danger)
@@ -254,4 +266,38 @@ fun MemoryScreen(nav: Navigator) {
     }
     }
     if (wipe) Confirm("모든 기억을 지울까요?", "되돌릴 수 없어요.", "모두 지우기", { wipe = false; act { Supa.deleteAllMemories() } }, { wipe = false }, danger = true)
+}
+
+/** Debug builds only (route "kit"): the filled lists a signed-out emulator can never reach, with sample rows, for design screenshots. */
+@Composable
+fun KitDemo() {
+    val ago = java.time.OffsetDateTime.now()
+    fun at(min: Long) = ago.minusMinutes(min).toString()
+    val convs = listOf(
+        Conversation(kind = "debate", title = "주 4일제, 우리 팀에 지금 도입해도 될까?", status = "done", team = listOf("gpt", "claude", "gemini", "grok"), favorite = true, updated_at = at(12)),
+        Conversation(kind = "debate", title = "전기차와 하이브리드", status = "running", team = listOf("claude", "deepseek"), updated_at = at(95)),
+        Conversation(kind = "work", title = "동아리 홍보 포스터와 소개 글 만들기", team = listOf("gemini", "gpt", "claude"), updated_at = at(1500)),
+        Conversation(kind = "chat", title = "여행 짐 목록", team = listOf("gpt"), updated_at = at(4400)))
+    var on by remember { mutableStateOf(true) }
+    GlassStage { Screen("기록", onBack = {}, backdrop = { GlassBackdrop() }, actions = { GlassKey(Icons.Rounded.FolderOpen, "프로젝트", {}) }) {
+        GlassSection("대화 · 4", 1)
+        convs.forEachIndexed { i, c -> GlassConvRow(c, 2 + i, onDelete = {}) {} }
+        GlassSection("프로젝트 · 2", 3)
+        ProjectCard(Project(name = "졸업 전시", color = "#4F8DF7", goal = "3월까지 주제와 예산, 전시 동선을 정하고 역할을 나눈다.", updated_at = at(40)), 3) {}
+        ProjectCard(Project(name = "부업 아이디어", color = "#10A37F", updated_at = at(9000)), 4) {}
+        GlassSection("기억 · 3", 5)
+        GlassCard(Modifier.fillMaxWidth(), 6, pad = Ds.s4) {
+            listOf("나는 짧은 결론을 좋아해", "예산은 월 5만 원을 넘기지 않는다. 넘을 것 같으면 먼저 물어본다.", "발표는 금요일 오후").forEachIndexed { i, s ->
+                if (i > 0) Divider(); MemoryRow(Memory(content = s, status = "saved", enabled = if (i == 0) on else i == 1), { on = it }) {} }
+        }
+        GlassSection("AI별", 7)
+        UsageByAgent(listOf(Usage(agent_key = "gpt", input_tokens = 48210, output_tokens = 9120, cost_krw = 1840.0), Usage(agent_key = "claude", input_tokens = 30500, output_tokens = 7800, cost_krw = 1212.0), Usage(agent_key = "astra", input_tokens = 9000, output_tokens = 2100, cost_krw = 310.0)))
+        GlassSection("버튼과 상태", 8)
+        Row(horizontalArrangement = Arrangement.spacedBy(Ds.s2)) { GlassBtn("주요", {}, Modifier.weight(1f), kind = Kind.Accent); GlassBtn("보조", {}, Modifier.weight(1f), kind = Kind.Quiet); GlassBtn("삭제", {}, Modifier.weight(1f), kind = Kind.Danger) }
+        Row(Modifier.padding(top = Ds.s2), horizontalArrangement = Arrangement.spacedBy(Ds.s2)) { GlassBtn("꺼짐", {}, Modifier.weight(1f), kind = Kind.Accent, enabled = false); GlassBtn("확인 중", {}, Modifier.weight(1f), kind = Kind.Quiet, busy = true) }
+        Row(Modifier.padding(vertical = Ds.s2), horizontalArrangement = Arrangement.spacedBy(Ds.s2)) { GlassChip("선택됨", true, {}); GlassChip("선택 안 됨", false, {}); GlassKey(Icons.Rounded.Add, "추가", {}, solid = true); GlassKey(Icons.Rounded.Close, "닫기", {}) }
+        GlassField("", {}, "입력칸", error = "키가 맞지 않거나 권한이 없어요 (401)")
+        Box(Modifier.padding(top = Ds.s3)) { ErrorNote("HTTP 401 · 다시 로그인해 주세요") {} }
+        Spacer(Modifier.height(24.dp))
+    } }
 }

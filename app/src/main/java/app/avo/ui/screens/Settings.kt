@@ -265,16 +265,22 @@ fun UsageScreen(nav: Navigator) {
             Toggle("시작 전 비용 확인", "토론 전에 예상 비용을 묻고 승인받아요", confirm, Icons.Rounded.Verified) { confirm = it; Prefs.confirmPaid = it }
         }
         GlassSection("AI별", 4)
-        val byAgent = rows?.groupBy { it.agent_key }?.toList()?.sortedByDescending { (_, l) -> l.sumOf { it.cost_krw } }.orEmpty()
-        if (byAgent.isNotEmpty()) GlassCard(Modifier.fillMaxWidth(), 5, pad = Ds.s4) { byAgent.forEachIndexed { i, (k, l) ->
-            if (i > 0) Divider()
-            Row2(if (k == "astra") "ASTRA 결론" else Agents.get(k)?.name ?: k, "${l.size}회 · 토큰 ${"%,d".format(l.sumOf { it.input_tokens + it.output_tokens })}",
-                leading = { AgentFace(k, 36.dp) }, trailing = { ValueText("${"%,.0f".format(l.sumOf { it.cost_krw })}원") })
-        } }
+        rows?.takeIf { it.isNotEmpty() }?.let { UsageByAgent(it) }
         if (rows?.isEmpty() == true) Text("이번 달 사용 기록이 없어요.", color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = Modifier.padding(start = Ds.s1).rise(5))
         Spacer(Modifier.height(24.dp))
     }
     }
+}
+
+/** This month's cost per AI, the most expensive first. */
+@Composable
+fun UsageByAgent(rows: List<Usage>) {
+    val byAgent = rows.groupBy { it.agent_key }.toList().sortedByDescending { (_, l) -> l.sumOf { it.cost_krw } }
+    GlassCard(Modifier.fillMaxWidth(), 5, pad = Ds.s4) { byAgent.forEachIndexed { i, (k, l) ->
+        if (i > 0) Divider()
+        Row2(if (k == "astra") "ASTRA 결론" else Agents.get(k)?.name ?: k, "${l.size}회 · 토큰 ${"%,d".format(l.sumOf { it.input_tokens + it.output_tokens })}",
+            leading = { AgentFace(k, 36.dp) }, trailing = { ValueText("${"%,.0f".format(l.sumOf { it.cost_krw })}원") })
+    } }
 }
 
 /** What ASTRA and the AIs may use while working. "매번 묻기" shows a confirmation before each use. */

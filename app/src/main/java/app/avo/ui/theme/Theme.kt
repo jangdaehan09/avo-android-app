@@ -106,8 +106,21 @@ fun AvoThemeHost(content: @Composable () -> Unit) {
         error = t.err, onError = t.errInk, surfaceContainer = t.paper2, surfaceContainerHigh = t.paper3, surfaceContainerHighest = t.paper3,
         surfaceContainerLow = t.paper2, surfaceContainerLowest = t.paper, scrim = t.scrim,
     )
-    fun st(size: Int, w: FontWeight = FontWeight.Normal, lh: Float = 1.5f, ls: Float = 0f) =
-        TextStyle(fontFamily = fam, fontSize = (size * scale).sp, fontWeight = w, lineHeight = (size * scale * lh).sp, letterSpacing = ls.sp)
+    // the clock and battery follow the app's theme, not the phone's: dark icons on the graphite photo were invisible
+    val view = androidx.compose.ui.platform.LocalView.current
+    SideEffect { (view.context as? android.app.Activity)?.window?.let { w ->
+        androidx.core.view.WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !t.dark; isAppearanceLightNavigationBars = !t.dark }
+    } }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    // a pixel font is only crisp when one of its dots is a whole number of screen pixels (Galmuri11: 12 dots to the em)
+    fun fit(sp: Float): Float {
+        if (t.font != Face.Galmuri) return sp
+        val dot = with(density) { 12f / 1.sp.toPx() }
+        val n = Math.round(sp / dot - 0.1f).coerceAtLeast(1)
+        return (if (n * dot < 10.5f) n + 1 else n) * dot
+    }
+    fun st(size: Int, w: FontWeight = FontWeight.Normal, lh: Float = 1.5f, ls: Float = 0f) = fit(size * scale).let {
+        TextStyle(fontFamily = fam, fontSize = it.sp, fontWeight = w, lineHeight = (it * lh).sp, letterSpacing = if (t.font == Face.Galmuri) 0.sp else ls.sp) }
     val type = Typography(
         displaySmall = st(32, FontWeight.Light, 1.18f, -0.6f),
         headlineSmall = st(24, FontWeight.Normal, 1.22f, -0.3f),
