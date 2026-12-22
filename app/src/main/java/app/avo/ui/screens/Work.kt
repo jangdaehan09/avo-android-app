@@ -62,7 +62,6 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
     val scope = rememberCoroutineScope()
     // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
     val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Router.canWork(it.key) } }
-    var team by remember { mutableStateOf(ready.map { it.key }) }
     var title by rememberDraft()
     val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
     // saveable: a trip to "AI 연결하기" and back keeps the name and picks

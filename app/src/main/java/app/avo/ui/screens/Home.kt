@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.*
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import app.avo.ui.*
 import app.avo.ui.theme.*
 import java.time.LocalTime
