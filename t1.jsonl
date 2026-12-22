@@ -1,0 +1,165 @@
+{"keyboard": true, "top": "늦은 시간이네요", "step": "home-graphite: chip fills ask bar", "ok": true}
+{"text": "이미지를 그려 줘: ", "step": "home-graphite: chip double tap", "ok": true}
+{"text": "코드를 짜 줘: enon", "step": "home-graphite: chip keeps typed text", "ok": false}
+{"text": "코드를 짜 줘: enon", "step": "home-graphite: failed send keeps text", "ok": false}
+{"step": "home-graphite: tab away and back keeps draft", "ok": false}
+{"reached": true, "step": "home-graphite: send then tab", "ok": false}
+{"step": "home-graphite: bell x3 then Back once", "ok": true}
+{"step": "home-graphite: tile 토론 x2 then Back once", "ok": true}
+{"step": "home-graphite: 자동 배정 pill", "ok": true}
+{"step": "home-graphite: tab AI and back", "ok": true}
+{"step": "home-graphite: tab 설정 and back", "ok": true}
+{"step": "home-graphite: Back on home leaves app", "ok": true}
+{"step": "debate-graphite: opens with paste card", "ok": true}
+{"step": "debate-graphite: copy turns into 복사했어요", "ok": true}
+{"step": "debate-graphite: paste gives feedback", "ok": true}
+{"step": "debate-graphite: view AI별", "ok": true}
+{"step": "debate-graphite: view 입장별", "ok": true}
+{"step": "debate-graphite: view 타임라인", "ok": true}
+{"open": true, "copy_closes": true, "save_answers": true, "step": "debate-graphite: message menu", "ok": true}
+{"step": "debate-graphite: menu closes", "ok": true}
+{"step": "debate-graphite: interjection shows offline once", "ok": true}
+{"step": "debate-graphite: stop flow", "ok": true}
+{"step": "debate-graphite: failed resume says why and keeps the messages", "ok": true}
+{"step": "debate-graphite: Back leaves room", "ok": true}
+{"step": "stall-graphite: stall dialog, skip x2", "ok": true}
+{"step": "result-graphite: shows conclusion", "ok": true}
+{"step": "result-graphite: favorite while signed out says why", "ok": true}
+{"step": "result-graphite: save to memory answers", "ok": true}
+{"opened": true, "prefilled": true, "step": "result-graphite: continue opens new debate prefilled", "ok": true}
+{"step": "result-graphite: replay and back", "ok": true}
+{"step": "result-graphite: share opens chooser and Back returns", "ok": true}
+{"step": "work-graphite: invited AI card", "ok": true}
+{"step": "work-graphite: copy turns into 복사했어요", "ok": true}
+{"step": "work-graphite: paste gives feedback", "ok": true}
+{"step": "work-graphite: mode chips", "ok": true}
+{"step": "work-graphite: long-press menu, Back closes it", "ok": true}
+{"step": "work-graphite: stop ends waiting", "ok": true}
+{"step": "work-graphite: failed send says why and gives the text back", "ok": true}
+{"step": "work-graphite: Back leaves room", "ok": true}
+{"step": "plan-graphite: plan card cancel", "ok": true}
+{"step": "chat-graphite: failed send says why and gives text back", "ok": true}
+{"step": "chat-graphite: long-press menu, Back closes it", "ok": true}
+{"step": "chat-graphite: Back leaves", "ok": true}
+{"step": "new-graphite: start disabled without 2 AIs", "ok": true}
+{"text": "four_day_week", "step": "new-graphite: topic survives a trip to AI screen", "ok": true}
+{"sliders": 1, "rounds": ["라운드 · 5"], "step": "new-graphite: rounds slider", "ok": true}
+{"step": "new-graphite: Back leaves", "ok": true}
+{"text": "puzzle_room", "step": "newwork-graphite: name survives a trip to AI screen", "ok": true}
+{"step": "inbox-graphite: empty state", "ok": true}
+{"step": "inbox-graphite: Back leaves", "ok": true}
+{"step": "inboxfull-graphite: done row opens result, Back returns", "ok": true}
+{"dialog": true, "step": "inboxfull-graphite: Back leaves a stalled debate", "ok": true}
+{"dialog": true, "step": "inboxfull-graphite: it asks again, 중단 closes it", "ok": true}
+{"step": "inboxfull-graphite: failed row opens debate", "ok": true}
+{"step": "inboxfull-graphite: clear all", "ok": true}
+{"keyboard": true, "top": "늦은 시간이네요", "step": "home-white: chip fills ask bar", "ok": true}
+{"text": "이미지를 그려 줘: ", "step": "home-white: chip double tap", "ok": true}
+{"text": "코드를 짜 줘: neon", "step": "home-white: chip keeps typed text", "ok": true}
+{"text": "코드를 짜 줘: neon", "step": "home-white: failed send keeps text", "ok": true}
+{"step": "home-white: tab away and back keeps draft", "ok": true}
+{"reached": true, "step": "home-white: send then tab", "ok": true}
+{"step": "home-white: bell x3 then Back once", "ok": true}
+{"step": "home-white: tile 토론 x2 then Back once", "ok": true}
+{"step": "home-white: 자동 배정 pill", "ok": true}
+{"step": "home-white: tab AI and back", "ok": true}
+{"step": "home-white: tab 설정 and back", "ok": true}
+{"step": "home-white: Back on home leaves app", "ok": true}
+{"step": "debate-white: opens with paste card", "ok": true}
+{"step": "debate-white: copy turns into 복사했어요", "ok": true}
+{"step": "debate-white: paste gives feedback", "ok": true}
+{"step": "debate-white: view AI별", "ok": true}
+{"step": "debate-white: view 입장별", "ok": true}
+{"step": "debate-white: view 타임라인", "ok": true}
+{"open": true, "copy_closes": true, "save_answers": true, "step": "debate-white: message menu", "ok": true}
+{"step": "debate-white: menu closes", "ok": true}
+{"step": "debate-white: interjection shows offline once", "ok": true}
+{"step": "debate-white: stop flow", "ok": true}
+{"step": "debate-white: failed resume says why and keeps the messages", "ok": true}
+{"step": "debate-white: Back leaves room", "ok": true}
+{"step": "stall-white: stall dialog, skip x2", "ok": true}
+{"step": "result-white: shows conclusion", "ok": true}
+{"step": "result-white: favorite while signed out says why", "ok": true}
+{"step": "result-white: save to memory answers", "ok": true}
+{"opened": true, "prefilled": true, "step": "result-white: continue opens new debate prefilled", "ok": true}
+{"step": "result-white: replay and back", "ok": true}
+{"step": "result-white: share opens chooser and Back returns", "ok": true}
+{"step": "work-white: invited AI card", "ok": true}
+{"step": "work-white: copy turns into 복사했어요", "ok": true}
+{"step": "work-white: paste gives feedback", "ok": true}
+{"step": "work-white: mode chips", "ok": true}
+{"step": "work-white: long-press menu, Back closes it", "ok": true}
+{"step": "work-white: stop ends waiting", "ok": true}
+{"step": "work-white: failed send says why and gives the text back", "ok": true}
+{"step": "work-white: Back leaves room", "ok": true}
+{"step": "plan-white: plan card cancel", "ok": true}
+{"step": "chat-white: failed send says why and gives text back", "ok": true}
+{"step": "chat-white: long-press menu, Back closes it", "ok": true}
+{"step": "chat-white: Back leaves", "ok": true}
+{"step": "new-white: start disabled without 2 AIs", "ok": true}
+{"text": "four_day_week", "step": "new-white: topic survives a trip to AI screen", "ok": true}
+{"sliders": 1, "rounds": ["라운드 · 5"], "step": "new-white: rounds slider", "ok": true}
+{"step": "new-white: Back leaves", "ok": true}
+{"text": "puzzle_room", "step": "newwork-white: name survives a trip to AI screen", "ok": true}
+{"step": "inbox-white: empty state", "ok": true}
+{"step": "inbox-white: Back leaves", "ok": true}
+{"step": "inboxfull-white: done row opens result, Back returns", "ok": true}
+{"dialog": true, "step": "inboxfull-white: Back leaves a stalled debate", "ok": true}
+{"dialog": true, "step": "inboxfull-white: it asks again, 중단 closes it", "ok": true}
+{"step": "inboxfull-white: failed row opens debate", "ok": true}
+{"step": "inboxfull-white: clear all", "ok": true}
+{"keyboard": true, "top": "늦은 시간이네요", "step": "home-christmas: chip fills ask bar", "ok": true}
+{"text": "이미지를 그려 줘: ", "step": "home-christmas: chip double tap", "ok": true}
+{"text": "코드를 짜 줘: neon", "step": "home-christmas: chip keeps typed text", "ok": true}
+{"text": "코드를 짜 줘: neon", "step": "home-christmas: failed send keeps text", "ok": true}
+{"step": "home-christmas: tab away and back keeps draft", "ok": true}
+{"reached": true, "step": "home-christmas: send then tab", "ok": true}
+{"step": "home-christmas: bell x3 then Back once", "ok": true}
+{"step": "home-christmas: tile 토론 x2 then Back once", "ok": true}
+{"step": "home-christmas: 자동 배정 pill", "ok": true}
+{"step": "home-christmas: tab AI and back", "ok": true}
+{"step": "home-christmas: tab 설정 and back", "ok": true}
+{"step": "home-christmas: Back on home leaves app", "ok": true}
+{"step": "debate-christmas: opens with paste card", "ok": true}
+{"step": "debate-christmas: copy turns into 복사했어요", "ok": true}
+{"step": "debate-christmas: paste gives feedback", "ok": true}
+{"step": "debate-christmas: view AI별", "ok": true}
+{"step": "debate-christmas: view 입장별", "ok": true}
+{"step": "debate-christmas: view 타임라인", "ok": true}
+{"open": true, "copy_closes": true, "save_answers": true, "step": "debate-christmas: message menu", "ok": true}
+{"step": "debate-christmas: menu closes", "ok": true}
+{"step": "debate-christmas: interjection shows offline once", "ok": true}
+{"step": "debate-christmas: stop flow", "ok": true}
+{"step": "debate-christmas: failed resume says why and keeps the messages", "ok": true}
+{"step": "debate-christmas: Back leaves room", "ok": true}
+{"step": "stall-christmas: stall dialog, skip x2", "ok": true}
+{"step": "result-christmas: shows conclusion", "ok": true}
+{"step": "result-christmas: favorite while signed out says why", "ok": true}
+{"step": "result-christmas: save to memory answers", "ok": true}
+{"opened": true, "prefilled": true, "step": "result-christmas: continue opens new debate prefilled", "ok": true}
+{"step": "result-christmas: replay and back", "ok": true}
+{"step": "result-christmas: share opens chooser and Back returns", "ok": true}
+{"step": "work-christmas: invited AI card", "ok": true}
+{"step": "work-christmas: copy turns into 복사했어요", "ok": true}
+{"step": "work-christmas: paste gives feedback", "ok": true}
+{"step": "work-christmas: mode chips", "ok": true}
+{"step": "work-christmas: long-press menu, Back closes it", "ok": true}
+{"step": "work-christmas: stop ends waiting", "ok": true}
+{"step": "work-christmas: failed send says why and gives the text back", "ok": true}
+{"step": "work-christmas: Back leaves room", "ok": true}
+{"step": "plan-christmas: plan card cancel", "ok": true}
+{"step": "chat-christmas: failed send says why and gives text back", "ok": true}
+{"step": "chat-christmas: long-press menu, Back closes it", "ok": true}
+{"step": "chat-christmas: Back leaves", "ok": true}
+{"step": "new-christmas: start disabled without 2 AIs", "ok": true}
+{"text": "four_day_week", "step": "new-christmas: topic survives a trip to AI screen", "ok": true}
+{"sliders": 1, "rounds": ["라운드 · 5"], "step": "new-christmas: rounds slider", "ok": true}
+{"step": "new-christmas: Back leaves", "ok": true}
+{"text": "puzzle_room", "step": "newwork-christmas: name survives a trip to AI screen", "ok": true}
+{"step": "inbox-christmas: empty state", "ok": true}
+{"step": "inbox-christmas: Back leaves", "ok": true}
+{"step": "inboxfull-christmas: done row opens result, Back returns", "ok": true}
+{"dialog": true, "step": "inboxfull-christmas: Back leaves a stalled debate", "ok": true}
+{"dialog": true, "step": "inboxfull-christmas: it asks again, 중단 closes it", "ok": true}
+{"step": "inboxfull-christmas: failed row opens debate", "ok": true}
+{"step": "inboxfull-christmas: clear all", "ok": true}

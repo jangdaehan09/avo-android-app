@@ -1,0 +1,347 @@
+[22:14:14] launch route=home theme=graphite focus=Window{98c667a u0 app.avo.debug/app.avo.MainActivity}
+[22:14:55] T1 OK  home-graphite: chip fills ask bar {"keyboard": true, "top": "늦은 시간이네요"}
+[22:15:17] T1 OK  home-graphite: chip double tap {"text": "이미지를 그려 줘: "}
+[22:16:27] T1 BAD home-graphite: chip keeps typed text {"text": "코드를 짜 줘: enon"}
+[22:17:21] T1 BAD home-graphite: failed send keeps text {"text": "코드를 짜 줘: enon"}
+[22:18:00] T1 BAD home-graphite: tab away and back keeps draft {}
+[22:18:45] T1 BAD home-graphite: send then tab {"reached": true}
+[22:19:08] T1 OK  home-graphite: bell x3 then Back once {}
+[22:20:01] T1 OK  home-graphite: tile 토론 x2 then Back once {}
+[22:20:14] launch route=home theme=graphite focus=Window{820504a u0 app.avo.debug/app.avo.MainActivity}
+[22:20:44] T1 OK  home-graphite: 자동 배정 pill {}
+[22:21:08] T1 OK  home-graphite: tab AI and back {}
+[22:21:25] T1 OK  home-graphite: tab 설정 and back {}
+[22:21:29] T1 OK  home-graphite: Back on home leaves app {}
+[22:21:41] launch route=debate theme=graphite focus=Window{4f415fa u0 app.avo.debug/app.avo.MainActivity}
+[22:21:43] T1 OK  debate-graphite: opens with paste card {}
+[22:21:50] T1 OK  debate-graphite: copy turns into 복사했어요 {}
+[22:22:09] T1 OK  debate-graphite: paste gives feedback {}
+[22:22:16] T1 OK  debate-graphite: view AI별 {}
+[22:22:22] T1 OK  debate-graphite: view 입장별 {}
+[22:22:27] T1 OK  debate-graphite: view 타임라인 {}
+[22:22:55] T1 OK  debate-graphite: message menu {"open": true, "copy_closes": true, "save_answers": true}
+[22:23:01] T1 OK  debate-graphite: menu closes {}
+[22:23:20] T1 OK  debate-graphite: interjection shows offline once {}
+[22:23:40] T1 OK  debate-graphite: stop flow {}
+[22:23:49] T1 OK  debate-graphite: failed resume says why and keeps the messages {}
+[22:23:54] T1 OK  debate-graphite: Back leaves room {}
+[22:24:06] launch route=debate-stall theme=graphite focus=Window{6aba0c7 u0 app.avo.debug/app.avo.MainActivity}
+[22:24:14] T1 OK  stall-graphite: stall dialog, skip x2 {}
+[22:24:27] launch route=result theme=graphite focus=Window{51c650a u0 app.avo.debug/app.avo.MainActivity}
+[22:24:32] T1 OK  result-graphite: shows conclusion {}
+[22:24:45] T1 OK  result-graphite: favorite while signed out says why {}
+[22:25:53] T1 OK  result-graphite: save to memory answers {}
+[22:27:02] T1 OK  result-graphite: continue opens new debate prefilled {"opened": true, "prefilled": true}
+[22:28:03] T1 OK  result-graphite: replay and back {}
+[22:29:13] T1 OK  result-graphite: share opens chooser and Back returns {}
+[22:29:25] launch route=work theme=graphite focus=Window{e2e4de6 u0 app.avo.debug/app.avo.MainActivity}
+[22:29:32] T1 OK  work-graphite: invited AI card {}
+[22:29:50] T1 OK  work-graphite: copy turns into 복사했어요 {}
+[22:30:32] T1 OK  work-graphite: paste gives feedback {}
+[22:31:03] T1 OK  work-graphite: mode chips {}
+[22:31:30] T1 OK  work-graphite: long-press menu, Back closes it {}
+[22:31:43] T1 OK  work-graphite: stop ends waiting {}
+[22:32:14] T1 OK  work-graphite: failed send says why and gives the text back {}
+[22:32:19] T1 OK  work-graphite: Back leaves room {}
+[22:32:31] launch route=work-plan theme=graphite focus=Window{25c405d u0 app.avo.debug/app.avo.MainActivity}
+[22:32:52] T1 OK  plan-graphite: plan card cancel {}
+[22:33:04] launch route=chat theme=graphite focus=Window{3b741 u0 app.avo.debug/app.avo.MainActivity}
+[22:33:25] T1 OK  chat-graphite: failed send says why and gives text back {}
+[22:33:40] T1 OK  chat-graphite: long-press menu, Back closes it {}
+[22:33:43] T1 OK  chat-graphite: Back leaves {}
+[22:33:56] launch route=new theme=graphite focus=Window{2182773 u0 app.avo.debug/app.avo.MainActivity}
+[22:34:28] T1 OK  new-graphite: start disabled without 2 AIs {}
+[22:34:46] T1 OK  new-graphite: topic survives a trip to AI screen {"text": "four_day_week"}
+[22:35:18] T1 OK  new-graphite: rounds slider {"sliders": 1, "rounds": ["라운드 · 5"]}
+[22:35:23] T1 OK  new-graphite: Back leaves {}
+[22:35:35] launch route=newwork theme=graphite focus=Window{ceb7be4 u0 app.avo.debug/app.avo.MainActivity}
+[22:36:22] T1 OK  newwork-graphite: name survives a trip to AI screen {"text": "puzzle_room"}
+[22:36:35] launch route=inbox theme=graphite focus=Window{29960c4 u0 app.avo.debug/app.avo.MainActivity}
+[22:36:38] T1 OK  inbox-graphite: empty state {}
+[22:36:42] T1 OK  inbox-graphite: Back leaves {}
+[22:36:54] launch route=inbox-full theme=graphite focus=Window{88b323c u0 app.avo.debug/app.avo.MainActivity}
+[22:37:14] T1 OK  inboxfull-graphite: done row opens result, Back returns {}
+[22:37:26] T1 OK  inboxfull-graphite: Back leaves a stalled debate {"dialog": true}
+[22:37:37] T1 OK  inboxfull-graphite: it asks again, 중단 closes it {"dialog": true}
+[22:37:54] T1 OK  inboxfull-graphite: failed row opens debate {}
+[22:38:00] T1 OK  inboxfull-graphite: clear all {}
+[22:38:13] launch route=home theme=white focus=Window{df3f6ba u0 app.avo.debug/app.avo.MainActivity}
+[22:38:24] T1 OK  home-white: chip fills ask bar {"keyboard": true, "top": "늦은 시간이네요"}
+[22:38:34] T1 OK  home-white: chip double tap {"text": "이미지를 그려 줘: "}
+[22:38:48] T1 OK  home-white: chip keeps typed text {"text": "코드를 짜 줘: neon"}
+[22:39:01] T1 OK  home-white: failed send keeps text {"text": "코드를 짜 줘: neon"}
+[22:39:12] T1 OK  home-white: tab away and back keeps draft {}
+[22:39:23] T1 OK  home-white: send then tab {"reached": true}
+[22:39:37] T1 OK  home-white: bell x3 then Back once {}
+[22:40:21] T1 OK  home-white: tile 토론 x2 then Back once {}
+[22:40:33] launch route=home theme=white focus=Window{e6aab55 u0 app.avo.debug/app.avo.MainActivity}
+[22:40:48] T1 OK  home-white: 자동 배정 pill {}
+[22:40:59] T1 OK  home-white: tab AI and back {}
+[22:41:10] T1 OK  home-white: tab 설정 and back {}
+[22:41:13] T1 OK  home-white: Back on home leaves app {}
+[22:41:25] launch route=debate theme=white focus=Window{a93509e u0 app.avo.debug/app.avo.MainActivity}
+[22:41:28] T1 OK  debate-white: opens with paste card {}
+[22:41:34] T1 OK  debate-white: copy turns into 복사했어요 {}
+[22:41:52] T1 OK  debate-white: paste gives feedback {}
+[22:41:58] T1 OK  debate-white: view AI별 {}
+[22:42:04] T1 OK  debate-white: view 입장별 {}
+[22:42:09] T1 OK  debate-white: view 타임라인 {}
+[22:42:37] T1 OK  debate-white: message menu {"open": true, "copy_closes": true, "save_answers": true}
+[22:42:42] T1 OK  debate-white: menu closes {}
+[22:42:59] T1 OK  debate-white: interjection shows offline once {}
+[22:43:19] T1 OK  debate-white: stop flow {}
+[22:43:26] T1 OK  debate-white: failed resume says why and keeps the messages {}
+[22:43:31] T1 OK  debate-white: Back leaves room {}
+[22:43:43] launch route=debate-stall theme=white focus=Window{3855364 u0 app.avo.debug/app.avo.MainActivity}
+[22:43:51] T1 OK  stall-white: stall dialog, skip x2 {}
+[22:44:03] launch route=result theme=white focus=Window{dc7a5c u0 app.avo.debug/app.avo.MainActivity}
+[22:44:09] T1 OK  result-white: shows conclusion {}
+[22:44:19] T1 OK  result-white: favorite while signed out says why {}
+[22:45:07] T1 OK  result-white: save to memory answers {}
+[22:46:23] T1 OK  result-white: continue opens new debate prefilled {"opened": true, "prefilled": true}
+[22:47:22] T1 OK  result-white: replay and back {}
+[22:48:21] T1 OK  result-white: share opens chooser and Back returns {}
+[22:48:34] launch route=work theme=white focus=Window{31b381f u0 app.avo.debug/app.avo.MainActivity}
+[22:48:41] T1 OK  work-white: invited AI card {}
+[22:48:57] T1 OK  work-white: copy turns into 복사했어요 {}
+[22:49:32] T1 OK  work-white: paste gives feedback {}
+[22:49:58] T1 OK  work-white: mode chips {}
+[22:50:25] T1 OK  work-white: long-press menu, Back closes it {}
+[22:50:36] T1 OK  work-white: stop ends waiting {}
+[22:51:05] T1 OK  work-white: failed send says why and gives the text back {}
+[22:51:09] T1 OK  work-white: Back leaves room {}
+[22:51:21] launch route=work-plan theme=white focus=Window{db43c5d u0 app.avo.debug/app.avo.MainActivity}
+[22:51:38] T1 OK  plan-white: plan card cancel {}
+[22:51:51] launch route=chat theme=white focus=Window{6278cf7 u0 app.avo.debug/app.avo.MainActivity}
+[22:52:10] T1 OK  chat-white: failed send says why and gives text back {}
+[22:52:25] T1 OK  chat-white: long-press menu, Back closes it {}
+[22:52:28] T1 OK  chat-white: Back leaves {}
+[22:52:40] launch route=new theme=white focus=Window{d105ebf u0 app.avo.debug/app.avo.MainActivity}
+[22:53:07] T1 OK  new-white: start disabled without 2 AIs {}
+[22:53:25] T1 OK  new-white: topic survives a trip to AI screen {"text": "four_day_week"}
+[22:53:52] T1 OK  new-white: rounds slider {"sliders": 1, "rounds": ["라운드 · 5"]}
+[22:53:57] T1 OK  new-white: Back leaves {}
+[22:54:09] launch route=newwork theme=white focus=Window{8f4a956 u0 app.avo.debug/app.avo.MainActivity}
+[22:54:51] T1 OK  newwork-white: name survives a trip to AI screen {"text": "puzzle_room"}
+[22:55:04] launch route=inbox theme=white focus=Window{a44592f u0 app.avo.debug/app.avo.MainActivity}
+[22:55:07] T1 OK  inbox-white: empty state {}
+[22:55:11] T1 OK  inbox-white: Back leaves {}
+[22:55:23] launch route=inbox-full theme=white focus=Window{a9f8611 u0 app.avo.debug/app.avo.MainActivity}
+[22:55:42] T1 OK  inboxfull-white: done row opens result, Back returns {}
+[22:55:54] T1 OK  inboxfull-white: Back leaves a stalled debate {"dialog": true}
+[22:56:05] T1 OK  inboxfull-white: it asks again, 중단 closes it {"dialog": true}
+[22:56:22] T1 OK  inboxfull-white: failed row opens debate {}
+[22:56:28] T1 OK  inboxfull-white: clear all {}
+[22:56:41] launch route=home theme=christmas focus=Window{d1ae469 u0 app.avo.debug/app.avo.MainActivity}
+[22:56:52] T1 OK  home-christmas: chip fills ask bar {"keyboard": true, "top": "늦은 시간이네요"}
+[22:57:02] T1 OK  home-christmas: chip double tap {"text": "이미지를 그려 줘: "}
+[22:57:16] T1 OK  home-christmas: chip keeps typed text {"text": "코드를 짜 줘: neon"}
+[22:57:30] T1 OK  home-christmas: failed send keeps text {"text": "코드를 짜 줘: neon"}
+[22:57:41] T1 OK  home-christmas: tab away and back keeps draft {}
+[22:57:51] T1 OK  home-christmas: send then tab {"reached": true}
+[22:58:07] T1 OK  home-christmas: bell x3 then Back once {}
+[22:58:49] T1 OK  home-christmas: tile 토론 x2 then Back once {}
+[22:59:02] launch route=home theme=christmas focus=Window{381cb76 u0 app.avo.debug/app.avo.MainActivity}
+[22:59:17] T1 OK  home-christmas: 자동 배정 pill {}
+[22:59:28] T1 OK  home-christmas: tab AI and back {}
+[22:59:39] T1 OK  home-christmas: tab 설정 and back {}
+[22:59:42] T1 OK  home-christmas: Back on home leaves app {}
+[22:59:55] launch route=debate theme=christmas focus=Window{311aa45 u0 app.avo.debug/app.avo.MainActivity}
+[22:59:57] T1 OK  debate-christmas: opens with paste card {}
+[23:00:03] T1 OK  debate-christmas: copy turns into 복사했어요 {}
+[23:00:23] T1 OK  debate-christmas: paste gives feedback {}
+[23:00:29] T1 OK  debate-christmas: view AI별 {}
+[23:00:35] T1 OK  debate-christmas: view 입장별 {}
+[23:00:41] T1 OK  debate-christmas: view 타임라인 {}
+[23:01:08] T1 OK  debate-christmas: message menu {"open": true, "copy_closes": true, "save_answers": true}
+[23:01:14] T1 OK  debate-christmas: menu closes {}
+[23:01:31] T1 OK  debate-christmas: interjection shows offline once {}
+[23:01:52] T1 OK  debate-christmas: stop flow {}
+[23:01:58] T1 OK  debate-christmas: failed resume says why and keeps the messages {}
+[23:02:04] T1 OK  debate-christmas: Back leaves room {}
+[23:02:16] launch route=debate-stall theme=christmas focus=Window{a778246 u0 app.avo.debug/app.avo.MainActivity}
+[23:02:24] T1 OK  stall-christmas: stall dialog, skip x2 {}
+[23:02:36] launch route=result theme=christmas focus=Window{258647e u0 app.avo.debug/app.avo.MainActivity}
+[23:02:41] T1 OK  result-christmas: shows conclusion {}
+[23:02:55] T1 OK  result-christmas: favorite while signed out says why {}
+[23:03:50] T1 OK  result-christmas: save to memory answers {}
+[23:04:56] T1 OK  result-christmas: continue opens new debate prefilled {"opened": true, "prefilled": true}
+[23:05:56] T1 OK  result-christmas: replay and back {}
+[23:07:06] T1 OK  result-christmas: share opens chooser and Back returns {}
+[23:07:18] launch route=work theme=christmas focus=Window{aacc507 u0 app.avo.debug/app.avo.MainActivity}
+[23:07:25] T1 OK  work-christmas: invited AI card {}
+[23:07:43] T1 OK  work-christmas: copy turns into 복사했어요 {}
+[23:08:21] T1 OK  work-christmas: paste gives feedback {}
+[23:08:51] T1 OK  work-christmas: mode chips {}
+[23:09:17] T1 OK  work-christmas: long-press menu, Back closes it {}
+[23:09:28] T1 OK  work-christmas: stop ends waiting {}
+[23:09:57] T1 OK  work-christmas: failed send says why and gives the text back {}
+[23:10:02] T1 OK  work-christmas: Back leaves room {}
+[23:10:14] launch route=work-plan theme=christmas focus=Window{b275492 u0 app.avo.debug/app.avo.MainActivity}
+[23:10:31] T1 OK  plan-christmas: plan card cancel {}
+[23:10:44] launch route=chat theme=christmas focus=Window{35eec0b u0 app.avo.debug/app.avo.MainActivity}
+[23:11:03] T1 OK  chat-christmas: failed send says why and gives text back {}
+[23:11:18] T1 OK  chat-christmas: long-press menu, Back closes it {}
+[23:11:21] T1 OK  chat-christmas: Back leaves {}
+[23:11:34] launch route=new theme=christmas focus=Window{b18a58c u0 app.avo.debug/app.avo.MainActivity}
+[23:12:02] T1 OK  new-christmas: start disabled without 2 AIs {}
+[23:12:19] T1 OK  new-christmas: topic survives a trip to AI screen {"text": "four_day_week"}
+[23:12:45] T1 OK  new-christmas: rounds slider {"sliders": 1, "rounds": ["라운드 · 5"]}
+[23:12:50] T1 OK  new-christmas: Back leaves {}
+[23:13:02] launch route=newwork theme=christmas focus=Window{de2d912 u0 app.avo.debug/app.avo.MainActivity}
+[23:13:44] T1 OK  newwork-christmas: name survives a trip to AI screen {"text": "puzzle_room"}
+[23:13:56] launch route=inbox theme=christmas focus=Window{cf4be72 u0 app.avo.debug/app.avo.MainActivity}
+[23:13:59] T1 OK  inbox-christmas: empty state {}
+[23:14:04] T1 OK  inbox-christmas: Back leaves {}
+[23:14:16] launch route=inbox-full theme=christmas focus=Window{dfe906f u0 app.avo.debug/app.avo.MainActivity}
+[23:14:36] T1 OK  inboxfull-christmas: done row opens result, Back returns {}
+[23:14:48] T1 OK  inboxfull-christmas: Back leaves a stalled debate {"dialog": true}
+[23:14:59] T1 OK  inboxfull-christmas: it asks again, 중단 closes it {"dialog": true}
+[23:15:16] T1 OK  inboxfull-christmas: failed row opens debate {}
+[23:15:22] T1 OK  inboxfull-christmas: clear all {}
+[23:15:23] ===== EXPLORE home-graphite =====
+[23:15:37] launch route=home theme=graphite focus=Window{8b36344 u0 app.avo.debug/app.avo.MainActivity}
+[23:16:19] home-graphite p0 tap '설정 A' -> NAV 설정 back=returned diff=32.8
+[23:16:46] home-graphite p0 tap '알림' -> NAV 알림 back=returned diff=26.75
+[23:17:17] home-graphite p0 tap '맞는 AI 자동 배정' -> NAV 새 작업방 back=returned diff=27.09
+[23:17:34] home-graphite p0 tap '무엇이든 묻기' -> CHANGED PAGE TEXT   diff=75.42
+[23:17:53] launch route=home theme=graphite focus=Window{5376460 u0 app.avo.debug/app.avo.MainActivity}
+[23:18:31] home-graphite p0 tap '코딩 도우미' -> NAV 늦은 시간이네요 back=returned diff=76.17
+[23:18:55] home-graphite p0 tap '이미지 만들기' -> CHANGED PAGE TEXT   diff=1.67
+[23:19:19] home-graphite p0 tap '하루 계획' -> CHANGED PAGE TEXT   diff=1.73
+[23:19:40] home-graphite p0 tap '@(537, 656)' -> CHANGED PAGE TEXT   diff=0.97
+[23:20:07] home-graphite p0 tap '00 AI 연결 ASTRA 코어 결론 0 · 진행 중 0 ON 작업방 토론' -> NAV AI back=returned diff=31.47
+[23:20:30] home-graphite p0 tap 'ON' -> CHANGED PAGE TEXT   diff=1.66
+[23:20:53] home-graphite p0 tap '작업방' -> NAV 새 작업방 back=returned diff=27.4
+[23:21:22] home-graphite p0 tap '토론' -> NAV 새 토론 back=returned diff=26.85
+[23:21:49] home-graphite p0 tap '음성' -> NAV 음성 back=returned diff=25.98
+[23:22:11] launch route=home theme=graphite focus=Window{67c335a u0 app.avo.debug/app.avo.MainActivity}
+[23:22:29] home-graphite p0 tap '@(263, 947)' -> CHANGED PAGE TEXT   diff=74.91
+[23:22:53] home-graphite p0 tap '음성' -> NAV 음성 back=returned diff=90.48
+[23:22:53] home-graphite '홈' disabled
+[23:23:17] home-graphite p0 tap '기록' -> NAV 기록 back=returned diff=24.94
+[23:23:42] home-graphite p0 tap 'AI' -> NAV AI back=returned diff=30.96
+[23:24:09] home-graphite p0 tap '설정' -> NAV 설정 back=returned diff=32.78
+[23:24:22] launch route=home theme=graphite focus=Window{3946661 u0 app.avo.debug/app.avo.MainActivity}
+[23:25:04] home-graphite p1 tap '@(537, 347)' -> CHANGED PAGE TEXT   diff=74.47
+[23:25:25] launch route=home theme=graphite focus=Window{75b070 u0 app.avo.debug/app.avo.MainActivity}
+[23:25:58] home-graphite p1 tap '시작' -> NAV 새 토론 back=returned diff=27.6
+[23:25:58] ===== EXPLORE debate-graphite =====
+[23:26:11] launch route=debate theme=graphite focus=Window{8e30158 u0 app.avo.debug/app.avo.MainActivity}
+[23:26:25] debate-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[23:26:38] debate-graphite p0 tap '중단' -> DIALOG  back=dismissed diff=27.5
+[23:26:47] debate-graphite p0 tap '타임라인' -> NO VISIBLE EFFECT   diff=0.0
+[23:26:55] debate-graphite p0 tap 'AI별' -> CHANGED PAGE TEXT   diff=20.43
+[23:27:03] debate-graphite p0 tap '입장별' -> CHANGED PAGE TEXT   diff=7.1
+[23:27:18] launch route=debate theme=graphite focus=Window{397f819 u0 app.avo.debug/app.avo.MainActivity}
+[23:27:26] debate-graphite p0 tap '@(300, 301)' -> NO VISIBLE EFFECT   diff=0.0
+[23:27:35] debate-graphite p0 tap 'Claude 중립 앞 의견에 동의하지만, 고객 응대 직군은 공백이 생겨요. 교대제가 먼저예요.' -> NO VISIBLE EFFECT   diff=0.0
+[23:27:43] debate-graphite p0 tap '제조업 기준으로도 말해 줘' -> NO VISIBLE EFFECT   diff=0.0
+[23:27:52] debate-graphite p0 tap '질문 복사' -> CHANGED PAGE TEXT   diff=8.4
+[23:28:00] debate-graphite p0 tap 'Gemini의 답 붙여 넣기' -> CHANGED PAGE TEXT   diff=89.83
+[23:28:00] debate-graphite '답 넣기' disabled
+[23:28:08] debate-graphite p0 tap '끼어들기 · 다음 차례부터 반영' -> CHANGED PAGE TEXT   diff=0.23
+[23:28:16] debate-graphite p0 tap '보내기' -> CHANGED PAGE TEXT   diff=0.0
+[23:28:30] launch route=debate theme=graphite focus=Window{e8f789d u0 app.avo.debug/app.avo.MainActivity}
+[23:28:35] debate-graphite: page 1 adds nothing, stop
+[23:28:35] ===== EXPLORE work-graphite =====
+[23:28:48] launch route=work theme=graphite focus=Window{d7b5d97 u0 app.avo.debug/app.avo.MainActivity}
+[23:29:25] work-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[23:29:45] work-graphite p0 tap '2048 같은 퍼즐 게임 만들어 줘' -> NO VISIBLE EFFECT   diff=0.0
+[23:30:02] work-graphite p0 tap 'ASTRA Claude에게 맡길게요. 코드와 게임은 Claude가 꼼꼼해요.' -> NO VISIBLE EFFECT   diff=0.01
+[23:30:24] work-graphite p0 tap '할 일 복사' -> CHANGED PAGE TEXT   diff=5.63
+[23:30:43] work-graphite p0 tap 'Claude의 결과 붙여 넣기' -> CHANGED PAGE TEXT   diff=87.81
+[23:30:43] work-graphite '결과 넣기' disabled
+[23:30:56] work-graphite p0 tap 'ASTRA가 배정' -> CHANGED PAGE TEXT   diff=0.04
+[23:31:14] work-graphite p0 tap '함께 만들기' -> CHANGED PAGE TEXT   diff=3.63
+[23:31:34] work-graphite p0 tap 'Claude' -> CHANGED PAGE TEXT   diff=3.35
+[23:31:52] work-graphite p0 tap 'Gemini' -> CHANGED PAGE TEXT   diff=3.36
+[23:32:13] launch route=work theme=graphite focus=Window{314cee1 u0 app.avo.debug/app.avo.MainActivity}
+[23:32:30] work-graphite p0 tap '무엇을 맡길까요?' -> CHANGED PAGE TEXT   diff=77.54
+[23:32:48] work-graphite p0 tap '멈춤' -> CHANGED PAGE TEXT   diff=5.94
+[23:33:01] launch route=work theme=graphite focus=Window{646839e u0 app.avo.debug/app.avo.MainActivity}
+[23:33:11] work-graphite: page 1 adds nothing, stop
+[23:33:11] ===== EXPLORE work-plan-graphite =====
+[23:33:25] launch route=work-plan theme=graphite focus=Window{2306e44 u0 app.avo.debug/app.avo.MainActivity}
+[23:33:56] work-plan-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.02
+[23:34:16] work-plan-graphite p0 tap '2048 같은 퍼즐 게임 만들어 줘' -> NO VISIBLE EFFECT   diff=0.03
+[23:34:35] work-plan-graphite p0 tap 'ASTRA Claude에게 맡길게요. 코드와 게임은 Claude가 꼼꼼해요.' -> NO VISIBLE EFFECT   diff=0.03
+[23:34:50] work-plan-graphite p0 tap '취소' -> CHANGED PAGE TEXT   diff=9.71
+[23:35:08] launch route=work-plan theme=graphite focus=Window{7566eca u0 app.avo.debug/app.avo.MainActivity}
+[23:35:26] work-plan-graphite p0 tap '진행' -> CHANGED PAGE TEXT   diff=9.11
+[23:35:43] work-plan-graphite p0 tap 'ASTRA가 배정' -> CHANGED PAGE TEXT   diff=0.0
+[23:35:56] work-plan-graphite p0 tap '함께 만들기' -> CHANGED PAGE TEXT   diff=3.54
+[23:36:12] launch route=work-plan theme=graphite focus=Window{623de9b u0 app.avo.debug/app.avo.MainActivity}
+[23:36:34] work-plan-graphite p0 tap 'Claude' -> CHANGED PAGE TEXT   diff=3.64
+[23:36:53] work-plan-graphite p0 tap 'Gemini' -> CHANGED PAGE TEXT   diff=3.27
+[23:37:13] launch route=work-plan theme=graphite focus=Window{2205cd3 u0 app.avo.debug/app.avo.MainActivity}
+[23:37:33] work-plan-graphite p0 tap '무엇을 맡길까요?' -> CHANGED PAGE TEXT   diff=92.44
+[23:37:49] work-plan-graphite p0 tap '보내기' -> CHANGED PAGE TEXT   diff=0.05
+[23:38:03] launch route=work-plan theme=graphite focus=Window{9ee164 u0 app.avo.debug/app.avo.MainActivity}
+[23:38:14] work-plan-graphite: page 1 adds nothing, stop
+[23:38:14] ===== EXPLORE result-graphite =====
+[23:38:27] launch route=result theme=graphite focus=Window{e425a9d u0 app.avo.debug/app.avo.MainActivity}
+[23:39:04] result-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.05
+[23:39:22] result-graphite p0 tap '즐겨찾기' -> CHANGED PAGE TEXT   diff=21.36
+[23:39:41] launch route=result theme=graphite focus=Window{ea56148 u0 app.avo.debug/app.avo.MainActivity}
+[23:40:03] result-graphite p0 tap '토론 다시 보기' -> NAV 주 4일제를 도입해야 할까? back=returned diff=24.95
+[23:40:19] result-graphite p0 tap '@(145, 1125)' -> NO VISIBLE EFFECT   diff=0.05
+[23:40:38] result-graphite p0 tap '@(394, 1125)' -> NO VISIBLE EFFECT   diff=0.04
+[23:40:51] launch route=result theme=graphite focus=Window{b496779 u0 app.avo.debug/app.avo.MainActivity}
+[23:41:28] result-graphite p1 tap '기억에 저장' -> CHANGED PAGE TEXT   diff=8.37
+[23:41:46] result-graphite '공유' -> LEFT APP (Window{ae197e9 u0 com.android.intentresolver/com.android.int), back returned
+[23:42:17] result-graphite p1 tap '이 주제로 이어서 토론' -> NAV 새 토론 back=returned diff=28.32
+[23:42:31] launch route=result theme=graphite focus=Window{8d7c9cd u0 app.avo.debug/app.avo.MainActivity}
+[23:42:43] result-graphite: page 2 adds nothing, stop
+[23:42:43] ===== EXPLORE chat-graphite =====
+[23:42:56] launch route=chat theme=graphite focus=Window{b2b2a55 u0 app.avo.debug/app.avo.MainActivity}
+[23:43:10] chat-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[23:43:18] chat-graphite p0 tap '오늘 할 일 세 개만 골라 줘' -> NO VISIBLE EFFECT   diff=0.0
+[23:43:26] chat-graphite p0 tap 'Claude 가장 급한 것, 가장 오래 미룬 것, 10분이면 끝나는 것 하나씩 골라 보세요.' -> NO VISIBLE EFFECT   diff=0.0
+[23:43:35] chat-graphite p0 tap '메시지' -> VISUAL CHANGE   diff=75.53
+[23:43:43] chat-graphite p0 tap '보내기' -> NO VISIBLE EFFECT   diff=0.03
+[23:43:56] launch route=chat theme=graphite focus=Window{d7972a3 u0 app.avo.debug/app.avo.MainActivity}
+[23:44:01] chat-graphite: page 1 adds nothing, stop
+[23:44:01] ===== EXPLORE home-white =====
+[23:44:15] launch route=home theme=white focus=Window{d4e28ae u0 app.avo.debug/app.avo.MainActivity}
+[23:44:35] home-white p0 tap '설정 A' -> NAV 설정 back=returned diff=20.21
+[23:44:51] home-white p0 tap '알림' -> NAV 알림 back=returned diff=16.21
+[23:45:08] home-white p0 tap '맞는 AI 자동 배정' -> NAV 새 작업방 back=returned diff=18.24
+[23:45:16] home-white p0 tap '무엇이든 묻기' -> CHANGED PAGE TEXT   diff=11.3
+[23:45:32] launch route=home theme=white focus=Window{28e0564 u0 app.avo.debug/app.avo.MainActivity}
+[23:45:40] home-white p0 tap '무엇이든 묻기' -> CHANGED PAGE TEXT   diff=11.31
+[23:45:55] launch route=home theme=white focus=Window{32f9e15 u0 app.avo.debug/app.avo.MainActivity}
+[23:46:10] home-white p0 tap '코딩 도우미' -> NAV 늦은 시간이네요 back=returned diff=11.3
+[23:46:18] home-white p0 tap '코딩 도우미' -> CHANGED PAGE TEXT   diff=0.02
+[23:46:27] home-white p0 tap '이미지 만들기' -> CHANGED PAGE TEXT   diff=0.21
+[23:46:35] home-white p0 tap '이미지 만들기' -> CHANGED PAGE TEXT   diff=0.02
+[23:46:43] home-white p0 tap '하루 계획' -> CHANGED PAGE TEXT   diff=0.3
+[23:46:51] home-white p0 tap '하루 계획' -> CHANGED PAGE TEXT   diff=0.02
+[23:47:00] home-white p0 tap '기획서 초안' -> CHANGED PAGE TEXT   diff=0.3
+[23:47:08] home-white p0 tap '기획서 초안' -> CHANGED PAGE TEXT   diff=0.02
+[23:47:22] home-white p0 tap '00 AI 연결 ASTRA 코어 결론 0 · 진행 중 0 ON 작업방 토론' -> NAV AI back=returned diff=19.76
+[23:47:31] home-white p0 tap 'ON' -> CHANGED PAGE TEXT   diff=0.25
+[23:47:48] home-white p0 tap '작업방' -> NAV 새 작업방 back=returned diff=18.27
+[23:48:05] home-white p0 tap '토론' -> NAV 새 토론 back=returned diff=18.48
+[23:48:22] home-white p0 tap '음성' -> NAV 음성 back=returned diff=16.12
+[23:48:37] launch route=home theme=white focus=Window{3f4bfc5 u0 app.avo.debug/app.avo.MainActivity}
+[23:48:45] home-white p0 tap '@(263, 953)' -> CHANGED PAGE TEXT   diff=11.31
+[23:49:02] home-white p0 tap '음성' -> NAV 음성 back=returned diff=17.84
+[23:49:02] ===== EXPLORE work-christmas =====
+[23:49:16] launch route=work theme=christmas focus=Window{202de89 u0 app.avo.debug/app.avo.MainActivity}
+[23:49:48] work-christmas p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.01
+[23:50:00] work-christmas p0 tap '2048 같은 퍼즐 게임 만들어 줘' -> NO VISIBLE EFFECT   diff=0.01
+[23:50:20] work-christmas p0 tap 'ASTRA Claude에게 맡길게요. 코드와 게임은 Claude가 꼼꼼해요.' -> NO VISIBLE EFFECT   diff=0.01
+[23:50:40] work-christmas p0 tap '할 일 복사' -> CHANGED PAGE TEXT   diff=6.94
+[23:51:00] work-christmas p0 tap 'Claude의 결과 붙여 넣기' -> CHANGED PAGE TEXT   diff=93.43
+[23:51:00] work-christmas '결과 넣기' disabled
+[23:51:17] work-christmas p0 tap 'ASTRA가 배정' -> CHANGED PAGE TEXT   diff=0.02
+[23:51:34] work-christmas p0 tap '함께 만들기' -> CHANGED PAGE TEXT   diff=2.5
+[23:51:47] work-christmas p0 tap 'Claude' -> CHANGED PAGE TEXT   diff=2.54
+[23:52:04] work-christmas p0 tap 'Gemini' -> CHANGED PAGE TEXT   diff=1.77
+[23:52:25] launch route=work theme=christmas focus=Window{abda3d u0 app.avo.debug/app.avo.MainActivity}
+[23:52:45] work-christmas p0 tap '무엇을 맡길까요?' -> CHANGED PAGE TEXT   diff=81.35
+[23:52:59] work-christmas p0 tap '멈춤' -> CHANGED PAGE TEXT   diff=9.05
+[23:53:13] launch route=work theme=christmas focus=Window{170fb69 u0 app.avo.debug/app.avo.MainActivity}
+[23:53:22] work-christmas: page 1 adds nothing, stop
+[23:53:22] T1 DONE bad=['home-graphite: chip keeps typed text', 'home-graphite: failed send keeps text', 'home-graphite: tab away and back keeps draft', 'home-graphite: send then tab']

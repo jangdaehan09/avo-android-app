@@ -1,0 +1,5 @@
+BAD:
+home-graphite: chip keeps typed text
+home-graphite: failed send keeps text
+home-graphite: tab away and back keeps draft
+home-graphite: send then tab
