@@ -107,7 +107,7 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
                     val deg = a0 + lean + sway * f - 10f * f * f
                     val p = at(o, u * L * f, deg)
                     val leafR = u * 0.15f * (1f - f * 0.75f)
-                    for (side in listOf(-1f, 1f)) { val q = deg + side * 52f; val m = at(p, leafR, q); translate(m.x, m.y) { rotate(q, Offset.Zero) { leaf(leafR, c.copy(alpha = al)) } } }
+                    for (side in listOf(-1f, 1f)) { val q = deg + side * 52f; val m = at(p, leafR, q); translate(m.x, m.y) { rotate(q, Offset.Zero) { drawPath(Path().apply { moveTo(-leafR, 0f); quadraticTo(-leafR * 0.1f, -leafR * 0.62f, leafR, 0f); quadraticTo(-leafR * 0.1f, leafR * 0.62f, -leafR, 0f); close() }, c.copy(alpha = al)) } } }
                 }
             }
         }
@@ -146,10 +146,11 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
             // white light through a prism: a soft spectrum fanning out of the corner
             val col = listOf(Color(0xFFFFB9C6), Color(0xFFFFD9B0), Color(0xFFFFF3B8), Color(0xFFBFF0D2), Color(0xFFB4DBFF), Color(0xFFD1C3FF))
             val sway = 3f * sin(t * 0.4f)
-            col.forEachIndexed { i, c ->
-                val d = a0 + (if (topRight) 24f else 14f) + i * 8f + sway
-                drawPath(Path().apply { moveTo(o.x, o.y); val p = at(o, u * 1.7f, d); val q = at(o, u * 1.7f, d + 8.6f); lineTo(p.x, p.y); lineTo(q.x, q.y); close() },
-                    Brush.radialGradient(listOf(c.copy(alpha = 0.75f), c.copy(alpha = 0.35f), c.copy(alpha = 0f)), o, u * 1.5f))
+            val n = 36; val from = a0 + (if (topRight) 30f else 16f) + sway; val span = 40f
+            for (i in 0 until n) {
+                val f = i / (n - 1f); val x = f * (col.size - 1); val k = x.toInt().coerceAtMost(col.size - 2)
+                val c = lerp(col[k], col[k + 1], x - k); val edge = sin(f * PI.toFloat()) // fades at both sides, so it reads as light, not as paint
+                drawArc(Brush.radialGradient(listOf(c.copy(alpha = 0.72f * edge), c.copy(alpha = 0.34f * edge), c.copy(alpha = 0f)), o, u * 1.35f), from + f * span, span / n + 0.15f, true, o - Offset(u * 1.35f, u * 1.35f), Size(u * 2.7f, u * 2.7f))
             }
         }
         SkinDeco.Waves -> {
@@ -195,7 +196,7 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
             // the invader marches in two frames
             val a = listOf("..x.....x..", "...x...x...", "..xxxxxxx..", ".xx.xxx.xx.", "xxxxxxxxxxx", "x.xxxxxxx.x", "x.x.....x.x", "...xx.xx...")
             val b = listOf("..x.....x..", "x..x...x..x", "x.xxxxxxx.x", "xxx.xxx.xxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..x.....x..", ".x.......x.")
-            val cell = floor(u * 0.052f); val rows = if (floor(t * 1.5f).toInt() % 2 == 0) a else b
+            val cell = floor(u * 0.040f); val rows = if (floor(t * 1.5f).toInt() % 2 == 0) a else b
             val ox = floor(w - 14.dp.toPx() - 11 * cell); val oy = floor(if (topRight) 16.dp.toPx() else h - 14.dp.toPx() - 8 * cell)
             rows.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> if (ch == 'x') drawRect(accent.copy(alpha = 0.9f), Offset(ox + x * cell, oy + y * cell), Size(cell, cell)) } }
         }
@@ -203,18 +204,18 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
             // the corner is cracked into facets, each tilting the light its own way
             val pts = listOf(at(o, u * 1.05f, a0), at(o, u * 0.78f, a0 + 20f), at(o, u * 1.02f, a0 + 43f), at(o, u * 0.7f, a0 + 66f), at(o, u * 0.98f, a0 + 90f))
             val hub = at(o, u * 0.36f, a0 + 48f)
-            val tint = listOf(Color(0xFFE8C3E4), Color(0xFFB9DEF4), Color(0xFFC9B8FF), Color(0xFFBDF3E6), Color(0xFFFFE9C0), Color(0xFFB9DEF4))
+            val tint = listOf(Color(0xFFE8C3E4), Color(0xFFB9DEF4), Color(0xFFC9B8FF), Color(0xFFA9E4F2), Color(0xFFB7A8FF), Color(0xFFB9DEF4))
             val ring = pts + o
             for (i in ring.indices) { val p = ring[i]; val q = ring[(i + 1) % ring.size]
                 val lit = 0.10f + 0.10f * (0.5f + 0.5f * sin(t * 0.7f + i * 1.9f))
-                drawPath(Path().apply { moveTo(hub.x, hub.y); lineTo(p.x, p.y); lineTo(q.x, q.y); close() }, Brush.linearGradient(listOf(tint[i].copy(alpha = lit * 1.8f), tint[i].copy(alpha = lit * 0.3f)), hub, q))
+                drawPath(Path().apply { moveTo(hub.x, hub.y); lineTo(p.x, p.y); lineTo(q.x, q.y); close() }, Brush.linearGradient(listOf(tint[i].copy(alpha = lit * 1.9f), tint[i].copy(alpha = lit * 0.25f)), hub, q))
                 drawLine(Color.White.copy(alpha = 0.34f), hub, p, 0.7f * dp); drawLine(Color.White.copy(alpha = 0.22f), p, q, 0.7f * dp) }
         }
         SkinDeco.None -> {}
     }
 }
 
-private fun DrawScope.sakura(o: Offset, r: Float, turn: Float, alpha: Float) {
+internal fun DrawScope.sakura(o: Offset, r: Float, turn: Float, alpha: Float) {
     for (i in 0 until 5) rotate(turn + i * 72f, o) {
         // a petal with a notched tip
         val p = Path().apply {
@@ -230,7 +231,7 @@ private fun DrawScope.sakura(o: Offset, r: Float, turn: Float, alpha: Float) {
     for (i in 0 until 5) { val e = at(o, r * 0.34f, turn + 36f + i * 72f); drawLine(Color(0x99D9557F), o, e, 0.7.dp.toPx()); drawCircle(Color(0xFFF7C948), r * 0.055f, e) }
 }
 
-private fun DrawScope.maple(r: Float, c: Color, alpha: Float) {
+internal fun DrawScope.maple(r: Float, c: Color, alpha: Float) {
     // half of a maple leaf, from the tip down to the stem; mirrored for the other half
     val half = listOf(0f to -1f, 0.13f to -0.70f, 0.30f to -0.78f, 0.25f to -0.36f, 0.46f to -0.56f, 0.53f to -0.42f, 0.86f to -0.48f, 0.74f to -0.24f, 0.88f to -0.14f, 0.50f to 0.14f, 0.54f to 0.30f, 0.06f to 0.24f)
     val p = Path().apply {

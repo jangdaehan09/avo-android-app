@@ -32,7 +32,7 @@ for th in graphite white halloween luxury retro cyber; do
   adb shell am force-stop $PKG
   adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme $th --ez still true > /dev/null
   sleep 14
-  adb shell input swipe 1064 1300 1064 420 500; sleep 3
+  for k in 1 2 3; do adb shell input swipe 1066 1350 1066 380 900; sleep 2; done
   adb exec-out screencap -p > "shots/scroll-$th.png"
 done
 # the animated home: a late shot after the opening has had time to play, plus frame timings

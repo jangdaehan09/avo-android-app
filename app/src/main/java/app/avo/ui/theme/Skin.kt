@@ -261,14 +261,14 @@ private fun DrawScope.skinDecoInside2(s: Skin, shape: androidx.compose.ui.graphi
                 drawLine(Color(0x55FFFFFF), Offset(o.x - ew / 2, o.y + 1.4f), Offset(o.x + ew / 2, o.y + 1.4f), 0.8f)
             }
         }
-        SkinDeco.Stars -> repeat(3) { i ->
+        SkinDeco.Stars -> if (h > 60.dp.toPx()) repeat(3) { i ->
             val r = Random(seed * 11 + i)
             val o = Offset(w * (0.55f + 0.4f * r.nextFloat()), h * (0.08f + 0.35f * r.nextFloat()))
             val tw = 0.5f + 0.5f * sin(t * (1.2f + r.nextFloat()) + i * 2f)
             drawCircle(Color(0xFFFAF1DC).copy(alpha = 0.25f + 0.6f * tw), 1.2f + 1.2f * r.nextFloat(), o)
             if (i == 0) { val L = 6f * tw; drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * tw), Offset(o.x - L, o.y), Offset(o.x + L, o.y), 0.8f); drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * tw), Offset(o.x, o.y - L), Offset(o.x, o.y + L), 0.8f) }
         }
-        SkinDeco.Snow -> repeat(5) { i ->
+        SkinDeco.Snow -> if (h > 60.dp.toPx()) repeat(5) { i ->
             val r = Random(seed * 13 + i)
             val sp = 14f + r.nextFloat() * 14f
             val y = ((t * sp + r.nextFloat() * h) % (h + 20f)) - 10f
@@ -319,12 +319,12 @@ private fun DrawScope.skinDecoInside2(s: Skin, shape: androidx.compose.ui.graphi
             val d = 4.dp.toPx()
             inset(d) { drawOutline(outline(shape), Color(0xFFDEB866).copy(alpha = 0.5f), style = Stroke(0.8f)) }
             // tiny diamonds on two corners
-            for (o in listOf(Offset(d * 2.6f, d * 2.6f), Offset(w - d * 2.6f, h - d * 2.6f))) {
+            if (h > 52.dp.toPx()) for (o in listOf(Offset(d * 2.6f, d * 2.6f), Offset(w - d * 2.6f, h - d * 2.6f))) {
                 val p = Path().apply { moveTo(o.x, o.y - 4f); lineTo(o.x + 4f, o.y); lineTo(o.x, o.y + 4f); lineTo(o.x - 4f, o.y); close() }
                 drawPath(p, Color(0xFFFADB90).copy(alpha = 0.7f))
             }
         }
-        SkinDeco.Crack -> crack(s, t, seed)
+        SkinDeco.Crack -> if (h > 60.dp.toPx()) crack(s, t, seed)
         else -> {}
     }
 }

@@ -235,6 +235,8 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
     var astraOn by remember { mutableStateOf(true) }
 
     CompositionLocalProvider(LocalClock provides clock, LocalIntro provides intro.asState()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val fit = homeFit(maxHeight)
     Screen(null, tab = Tab.Home, nav = nav, bottom = { AskPill(ask) { nav.go(Route.Voice) } }, backdrop = {
         // drifting light behind the glass, with a deep blue pool at the bottom like the widget reference
         Canvas(Modifier.fillMaxSize()) {
@@ -245,7 +247,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             glow(Color(0x24D8DCE2), w * (0.1f + 0.1f * cos(t * 0.15f)), h * (0.45f + 0.06f * sin(t * 0.13f)), w * 0.6f)
             glow(Color(0x3A1C3FA8), w * (0.5f + 0.2f * sin(t * 0.11f + 2f)), h * 1.02f, w * 0.9f)
             // a deep pool the orb sits in: the ribbons fall back around it, so the orb and its status lead the page
-            val oc = Offset(w / 2, 216.dp.toPx())
+            val oc = Offset(w / 2, 70.dp.toPx() + fit.stage.toPx() * 0.6f)
             scale(1f, 1.3f, oc) { drawCircle(Brush.radialGradient(listOf(Color(0xE6040506), Color(0xB3040506), Color(0x00040506)), oc, 235.dp.toPx()), 235.dp.toPx(), oc) }
         }
     }) {
@@ -269,7 +271,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
         // 2 · ASTRA stage, after the "Listening" phone: the chrome orb big and centred on a glow, HUD rings
         // turning around it, the status under it, a glass pill, then quick-ask chips
         Column(Modifier.fillMaxWidth().rise(1), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(232.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(fit.stage), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val t = clock.value
                     val c = center
@@ -277,10 +279,10 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     drawCircle(Brush.radialGradient(listOf(Color(0x40C9D2DC), Color(0x149DB4D6), Color.Transparent), c, size.height * 0.6f * pulse), size.height * 0.6f * pulse, c)
                     // an anamorphic streak of light behind the ball
                     scale(1f, 0.012f, c) { drawCircle(Brush.radialGradient(listOf(Color(0xB3E6EEF8), Color(0x40C9D8EC), Color.Transparent), c, 190.dp.toPx()), 190.dp.toPx(), c) }
-                    scale(1f, 0.16f, c + Offset(0f, 86.dp.toPx())) { drawCircle(Brush.radialGradient(listOf(Color(0xCC000000), Color.Transparent), c + Offset(0f, 86.dp.toPx()), 66.dp.toPx()), 66.dp.toPx(), c + Offset(0f, 86.dp.toPx())) }
-                    val r = size.height * 0.46f
+                    scale(1f, 0.16f, c + Offset(0f, fit.orb.toPx() * 0.465f)) { drawCircle(Brush.radialGradient(listOf(Color(0xCC000000), Color.Transparent), c + Offset(0f, fit.orb.toPx() * 0.465f), 66.dp.toPx()), 66.dp.toPx(), c + Offset(0f, fit.orb.toPx() * 0.465f)) }
+                    val r = fit.orb.toPx() * 0.58f
                     for ((k, tilt) in listOf(0 to -24f, 1 to 34f)) rotate(tilt, c) {
-                        val ow = 218.dp.toPx(); val oh = 57.dp.toPx()
+                        val ow = fit.orb.toPx() * 1.18f; val oh = ow * 0.26f
                         drawOval(Color(0x40FFFFFF), Offset(c.x - ow / 2, c.y - oh / 2), Size(ow, oh), style = Stroke(1.2f))
                         val a = t * (if (k == 0) 0.45f else -0.3f)
                         val sat = Offset(c.x + ow / 2 * cos(a), c.y + oh / 2 * sin(a))
@@ -296,7 +298,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                     // listening ripples
                     for (k in 0..2) { val p = ((t / 3f + k / 3f) % 1f); drawCircle(Color.White.copy(alpha = 0.10f * (1 - p)), r * (0.72f + 0.34f * p), c, style = Stroke(1.2f)) }
                 }
-                Orb(184.dp, thinking = running > 0, hud = false)
+                Orb(fit.orb, thinking = running > 0, hud = false)
             }
             Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = G.ink, style = ts(fontSize = 18.sp, fontWeight = FontWeight.SemiBold).copy(shadow = halo))
             Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 16.sp, shadow = halo))
@@ -425,6 +427,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
         }
         if (err != null && all.isEmpty()) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err, onRetry) }
         Spacer(Modifier.height(16.dp))
+    }
     }
     }
 }
