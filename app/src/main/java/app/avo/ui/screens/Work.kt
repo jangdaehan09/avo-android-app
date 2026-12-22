@@ -45,10 +45,11 @@ object WorkRuns {
 }
 
 @Composable
-fun NewWorkScreen(nav: Navigator) {
+fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
     val t = avo
     val scope = rememberCoroutineScope()
-    val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
+    // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
+    val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Router.canWork(it.key) } }
     var team by remember { mutableStateOf(ready.map { it.key }) }
     var title by remember { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
@@ -89,7 +90,7 @@ fun NewWorkScreen(nav: Navigator) {
     }
 }
 
-private enum class Mode { Auto, Team, Direct }
+internal enum class Mode { Auto, Team, Direct }
 
 @Composable
 fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
@@ -109,9 +110,6 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var openFile by remember { mutableStateOf<Made?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
-    val list = rememberLazyListState()
-    LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
-    val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     var sentDraft by androidx.compose.runtime.saveable.rememberSaveable(id) { mutableStateOf(false) }
 
     fun send() {
@@ -138,31 +136,58 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     // a request typed on the home ask bar arrives here and goes straight to ASTRA's pick
     LaunchedEffect(draft) { if (draft.isNotBlank() && !sentDraft) { sentDraft = true; text = draft; mode = Mode.Auto; send() } }
 
+    WorkRoom(
+        title = c.title, team = c.team, msgs = msgs, phase = phase, mode = mode, target = target,
+        onMode = { m, k -> mode = m; if (k != null) target = k }, text = text, onText = { text = it }, onSend = ::send, onStop = { run.stop() },
+        onBack = { nav.back() }, onOpen = { openFile = it }, onMenu = { menuFor = it },
+        onRunPlan = { p -> run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, onCancelPlan = { run.phase.value = WorkPhase.Idle },
+        invite = { p -> InviteWorkCard(p, { run.handoffText() }) { run.pasteAnswer(p.agent, it) } },
+    )
+    when (confirm) {
+        "image" -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null })
+        "search" -> Confirm("웹 검색을 쓸까요?", "AI가 인터넷에서 최신 자료를 찾아 출처와 함께 답해요. 보통 답보다 비용이 조금 더 들어요.", "검색하기", { send() }, { confirm = null })
+    }
+    openFile?.let { f -> FileSheet(f) { openFile = null } }
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
+}
+
+/** The work room itself, with no data loading: the real screen and the debug demo both draw it. */
+@Composable
+internal fun WorkRoom(
+    title: String, team: List<String>, msgs: List<Message>, phase: WorkPhase, mode: Mode, target: String?,
+    onMode: (Mode, String?) -> Unit, text: String, onText: (String) -> Unit, onSend: () -> Unit, onStop: () -> Unit,
+    onBack: () -> Unit, onOpen: (Made) -> Unit, onMenu: (Message) -> Unit,
+    onRunPlan: (WorkPhase.PlanReady) -> Unit, onCancelPlan: () -> Unit, invite: @Composable (WorkPhase.Waiting) -> Unit,
+) {
+    val t = avo
+    val list = rememberLazyListState()
+    LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
+    val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     GlassStage {
-    Screen(c.title, onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() }, actions = {
-        Row(Modifier.padding(end = 8.dp)) { c.team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp).rise(1 + i)) { AgentFace(k, 28.dp, ring = busy && ((phase as? WorkPhase.Doing)?.agent ?: (phase as? WorkPhase.Waiting)?.agent) == k) } } }
+    Screen(title, onBack = onBack, scroll = false, backdrop = { GlassBackdrop() }, actions = {
+        Row(Modifier.padding(end = 8.dp)) { team.take(4).forEachIndexed { i, k -> Box(Modifier.offset(x = (-8 * i).dp).rise(1 + i)) { AgentFace(k, 28.dp, ring = busy && ((phase as? WorkPhase.Doing)?.agent ?: (phase as? WorkPhase.Waiting)?.agent) == k) } } }
     }, bottom = {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).rise(4)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GlassChip("ASTRA가 배정", mode == Mode.Auto, { mode = Mode.Auto })
-                GlassChip("함께 만들기", mode == Mode.Team, { mode = Mode.Team })
-                c.team.forEach { k -> GlassChip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { mode = Mode.Direct; target = k }, leading = { AgentFace(k, 18.dp) }) }
+                GlassChip("ASTRA가 배정", mode == Mode.Auto, { onMode(Mode.Auto, null) })
+                GlassChip("함께 만들기", mode == Mode.Team, { onMode(Mode.Team, null) })
+                team.forEach { k -> GlassChip(Agents.get(k)?.name ?: k, mode == Mode.Direct && target == k, { onMode(Mode.Direct, k) }, leading = { AgentFace(k, 18.dp) }) }
             }
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassField(text, { text = it }, when (mode) {
+                GlassField(text, onText, when (mode) {
                     Mode.Auto -> "무엇을 할까요? 잘하는 AI에게 맡길게요"
                     Mode.Team -> "함께 만들 것: 예) 2048 같은 퍼즐 게임"
                     Mode.Direct -> "${Agents.get(target ?: "")?.name}에게 시키기"
                 }, Modifier.weight(1f), singleLine = false)
                 Spacer(Modifier.width(8.dp))
-                if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { run.stop() }, tint = t.err)
-                else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", ::send, solid = text.isNotBlank())
+                if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", onStop, tint = t.err)
+                else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", onSend, solid = text.isNotBlank())
             }
         }
     }) {
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (msgs.isEmpty()) item { Empty("무엇이든 시켜 보세요", "그림은 Gemini, 코드는 Claude처럼 ASTRA가 잘하는 AI에게 맡겨요. ‘함께 만들기’는 여러 AI가 나눠서 만들어요.") }
-            items(msgs.filter { it.status != "waiting" }, key = { it.id }) { m -> WorkBubble(m, { menuFor = m }) { openFile = it } }
+            items(msgs.filter { it.status != "waiting" }, key = { it.id }) { m -> WorkBubble(m, { onMenu(m) }, onOpen) }
             item {
                 when (val p = phase) {
                     is WorkPhase.Doing -> GlassCard(Modifier.fillMaxWidth().popIn("doing"), 3, pad = 12.dp) {
@@ -178,11 +203,11 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
                         Text("AI ${p.plan.map { it.agent }.distinct().size}개가 ${p.plan.size}단계로 만들어요. 예상 약 ${"%,.0f".format(p.estKrw)}원이 각 회사 계정에 청구돼요.",
                             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            GlassBtn("진행", { run.phase.value = WorkPhase.Idle; run.runPlan(p.plan, p.goal) }, Modifier.weight(1f), kind = Kind.Accent)
-                            GlassBtn("취소", { run.phase.value = WorkPhase.Idle }, Modifier.weight(1f), kind = Kind.Quiet)
+                            GlassBtn("진행", { onRunPlan(p) }, Modifier.weight(1f), kind = Kind.Accent)
+                            GlassBtn("취소", onCancelPlan, Modifier.weight(1f), kind = Kind.Quiet)
                         }
                     }
-                    is WorkPhase.Waiting -> InviteWorkCard(run, p)
+                    is WorkPhase.Waiting -> invite(p)
                     is WorkPhase.Failed -> ErrorNote("${p.agent?.let { (Agents.get(it)?.name ?: it) + ": " } ?: ""}${p.error}")
                     WorkPhase.Idle -> {}
                 }
@@ -191,17 +216,11 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
         }
     }
     }
-    when (confirm) {
-        "image" -> Confirm("이미지를 만들까요?", "이미지 한 장에 약 55원이 그 AI 회사 계정에 청구돼요.", "만들기", { send() }, { confirm = null })
-        "search" -> Confirm("웹 검색을 쓸까요?", "AI가 인터넷에서 최신 자료를 찾아 출처와 함께 답해요. 보통 답보다 비용이 조금 더 들어요.", "검색하기", { send() }, { confirm = null })
-    }
-    openFile?.let { f -> FileSheet(f) { openFile = null } }
-    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
 /** An invited AI's turn: it answers through its own room link, or the user copies the job over and pastes the result back. */
 @Composable
-private fun InviteWorkCard(run: WorkRun, p: WorkPhase.Waiting) {
+internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     var text by remember(p.agent, p.task) { mutableStateOf("") }
@@ -215,10 +234,10 @@ private fun InviteWorkCard(run: WorkRun, p: WorkPhase.Waiting) {
         }
         Text("$name 에게 초대 링크를 다시 열어 달라고 하면 일을 받아 가서 결과를 직접 보내요. 링크를 못 여는 AI라면 아래 내용을 붙여 넣고 나온 답을 여기에 넣어 주세요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        GlassBtn(if (copied) "복사했어요" else "할 일 복사", { clip.setText(androidx.compose.ui.text.AnnotatedString(run.handoffText())); copied = true },
+        GlassBtn(if (copied) "복사했어요" else "할 일 복사", { clip.setText(androidx.compose.ui.text.AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 결과 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("결과 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("결과 넣기", { onPaste(text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
 }
 

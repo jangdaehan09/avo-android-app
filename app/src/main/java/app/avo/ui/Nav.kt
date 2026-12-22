@@ -55,6 +55,8 @@ class Navigator(start: Route) {
 
 @Composable
 fun AvoRoot(preview: String? = null) {
+    // debug builds only: filled demo rooms for screenshots (preview is always null in release; see MainActivity)
+    if (app.avo.BuildConfig.DEBUG && preview?.startsWith("demo-") == true) { RoomDemo(preview); return }
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
     val nav = remember { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
     // signed in from the email's button: leave the login screens

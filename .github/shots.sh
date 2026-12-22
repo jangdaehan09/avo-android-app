@@ -23,33 +23,29 @@ shot() { # name route theme wait
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
 adb logcat -c
-for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
-  shot "home-$th" home $th 14
+# r6-d2: the room screens, filled with the debug-only demo data (RoomDemo.kt), in six themes
+for th in graphite white midnight christmas cyber retro; do
+  for r in demo-debate demo-debate-wait demo-debate-done demo-work demo-work-plan demo-chat; do
+    shot "$r-$th" $r $th 9
+  done
 done
-for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork tools; do
-  shot "$r" $r midnight 10
+for th in graphite white; do
+  for r in demo-result demo-work-invite demo-debate-stance demo-new demo-newwork demo-newchat; do
+    shot "$r-$th" $r $th 9
+  done
 done
-# the other screens in the default graphite glass, and two in a light theme
-for r in login otp new agents agent history memory settings usage newchat newwork; do
-  shot "$r-graphite" $r graphite 10
+for th in stone halloween; do
+  for r in demo-debate-done demo-work; do shot "$r-$th" $r $th 9; done
 done
-for r in settings agent; do
-  shot "$r-white" $r white 10
-done
-# the animated home: a late shot after the opening has had time to play, plus frame timings
-shot home-graphite-late home graphite 45
-# the living theme effects, with motion on, after they've had time to build up (snow drifts, leaf carpets); last, in case motion is too much for the emulator
-live() { # name theme wait
+live() { # name route theme wait
   alive || { echo "EMULATOR GONE before $1" >> shots/focus.txt; return; }
   adb shell am force-stop $PKG
-  adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme "$2" --ez still false > /dev/null
-  sleep "$3"
+  adb shell am start -n $PKG/app.avo.MainActivity --es route "$2" --es theme "$3" --ez still false > /dev/null
+  sleep "$4"
   adb exec-out screencap -p > "shots/$1.png"
-  alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
-for th in christmas graphite white stone midnight halloween summer spring autumn nature cyber retro luxury fracture; do
-  live "fx-$th" $th 25
-done
+live live-demo-chat-graphite demo-chat graphite 12
+live live-demo-debate-christmas demo-debate christmas 12
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
 timeout 30 adb logcat -d -b crash > shots/crash.txt
 timeout 30 adb logcat -d | grep -E "AndroidRuntime|app.avo|FATAL" | tail -300 > shots/log.txt

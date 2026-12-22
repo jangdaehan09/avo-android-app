@@ -71,11 +71,12 @@ object Runs {
 fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.detail()}" } ?: (e.message ?: e.javaClass.simpleName)
 
 @Composable
-fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
+fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String, demoReady: List<String>? = null) {
     val t = avo
     val scope = rememberCoroutineScope()
     var topic by remember { mutableStateOf(initialTopic) }
-    val ready = remember { Agents.ALL.filter { Agents.isReady(it.key) } }
+    // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
+    val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Agents.isReady(it.key) } }
     var team by remember { mutableStateOf(ready.take(3).map { it.key }) }
     var rounds by remember { mutableIntStateOf(Prefs.defaultRounds) }
     var project by remember { mutableStateOf(projectId) }
@@ -172,14 +173,11 @@ private enum class View(val label: String) { Timeline("타임라인"), ByAgent("
 
 @Composable
 fun DebateScreen(nav: Navigator, id: String) {
-    val t = avo
     val scope = rememberCoroutineScope()
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var run by remember { mutableStateOf(Runs.existing(id)) }
     var history by remember { mutableStateOf<List<Message>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
-    var view by remember { mutableStateOf(View.Timeline) }
-    var note by remember { mutableStateOf("") }
     var askStop by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     var askResume by remember { mutableStateOf(false) }
@@ -194,40 +192,78 @@ fun DebateScreen(nav: Navigator, id: String) {
     val msgs = live ?: history
     val phase = run?.phase?.collectAsStateWithLifecycle()?.value ?: Phase.Idle
     val spent = run?.spentKrw?.collectAsStateWithLifecycle()?.value ?: 0.0
+    val c = conv
+    val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
+    val footer = when {
+        phase is Phase.Done || (c?.status == "done" && run == null) -> DebateFooter.Result
+        running -> DebateFooter.Interject
+        c != null && c.status != "done" -> DebateFooter.Resume
+        else -> DebateFooter.None
+    }
+    DebateRoom(
+        title = c?.title ?: "토론", topic = c?.topic, team = c?.team.orEmpty(), msgs = msgs, phase = phase, spent = spent, footer = footer,
+        onBack = { nav.back() }, onStop = { askStop = true }, onResult = { nav.swap(Route.Result(id)) },
+        onInterject = { run?.interject(it) },
+        onResume = {
+            // a paid call, so it asks first like "토론 시작" does (unless the user turned the check off)
+            c?.let { cc -> if (Prefs.confirmPaid && DebateRun.estimateKrw(cc.team, cc.rounds) > 0.0) askResume = true
+                else { val r = Runs.debate(cc); run = r; r.start(resume = true) } }
+        },
+        onMenu = { menuFor = it }, err = err, onRetry = { err = null; reload++ },
+        paste = run?.let { r -> @Composable { p: Phase.Waiting -> PasteCard(p, { r.handoffText(p.agent, p.round) }) { r.pasteAnswer(p.agent, it) } } },
+    )
+
+    if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
+    if (askStop) Confirm("토론을 멈출까요?", "지금까지 나온 말은 저장돼요. 결론은 쓰지 않아요.", "멈추기", { askStop = false; run?.stop() }, { askStop = false }, danger = true)
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
+    if (askResume) c?.let { cc ->
+        Confirm("이어서 진행할까요?", "남은 라운드를 이어서 해요. 예상 약 ${"%,.0f".format(DebateRun.estimateKrw(cc.team, cc.rounds))}원까지 각 AI 회사 계정에 청구될 수 있어요.",
+            "진행", { askResume = false; val r = Runs.debate(cc); run = r; r.start(resume = true) }, { askResume = false })
+    }
+}
+
+internal enum class DebateFooter { Result, Interject, Resume, None }
+
+/** The debate room itself, with no data loading: the real screen and the debug demo both draw it. */
+@Composable
+internal fun DebateRoom(
+    title: String, topic: String?, team: List<String>, msgs: List<Message>, phase: Phase, spent: Double, footer: DebateFooter,
+    onBack: () -> Unit, onStop: () -> Unit, onResult: () -> Unit, onInterject: (String) -> Unit, onResume: () -> Unit,
+    onMenu: (Message) -> Unit, err: String? = null, onRetry: () -> Unit = {},
+    paste: (@Composable (Phase.Waiting) -> Unit)? = null, startView: Int = 0,
+) {
+    val t = avo
+    var view by remember { mutableStateOf(View.entries[startView]) }
+    var note by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty() && view == View.Timeline) list.animateScrollToItem(msgs.size - 1) }
-    val c = conv
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
 
     GlassStage {
-    Screen(c?.title ?: "토론", onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() }, actions = {
-        if (running) GlassKey(Icons.Rounded.Stop, "중단", { askStop = true }, tint = t.err)
+    Screen(title, onBack = onBack, scroll = false, backdrop = { GlassBackdrop() }, actions = {
+        if (running) GlassKey(Icons.Rounded.Stop, "중단", onStop, tint = t.err)
     }, bottom = {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            when {
-                phase is Phase.Done || (c?.status == "done" && run == null) ->
-                    GlassBtn("ASTRA 결론 보기", { nav.swap(Route.Result(id)) }, Modifier.fillMaxWidth(), kind = Kind.Accent)
-                running -> Row(verticalAlignment = Alignment.CenterVertically) {
+            when (footer) {
+                DebateFooter.Result -> GlassBtn("ASTRA 결론 보기", onResult, Modifier.fillMaxWidth(), kind = Kind.Accent)
+                DebateFooter.Interject -> Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassField(note, { note = it }, "끼어들기: 모든 AI가 다음 차례부터 봐요", Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { run?.interject(note.trim()); note = "" } }, solid = note.isNotBlank())
+                    GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (note.isNotBlank()) { onInterject(note.trim()); note = "" } }, solid = note.isNotBlank())
                 }
-                c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
-                    // a paid call, so it asks first like "토론 시작" does (unless the user turned the check off)
-                    if (Prefs.confirmPaid && DebateRun.estimateKrw(c.team, c.rounds) > 0.0) askResume = true
-                    else { val r = Runs.debate(c); run = r; r.start(resume = true) }
-                }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
+                DebateFooter.Resume -> GlassBtn("이어서 진행 (유료 호출)", onResume, Modifier.fillMaxWidth(), kind = Kind.Quiet)
+                DebateFooter.None -> {}
             }
         }
     }) {
         PhaseBar(phase, spent)
-        if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
-        if (err != null) ErrorNote(err!!) { err = null; reload++ }
+        if (phase is Phase.Waiting) paste?.invoke(phase)
+        if (err != null) ErrorNote(err) { onRetry() }
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
             View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(done, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
+                items(done, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
                 item { Spacer(Modifier.height(12.dp)) }
             }
             View.ByAgent -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,7 +272,7 @@ fun DebateScreen(nav: Navigator, id: String) {
                     item(key = "h$who") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         AgentFace(who, 28.dp); Text("  ${Agents.get(who)?.name ?: if (who == "astra") "ASTRA" else who}", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                         Tag("${ms.size}", t.muted) } }
-                    items(ms, key = { it.id }) { m -> Bubble(m, showHead = false) { menuFor = m } }
+                    items(ms, key = { it.id }) { m -> Bubble(m, showHead = false) { onMenu(m) } }
                 }
             }
             View.Stance -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -245,20 +281,12 @@ fun DebateScreen(nav: Navigator, id: String) {
                     if (ms.isNotEmpty()) {
                         item(key = "s$label") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Tag(label, stanceColor(k)); Text("  ${ms.size}개 발언", color = t.muted, style = MaterialTheme.typography.labelMedium) } }
-                        items(ms, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
+                        items(ms, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
                     }
                 }
             }
         }
     }
-    }
-
-    if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
-    if (askStop) Confirm("토론을 멈출까요?", "지금까지 나온 말은 저장돼요. 결론은 쓰지 않아요.", "멈추기", { askStop = false; run?.stop() }, { askStop = false }, danger = true)
-    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
-    if (askResume) c?.let { cc ->
-        Confirm("이어서 진행할까요?", "남은 라운드를 이어서 해요. 예상 약 ${"%,.0f".format(DebateRun.estimateKrw(cc.team, cc.rounds))}원까지 각 AI 회사 계정에 청구될 수 있어요.",
-            "진행", { askResume = false; val r = Runs.debate(cc); run = r; r.start(resume = true) }, { askResume = false })
     }
 }
 
@@ -293,7 +321,7 @@ private fun PhaseBar(p: Phase, spent: Double) {
 }
 
 @Composable
-private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
+internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = LocalClipboardManager.current
     var text by remember(p.agent, p.round) { mutableStateOf("") }
@@ -303,10 +331,10 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
         Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(p.agent, 30.dp, ring = true); Text("  $name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall) }
         Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${josa(name, "이", "가")} 직접 보내면 자동으로 들어와요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
+        GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("답 넣기", { onPaste(text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
 }
 
@@ -401,15 +429,16 @@ fun MessageMenu(m: Message, onClose: () -> Unit) {
 }
 
 @Composable
-fun ResultScreen(nav: Navigator, id: String) {
+fun ResultScreen(nav: Navigator, id: String, demo: Conversation? = null) {
     val t = avo
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var conv by remember { mutableStateOf<Conversation?>(null) }
+    // demo: debug demo only, a made-up conclusion instead of one loaded from the server
+    var conv by remember { mutableStateOf(demo) }
     var err by remember { mutableStateOf<String?>(null) }
     var savedNote by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) { if (demo == null) runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
     val c = conv
     val k = c?.conclusion
     fun list(key: String) = (k?.get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()

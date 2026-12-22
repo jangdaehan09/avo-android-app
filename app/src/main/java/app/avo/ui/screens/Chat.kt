@@ -42,10 +42,11 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 @Composable
-fun NewChatScreen(nav: Navigator) {
+fun NewChatScreen(nav: Navigator, demoReady: List<String>? = null) {
     val t = avo
     val scope = rememberCoroutineScope()
-    val ready = remember { Agents.ALL.filter { Secrets.apiKey(it.key) != null } }
+    // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
+    val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Secrets.apiKey(it.key) != null } }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {
@@ -73,11 +74,9 @@ fun NewChatScreen(nav: Navigator) {
 
 @Composable
 fun ChatScreen(nav: Navigator, id: String) {
-    val t = avo
     val scope = rememberCoroutineScope()
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
@@ -85,22 +84,34 @@ fun ChatScreen(nav: Navigator, id: String) {
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
     val busy = r?.busy?.collectAsStateWithLifecycle()?.value ?: false
     val cerr = r?.error?.collectAsStateWithLifecycle()?.value
+    ChatRoom(who = r?.conv?.team?.firstOrNull(), msgs = msgs, busy = busy, ready = r != null, chatErr = cerr, err = err,
+        onRetry = { err = null; reload++ }, onBack = { nav.back() }, onSend = { r?.send(it) }, onStop = { r?.stop() }, onMenu = { menuFor = it })
+    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
+}
+
+/** The 1:1 chat itself, with no data loading: the real screen and the debug demo both draw it. */
+@Composable
+internal fun ChatRoom(
+    who: String?, msgs: List<Message>, busy: Boolean, ready: Boolean, chatErr: String?, err: String?,
+    onRetry: () -> Unit, onBack: () -> Unit, onSend: (String) -> Unit, onStop: () -> Unit, onMenu: (Message) -> Unit,
+) {
+    val t = avo
+    var text by remember { mutableStateOf("") }
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
-    val who = r?.conv?.team?.firstOrNull()
     GlassStage {
-    Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() },
+    Screen(who?.let { Agents.get(it)?.name } ?: "대화", onBack = onBack, scroll = false, backdrop = { GlassBackdrop() },
         actions = { who?.let { Box(Modifier.rise(1)) { AgentFace(it, 34.dp, ring = busy) } } }, bottom = {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically) {
             GlassField(text, { text = it }, "메시지", Modifier.weight(1f), singleLine = false)
             Spacer(Modifier.width(8.dp))
-            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", { r?.stop() }, tint = t.err)
-            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { r?.send(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = r != null)
+            if (busy) GlassKey(Icons.Rounded.Stop, "멈춤", onStop, tint = t.err)
+            else GlassKey(Icons.AutoMirrored.Rounded.Send, "보내기", { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }, solid = text.isNotBlank(), enabled = ready)
         }
     }) {
-        if (err != null) ErrorNote(err!!) { err = null; reload++ }
+        if (err != null) ErrorNote(err) { onRetry() }
         LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(msgs, key = { it.id }) { m -> Bubble(m) { menuFor = m } }
+            items(msgs, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
             item {
                 if (busy) Row(Modifier.popIn("typing"), verticalAlignment = Alignment.CenterVertically) {
                     who?.let { AgentFace(it, 28.dp) }
@@ -109,13 +120,12 @@ fun ChatScreen(nav: Navigator, id: String) {
                         Text("  답을 쓰는 중", color = t.muted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
-                if (cerr != null) ErrorNote(cerr)
+                if (chatErr != null) ErrorNote(chatErr)
                 if (msgs.isEmpty() && !busy) Box(Modifier.rise(1)) { Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.") }
             }
         }
     }
     }
-    menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
 }
 
 /** Speak a question, the chosen AI answers, and the phone reads it aloud. Uses the phone's own speech engines. */
