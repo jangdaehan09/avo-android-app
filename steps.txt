@@ -1,0 +1,312 @@
+[16:27:26] [t2] ===== ONBOARDING / LOGIN / OTP =====
+[16:27:54] [t2] PASS first run opens onboarding {"texts": ["ASTRA", "a:vo", "여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.", "intelligence, in motion.", "GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지 한 주제로 묶어 보세요.", "다음"]}
+[16:27:55] [t2] PASS first run theme is white {"theme": "white"}
+[16:28:16] [t2] PASS onboarding: hardware Back goes to page 1 {}
+[16:28:31] [t2] PASS onboarding page 3 has the theme grid {}
+[16:29:22] [t2] scroll_to '미드나잇' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[16:29:32] [t2] PASS onboarding 이전 goes to page 2 {}
+[16:29:39] [t2] PASS onboarding 시작하기 found {}
+[16:29:50] [t2] PASS onboarding ends on login and remembers it {"pref": "true"}
+[16:30:13] [t2] PASS relaunch skips onboarding {"texts": ["ASTRA", "a:vo", "intelligence, in motion.", "로그인", "이메일로 로그인 링크를 보내 드려요. 비밀번호는 없어요.", "you@example.com", "로그인 메일 받기"]}
+[16:30:13] [t2] FAIL relaunch keeps the onboarding theme {"got": "white"}
+[16:30:13] [t2] PASS login: email field {}
+[16:30:39] [t2] PASS login: button disabled for 'abc' {}
+[16:31:14] [t2] PASS login: button enabled for abc@example.com {}
+[16:31:24] [t2] PASS login: Back leaves the app (root screen) {}
+[16:31:50] [t2] PASS login: expired mail link is explained {"texts": ["ASTRA", "a:vo", "intelligence, in motion.", "로그인", "이메일로 로그인 링크를 보내 드려요. 비밀번호는 없어요.", "you@example.com", "로그인 메일 받기", "로그인 링크가 만료됐어요. 새로 받아 주세요."]}
+[16:32:06] [t2] PASS otp: code field {}
+[16:32:15] [t2] PASS otp: letters are dropped {"got": ["1", "2", "3", "4"]}
+[16:32:28] [t2] PASS otp: wrong code -> message with tries left, boxes cleared, no crash {"texts": ["뒤로", "메일 확인", "이 폰에서 메일을 열고 ‘Sign in’ 버튼을 누르세요", "you@example.com 로 보냈어요. 버튼을 누르면 a:vo가 열리면서 바로 로그인돼요. 메일 안에 6자리 코드가 있다면 아래에 넣어도 돼요.", "코드가 맞지 않거나 만료됐어요 (4번 남음)", "메일 다시 받기 (31초)", "메일이 안 오면 스팸함을 확인해 주세요."]}
+[16:32:29] [t2] ===== SETTINGS CONTROLS (graphite) =====
+[16:32:48] [t2] PASS settings-graphite: effects switch found and on {"found": true}
+[16:32:53] [t2] PASS settings-graphite: effects switch turns off {"pref": "false"}
+[16:32:58] [t2] PASS settings-graphite: effects back on shows level chips {"pref": "true"}
+[16:33:00] [t2] PASS settings-graphite: chip 은은하게 found {}
+[16:33:02] [t2] PASS settings-graphite: chip 은은하게 stores fxLevel=0 {"got": "0"}
+[16:33:05] [t2] PASS settings-graphite: chip 가득 found {}
+[16:33:07] [t2] PASS settings-graphite: chip 가득 stores fxLevel=2 {"got": "2"}
+[16:33:09] [t2] PASS settings-graphite: chip 보통 found {}
+[16:33:12] [t2] PASS settings-graphite: chip 보통 stores fxLevel=1 {"got": "1"}
+[16:33:14] [t2] PASS settings-graphite: switch 움직임 줄이기 found {}
+[16:33:20] dump failed (1): 
+[16:33:44] [t2] PASS settings-graphite: switch 움직임 줄이기 flips {"pref": "false", "before": true}
+[16:33:51] [t2] PASS settings-graphite: row 움직임 줄이기 tap flips back {"pref": "true"}
+[16:33:53] [t2] PASS settings-graphite: switch 진동 found {}
+[16:33:57] [t2] PASS settings-graphite: switch 진동 flips {"pref": "false", "before": true}
+[16:34:03] [t2] PASS settings-graphite: row 진동 tap flips back {"pref": "true"}
+[16:34:05] [t2] PASS settings-graphite: text size slider found {"n": 1}
+[16:34:09] [t2] FAIL settings-graphite: text size max -> 130% {"got": ["글자 크기"], "pref": "1.3"}
+[16:34:15] [t2] FAIL settings-graphite: text size min -> 85% {"got": ["글자 크기"], "pref": "0.85"}
+[16:34:21] [t2] FAIL settings-graphite: text size 105% reads 105 {"got": ["글자 크기"], "pref": "1.05"}
+[16:34:27] [t2] FAIL settings-graphite: text size back to 100% {"got": ["글자 크기"], "pref": "1.0"}
+[16:35:10] [t2] PASS settings-graphite: rounds slider found {}
+[16:35:14] [t2] FAIL settings-graphite: rounds max -> 5 {"pref": "5"}
+[16:35:18] [t2] FAIL settings-graphite: rounds min -> 1 {"pref": "1"}
+[16:35:22] [t2] FAIL settings-graphite: rounds mid -> 3 {"pref": "3"}
+[16:35:36] [t2] PASS settings-graphite: wait slider found {}
+[16:35:40] [t2] FAIL settings-graphite: wait max -> 120초 {"got": ["응답 대기"], "pref": "120"}
+[16:35:44] [t2] FAIL settings-graphite: wait min -> 15초 {"got": ["응답 대기"], "pref": "15"}
+[16:36:01] [t2] PASS settings-graphite: prefs survive force-stop {"changed": [], "before": {"fx": "true", "fxLevel": "1", "haptics": "true", "textScale": "1.0", "rounds": "3", "wait": "120"}}
+[16:36:04] [t2] PASS settings-graphite: haptics switch shows stored value after relaunch {}
+[16:36:54] [t2] scroll_to '응답 대기' gave up, seen at y=[None, None, None, None, None, None, None, None, 1962]
+[16:36:57] [t2] FAIL settings-graphite: relaunch shows rounds/wait {"got": ["기본 라운드", "3라운드", "응답 대기"]}
+[16:38:06] [t2] PASS settings-graphite: reduce-motion off survives relaunch {"pref": "false"}
+[16:38:37] [t2] PASS settings-graphite: reduce-motion on survives relaunch {"pref": "true"}
+[16:38:37] [t2] ===== SETTINGS CONTROLS (white) =====
+[16:38:56] [t2] PASS settings-white: effects switch found and on {"found": true}
+[16:39:01] [t2] PASS settings-white: effects switch turns off {"pref": "false"}
+[16:39:06] [t2] PASS settings-white: effects back on shows level chips {"pref": "true"}
+[16:39:08] [t2] PASS settings-white: chip 은은하게 found {}
+[16:39:10] [t2] PASS settings-white: chip 은은하게 stores fxLevel=0 {"got": "0"}
+[16:39:12] [t2] PASS settings-white: chip 가득 found {}
+[16:39:15] [t2] PASS settings-white: chip 가득 stores fxLevel=2 {"got": "2"}
+[16:39:17] [t2] PASS settings-white: chip 보통 found {}
+[16:39:19] [t2] PASS settings-white: chip 보통 stores fxLevel=1 {"got": "1"}
+[16:39:22] [t2] PASS settings-white: switch 움직임 줄이기 found {}
+[16:39:27] dump failed (1): 
+[16:39:31] dump failed (2): 
+[16:39:35] dump failed (3): 
+[16:39:40] dump failed (4): 
+[16:39:41] !!! no readable screen, pid=9448 topResumedActivity=ActivityRecord{f379af5 u0 app.avo.debug/app.avo.MainActivity t18} ResumedActivity: ActivityRecord{f379af5 u0 app.avo.debug/app.avo.MainActivi
+[16:39:49] [t2] PASS settings-white: switch 움직임 줄이기 flips {"pref": "false", "before": true}
+[16:39:55] [t2] PASS settings-white: row 움직임 줄이기 tap flips back {"pref": "true"}
+[16:39:57] [t2] PASS settings-white: switch 진동 found {}
+[16:40:02] [t2] PASS settings-white: switch 진동 flips {"pref": "false", "before": true}
+[16:40:06] [t2] PASS settings-white: row 진동 tap flips back {"pref": "true"}
+[16:40:08] [t2] PASS settings-white: text size slider found {"n": 1}
+[16:40:13] [t2] FAIL settings-white: text size max -> 130% {"got": ["글자 크기"], "pref": "1.3"}
+[16:40:19] [t2] FAIL settings-white: text size min -> 85% {"got": ["글자 크기"], "pref": "0.85"}
+[16:40:25] [t2] FAIL settings-white: text size 105% reads 105 {"got": ["글자 크기"], "pref": "1.05"}
+[16:40:31] [t2] FAIL settings-white: text size back to 100% {"got": ["글자 크기"], "pref": "1.0"}
+[16:40:39] [t2] PASS settings-white: rounds slider found {}
+[16:40:43] [t2] FAIL settings-white: rounds max -> 5 {"pref": "5"}
+[16:40:47] [t2] FAIL settings-white: rounds min -> 1 {"pref": "5"}
+[16:40:51] [t2] FAIL settings-white: rounds mid -> 3 {"pref": "3"}
+[16:40:59] [t2] PASS settings-white: wait slider found {}
+[16:41:03] [t2] FAIL settings-white: wait max -> 120초 {"got": ["응답 대기"], "pref": "120"}
+[16:41:07] [t2] FAIL settings-white: wait min -> 15초 {"got": ["응답 대기"], "pref": "120"}
+[16:41:23] [t2] PASS settings-white: prefs survive force-stop {"changed": [], "before": {"fx": "true", "fxLevel": "1", "haptics": "true", "textScale": "1.0", "rounds": "3", "wait": "120"}}
+[16:41:25] [t2] PASS settings-white: haptics switch shows stored value after relaunch {}
+[16:41:33] [t2] FAIL settings-white: relaunch shows rounds/wait {"got": ["기본 라운드", "3라운드", "응답 대기"]}
+[16:42:14] dump failed (1): 
+[16:42:40] [t2] PASS settings-white: reduce-motion off survives relaunch {"pref": "false"}
+[16:43:10] [t2] PASS settings-white: reduce-motion on survives relaunch {"pref": "true"}
+[16:43:10] [t2] ===== USAGE / TOOLS / MEMORY =====
+[16:43:29] [t2] PASS usage-graphite: cost-confirm switch found on {}
+[16:43:31] [t2] PASS usage-graphite: cost-confirm off stored {"pref": "false"}
+[16:43:33] [t2] PASS usage-graphite: cap slider found {}
+[16:43:38] [t2] FAIL usage-graphite: cap max -> 300,000원 {"pref": "300000"}
+[16:43:42] [t2] FAIL usage-graphite: cap min -> 5,000원 {"pref": "5000", "got": ["한도 5,000원 중 0% · 실제 청구는 각 회사 콘솔에서 확인하세요", "한도", "월 한도"]}
+[16:43:59] [t2] FAIL usage-graphite: relaunch keeps cap and cost-confirm {"got": ["한도 5,000원 중 0% · 실제 청구는 각 회사 콘솔에서 확인하세요", "한도", "월 한도"]}
+[16:45:03] [t2] scroll_to '사용량과 월 한도' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[16:45:06] [t2] FAIL usage-graphite: settings row shows the cap {"got": null}
+[16:45:24] [t2] PASS usage-white: cost-confirm switch found on {}
+[16:45:27] [t2] PASS usage-white: cost-confirm off stored {"pref": "false"}
+[16:45:29] [t2] PASS usage-white: cap slider found {}
+[16:45:33] [t2] FAIL usage-white: cap max -> 300,000원 {"pref": "300000"}
+[16:45:37] [t2] FAIL usage-white: cap min -> 5,000원 {"pref": "5000", "got": ["한도 5,000원 중 0% · 실제 청구는 각 회사 콘솔에서 확인하세요", "한도", "월 한도"]}
+[16:45:53] [t2] FAIL usage-white: relaunch keeps cap and cost-confirm {"got": ["한도 5,000원 중 0% · 실제 청구는 각 회사 콘솔에서 확인하세요", "한도", "월 한도"]}
+[16:46:26] [t2] PASS usage-white: settings row shows the cap {"got": "사용량과 월 한도 한도 5,000원"}
+[16:46:45] [t2] PASS tools-graphite: 웹 검색 chip 끄기 found {}
+[16:46:48] [t2] PASS tools-graphite: 웹 검색 -> 끄기 stored {"got": "off"}
+[16:46:50] [t2] PASS tools-graphite: 웹 검색 status tag shows 꺼짐 {}
+[16:46:52] [t2] PASS tools-graphite: 이미지 만들기 chip 허용 found {}
+[16:46:55] [t2] PASS tools-graphite: 이미지 만들기 -> 허용 stored {"got": "allow"}
+[16:46:57] [t2] PASS tools-graphite: 이미지 만들기 status tag shows 허용 {}
+[16:46:59] [t2] PASS tools-graphite: 파일 만들기 chip 끄기 found {}
+[16:47:01] [t2] PASS tools-graphite: 파일 만들기 -> 끄기 stored {"got": "off"}
+[16:47:03] [t2] PASS tools-graphite: 파일 만들기 status tag shows 꺼짐 {}
+[16:47:05] [t2] PASS tools-graphite: 게임·웹 미리보기 chip 끄기 found {}
+[16:47:08] [t2] PASS tools-graphite: 게임·웹 미리보기 -> 끄기 stored {"got": "off"}
+[16:47:10] [t2] PASS tools-graphite: 게임·웹 미리보기 status tag shows 꺼짐 {}
+[16:47:12] [t2] PASS tools-graphite: 웹 검색 chip 매번 묻기 found {}
+[16:47:14] [t2] PASS tools-graphite: 웹 검색 -> 매번 묻기 stored {"got": "ask"}
+[16:47:17] [t2] PASS tools-graphite: 웹 검색 status tag shows 매번 묻기 {}
+[16:47:31] [t2] PASS tools-graphite: choices survive relaunch {"want": {"search": "ask", "image": "allow", "files": "off", "run": "off"}, "got": {"search": "ask", "image": "allow", "files": "off", "run": "off"}}
+[16:47:50] [t2] PASS tools-christmas: 웹 검색 chip 끄기 found {}
+[16:47:53] [t2] PASS tools-christmas: 웹 검색 -> 끄기 stored {"got": "off"}
+[16:47:55] [t2] PASS tools-christmas: 웹 검색 status tag shows 꺼짐 {}
+[16:47:57] [t2] PASS tools-christmas: 이미지 만들기 chip 허용 found {}
+[16:47:59] [t2] PASS tools-christmas: 이미지 만들기 -> 허용 stored {"got": "allow"}
+[16:48:01] [t2] PASS tools-christmas: 이미지 만들기 status tag shows 허용 {}
+[16:48:03] [t2] PASS tools-christmas: 파일 만들기 chip 끄기 found {}
+[16:48:06] [t2] PASS tools-christmas: 파일 만들기 -> 끄기 stored {"got": "off"}
+[16:48:08] [t2] PASS tools-christmas: 파일 만들기 status tag shows 꺼짐 {}
+[16:48:10] [t2] PASS tools-christmas: 게임·웹 미리보기 chip 끄기 found {}
+[16:48:12] [t2] PASS tools-christmas: 게임·웹 미리보기 -> 끄기 stored {"got": "off"}
+[16:48:15] [t2] PASS tools-christmas: 게임·웹 미리보기 status tag shows 꺼짐 {}
+[16:48:17] [t2] PASS tools-christmas: 웹 검색 chip 매번 묻기 found {}
+[16:48:19] [t2] PASS tools-christmas: 웹 검색 -> 매번 묻기 stored {"got": "ask"}
+[16:48:21] [t2] PASS tools-christmas: 웹 검색 status tag shows 매번 묻기 {}
+[16:48:36] [t2] PASS tools-christmas: choices survive relaunch {"want": {"search": "ask", "image": "allow", "files": "off", "run": "off"}, "got": {"search": "ask", "image": "allow", "files": "off", "run": "off"}}
+[16:48:54] [t2] PASS memory: switch found on {}
+[16:48:57] [t2] PASS memory: off stored {"pref": "false"}
+[16:49:13] [t2] PASS memory: off survives relaunch {}
+[16:49:15] [t2] PASS memory: add field found {}
+[16:49:27] [t2] PASS memory: + key found {}
+[16:49:36] [t2] PASS memory: add while signed out shows an error, text kept {"texts": ["뒤로", "기억", "기억 쓰기", "ASTRA가 토론에서 기억할 점을 제안해요. 승인한 것만 남아요.", "short", "추가", "문제가 생겼어요", "HTTP 401 · 다시 로그인해 주세요", "다시 시도"]}
+[16:49:36] [t2] ===== STUDIO =====
+[16:49:52] [t2] PASS studio: opening does not switch theme {"got": "white"}
+[16:50:11] [t2] PASS studio: base chip 크리스마스 found {}
+[16:50:14] [t2] PASS studio: base pick stores stBase and switches to studio {"p": {"stBase": "christmas", "theme": "studio"}}
+[16:50:16] [t2] FAIL studio: accent swatches found {"n": 0}
+[16:50:34] [t2] PASS studio: radius slider found {}
+[16:50:38] [t2] FAIL studio: radius max -> 32 {"pref": "32"}
+[16:50:40] [t2] PASS studio: radius min -> 0 {"pref": "0"}
+[16:50:50] [t2] PASS studio: effect chip 눈 found {}
+[16:50:53] [t2] PASS studio: effect 눈 stores Snow {"got": "Snow"}
+[16:51:44] [t2] scroll_to '프리즘' gave up, seen at y=[1917, 1917, 1917, 1917, 1917, 1917, 1917, 1917, 1917]
+[16:51:47] [t2] FAIL studio: effect chip 프리즘 found {}
+[16:51:49] [t2] PASS studio: effect chip 없음 found {}
+[16:51:52] [t2] PASS studio: effect 없음 stores None {"got": "None"}
+[16:51:54] [t2] PASS studio: effect chip 별 found {}
+[16:51:57] [t2] PASS studio: effect 별 stores Stars {"got": "Stars"}
+[16:52:12] [t2] PASS studio: values survive relaunch {"before": {"stBase": "christmas", "stAccent": "4292775767", "stRadius": "16", "stFx": "Stars", "theme": "studio"}, "after": {"stBase": "christmas", "stAccent": "4292775767", "stRadius": "16", "stFx": "Stars", "theme": "studio"}}
+[16:52:37] [t2] scroll_to '모서리 · 16' gave up, seen at y=[None, None, None, None]
+[16:52:40] [t2] FAIL studio: radius label shows stored value after relaunch {}
+[16:53:19] [t2] PASS studio graphite base: home alive {}
+[16:53:19] [t2] ===== AI CONNECTIONS =====
+[16:53:38] [t2] PASS agents: summary 00 / 11 {"got": ["/ 11"]}
+[16:53:54] [t2] PASS agents: card GPT found {}
+[16:54:00] [t2] PASS agents: GPT opens its page {"got": "GPT"}
+[16:54:02] [t2] PASS agents: GPT page has 3 tabs {}
+[16:54:10] [t2] PASS agents: Back from GPT returns to AI {"got": "AI"}
+[16:54:26] [t2] PASS agents: card Gemini found {}
+[16:54:32] [t2] PASS agents: Gemini opens its page {"got": "Gemini"}
+[16:54:34] [t2] PASS agents: Gemini page has 3 tabs {}
+[16:54:42] [t2] PASS agents: Back from Gemini returns to AI {"got": "AI"}
+[16:54:58] [t2] PASS agents: card Claude found {}
+[16:55:04] [t2] PASS agents: Claude opens its page {"got": "Claude"}
+[16:55:06] [t2] PASS agents: Claude page has 3 tabs {}
+[16:55:15] [t2] PASS agents: Back from Claude returns to AI {"got": "AI"}
+[16:55:31] [t2] PASS agents: card Grok found {}
+[16:55:37] [t2] PASS agents: Grok opens its page {"got": "Grok"}
+[16:55:39] [t2] PASS agents: Grok page has 3 tabs {}
+[16:55:47] [t2] PASS agents: Back from Grok returns to AI {"got": "AI"}
+[16:56:03] [t2] PASS agents: card DeepSeek found {}
+[16:56:09] [t2] PASS agents: DeepSeek opens its page {"got": "DeepSeek"}
+[16:56:11] [t2] PASS agents: DeepSeek page has 3 tabs {}
+[16:56:20] [t2] PASS agents: Back from DeepSeek returns to AI {"got": "AI"}
+[16:56:36] [t2] PASS agents: card 피클 found {}
+[16:56:42] [t2] PASS agents: 피클 opens its page {"got": "피클"}
+[16:56:44] [t2] PASS agents: 피클 page has 3 tabs {}
+[16:56:52] [t2] PASS agents: Back from 피클 returns to AI {"got": "AI"}
+[16:57:25] [t2] PASS agents: card 클로드 듀엣 found {}
+[16:57:31] [t2] PASS agents: 클로드 듀엣 opens its page {"got": "클로드 듀엣"}
+[16:57:33] [t2] PASS agents: 클로드 듀엣 page has 3 tabs {}
+[16:57:41] [t2] PASS agents: Back from 클로드 듀엣 returns to AI {"got": "AI"}
+[16:58:25] [t2] PASS agents: card 닷 found {}
+[16:58:31] [t2] PASS agents: 닷 opens its page {"got": "닷"}
+[16:58:33] [t2] PASS agents: 닷 page has 3 tabs {}
+[16:58:41] [t2] PASS agents: Back from 닷 returns to AI {"got": "AI"}
+[16:59:03] [t2] PASS agents: card 그록봇 found {}
+[16:59:09] [t2] PASS agents: 그록봇 opens its page {"got": "그록봇"}
+[16:59:11] [t2] PASS agents: 그록봇 page has 3 tabs {}
+[16:59:20] [t2] PASS agents: Back from 그록봇 returns to AI {"got": "AI"}
+[16:59:59] [t2] PASS agents: card 클릭 found {}
+[17:00:05] [t2] PASS agents: 클릭 opens its page {"got": "클릭"}
+[17:00:07] [t2] PASS agents: 클릭 page has 3 tabs {}
+[17:00:15] [t2] PASS agents: Back from 클릭 returns to AI {"got": "AI"}
+[17:00:59] [t2] PASS agents: card 뮤즈 found {}
+[17:01:05] [t2] PASS agents: 뮤즈 opens its page {"got": "뮤즈"}
+[17:01:07] [t2] PASS agents: 뮤즈 page has 3 tabs {}
+[17:01:15] [t2] PASS agents: Back from 뮤즈 returns to AI {"got": "AI"}
+[17:01:40] [t2] PASS claude: verify disabled with empty key {}
+[17:01:56] [t2] PASS claude: verify enabled after typing {}
+[17:02:04] [t2] PASS claude: wrong prefix message {"got": ["API 키", "Anthropic API 키", "Anthropic 키는 보통 sk-ant-로 시작해요", "키 발급 페이지 열기", "키 확인 (무료)"]}
+[17:02:28] [t2] PASS gemini AIza: hint mentions AIza and AQ. {"got": ["AIza… 또는 AQ.…"]}
+[17:02:49] [t2] PASS gemini AIza: verify enabled {}
+[17:02:56] [t2] PASS gemini AIza: not rejected by a prefix rule {"got": ["API 키", "초대 링크", "초대 프롬프트", "Google Gemini API 키", "••••••••••", "키가 맞지 않거나 권한이 없어요 (HTTP 400)", "키 발급 페이지 열기", "키 확인 (무료)"]}
+[17:02:56] [t2] PASS gemini AIza: bad key gets a plain message {"got": ["API 키", "Google Gemini API 키", "키가 맞지 않거나 권한이 없어요 (HTTP 400)", "키 발급 페이지 열기", "키 확인 (무료)"]}
+[17:03:21] [t2] PASS gemini AQ.F: hint mentions AIza and AQ. {"got": ["AIza… 또는 AQ.…"]}
+[17:03:41] [t2] PASS gemini AQ.F: verify enabled {}
+[17:03:48] [t2] PASS gemini AQ.F: not rejected by a prefix rule {"got": ["API 키", "초대 링크", "초대 프롬프트", "Google Gemini API 키", "•••••••••", "키가 맞지 않거나 권한이 없어요 (HTTP 401)", "키 발급 페이지 열기", "키 확인 (무료)"]}
+[17:03:48] [t2] PASS gemini AQ.F: bad key gets a plain message {"got": ["API 키", "Google Gemini API 키", "키가 맞지 않거나 권한이 없어요 (HTTP 401)", "키 발급 페이지 열기", "키 확인 (무료)"]}
+[17:04:13] [t2] PASS pickle: provider chip Google Gemini found {}
+[17:04:17] [t2] PASS pickle: section title follows the provider {"got": ["API 키", "Google Gemini API 키"]}
+[17:04:23] [t2] PASS pickle: switching provider updates the hint {}
+[17:04:48] [t2] PASS grok: invite tab found {}
+[17:04:53] [t2] PASS grok: make-link button {}
+[17:05:04] [t2] PASS grok: make-link signed out -> error, stays on page {"texts": ["도발적 관점", "연결 안 됨", "API 키", "초대 링크", "초대 프롬프트", "링크 하나로 Grok를 토론방에 들여요. Grok 앱에 링크를 보내면, 링크를 열어 토론을 읽고 답 링크를 열어 답을 보내요. 링크를 못 여는 AI는 답만 써 주고, 그 답을 토론 화면에 붙여 넣으면 돼요.", "초대 링크 만들기", "HTTP 401 · 다시 로그인해 주세요"]}
+[17:05:11] [t2] PASS grok: make-prompt button {}
+[17:05:20] [t2] PASS grok: make-prompt signed out -> error {"texts": ["도발적 관점", "연결 안 됨", "API 키", "초대 링크", "초대 프롬프트", "초대 프롬프트를 Grok에게 붙여 넣으면 토론방에 들어와요. 차례가 오면 그 AI가 직접 답을 보내거나, 내가 답을 붙여 넣어요.", "초대 프롬프트 만들기", "HTTP 401 · 다시 로그인해 주세요"]}
+[17:05:27] [t2] PASS grok: back to API tab {}
+[17:05:36] [t2] PASS grok: Back returns to AI {"got": "AI"}
+[17:06:14] [t2] PASS gpt: console link opens browser and Back returns {"got": "GPT"}
+[17:06:14] [t2] ===== HISTORY / PROJECTS / VOICE =====
+[17:06:36] [t2] PASS history: chip 토론 found {}
+[17:06:41] [t2] PASS history: chip 대화 found {}
+[17:06:46] [t2] PASS history: chip 작업 found {}
+[17:06:51] [t2] FAIL history: chip ★ found {}
+[17:06:53] [t2] PASS history: chip 전체 found {}
+[17:06:58] [t2] PASS history: search field {}
+[17:07:13] [t2] PASS history: search signed out -> message, no crash {"texts": ["뒤로", "기록", "프로젝트", "zz", "전체", "토론", "대화", "작업", "즐겨찾기", "문제가 생겼어요", "HTTP 401 · 다시 로그인해 주세요", "다시 시도"]}
+[17:07:29] [t2] PASS projects: + key {}
+[17:07:34] [t2] PASS projects: dialog with 만들기 disabled while empty {}
+[17:07:42] [t2] PASS projects: 만들기 enabled after a name {}
+[17:07:44] [t2] PASS projects: 7 colour dots, 48dp tall and 34dp+ wide {"sizes": [[107, 132], [107, 132], [107, 132], [107, 132], [107, 132], [107, 132], [132, 132]]}
+[17:07:54] [t2] PASS projects: failed save shows an error {"texts": ["뒤로", "프로젝트", "새 프로젝트", "관련 토론과 기억을 한곳에 묶어요.", "문제가 생겼어요", "HTTP 401 · 다시 로그인해 주세요", "다시 시도"]}
+[17:08:00] [t2] PASS projects: typed name kept after a failed save {}
+[17:08:06] [t2] PASS projects: 취소 closes the dialog {}
+[17:08:35] [t2] PASS voice: no AI -> empty state with 연결 button {}
+[17:08:36] [t2] ===== BACK PATHS =====
+[17:09:01] [t2] PASS back settings->테마: opens 테마 {"got": "테마"}
+[17:09:07] [t2] PASS back settings->테마: Back returns to 설정 {"got": "설정"}
+[17:09:32] [t2] PASS back settings->테마 스튜디오: opens 테마 스튜디오 {"got": "테마 스튜디오"}
+[17:09:38] [t2] PASS back settings->테마 스튜디오: Back returns to 설정 {"got": "설정"}
+[17:10:43] [t2] PASS back settings->도구: opens 도구 {"got": "도구"}
+[17:10:49] [t2] PASS back settings->도구: Back returns to 설정 {"got": "설정"}
+[17:11:56] [t2] scroll_to '사용량과 월 한도' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:11:59] [t2] FAIL back settings->사용량과 월 한도: control found {}
+[17:12:47] [t2] PASS back settings->ASTRA 두뇌: opens AI {"got": "AI"}
+[17:12:53] [t2] PASS back settings->ASTRA 두뇌: Back returns to 설정 {"got": "설정"}
+[17:13:18] [t2] PASS back agents->Gemini: opens Gemini {"got": "Gemini"}
+[17:13:25] [t2] PASS back agents->Gemini: Back returns to AI {"got": "AI"}
+[17:13:50] [t2] PASS back agents->피클: opens 피클 {"got": "피클"}
+[17:13:56] [t2] PASS back agents->피클: Back returns to AI {"got": "AI"}
+[17:14:21] [t2] PASS back history->프로젝트: opens 프로젝트 {"got": "프로젝트"}
+[17:14:27] [t2] PASS back history->프로젝트: Back returns to 기록 {"got": "기록"}
+[17:15:01] [t2] PASS back voice->AI 연결하기: opens AI {"got": "AI"}
+[17:15:12] [t2] PASS back voice->AI 연결하기: Back returns to 음성 {"got": "음성"}
+[17:15:40] [t2] PASS back projects->새 프로젝트: dialog opens {"got": "?"}
+[17:15:46] [t2] PASS back projects->새 프로젝트: Back returns to 프로젝트 {"got": "프로젝트"}
+[17:16:07] dump failed (1): 
+[17:16:10] dump failed (2): 
+[17:16:35] dump failed (1): 
+[17:16:38] dump failed (2): 
+[17:16:43] [t2] PASS tabs 설정→AI then Back: home {"ai": "AI", "after_back": "좋은 저녁이에요"}
+[17:16:45] dump failed (1): 
+[17:16:49] dump failed (2): 
+[17:17:49] [t2] scroll_to '테마' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:17:52] [t2] ===== ALL 14 THEMES =====
+[17:19:15] [t2] scroll_to '그래파이트' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:19:18] [t2] FAIL theme graphite: tile '그래파이트' found {}
+[17:20:22] [t2] scroll_to '화이트' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:20:25] [t2] FAIL theme white: tile '화이트' found {}
+[17:21:30] [t2] scroll_to '스톤' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:21:33] [t2] FAIL theme stone: tile '스톤' found {}
+[17:22:38] [t2] scroll_to '미드나잇' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:22:41] [t2] FAIL theme midnight: tile '미드나잇' found {}
+[17:23:45] [t2] scroll_to '크리스마스' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:23:48] [t2] FAIL theme christmas: tile '크리스마스' found {}
+[17:24:53] [t2] scroll_to '할로윈' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:24:56] [t2] FAIL theme halloween: tile '할로윈' found {}
+[17:26:01] [t2] scroll_to '여름' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:26:04] [t2] FAIL theme summer: tile '여름' found {}
+[17:27:07] [t2] scroll_to '봄' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:27:10] [t2] FAIL theme spring: tile '봄' found {}
+[17:28:15] [t2] scroll_to '가을' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:28:18] [t2] FAIL theme autumn: tile '가을' found {}
+[17:29:25] [t2] scroll_to '자연' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:29:28] [t2] FAIL theme nature: tile '자연' found {}
+[17:30:33] [t2] scroll_to '사이버' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:30:36] [t2] FAIL theme cyber: tile '사이버' found {}
+[17:31:42] [t2] scroll_to '레트로' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:31:45] [t2] FAIL theme retro: tile '레트로' found {}
+[17:32:50] [t2] scroll_to '럭셔리' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:32:53] [t2] FAIL theme luxury: tile '럭셔리' found {}
+[17:33:58] [t2] scroll_to '균열' gave up, seen at y=[None, None, None, None, None, None, None, None, None]
+[17:34:01] [t2] FAIL theme fracture: tile '균열' found {}
+[17:35:06] [t2] scroll_to '스튜디오 테마' gave up, seen at y=[2215, 2169, 2133, 2096, 2048, 1905, 1905, 1905, 1905]
+[17:35:09] [t2] FAIL themes: studio card found {}
+[17:35:09] [t2] DONE, 49 failed checks: ['relaunch keeps the onboarding theme', 'settings-graphite: text size max -> 130%', 'settings-graphite: text size min -> 85%', 'settings-graphite: text size 105% reads 105', 'settings-graphite: text size back to 100%', 'settings-graphite: rounds max -> 5', 'settings-graphite: rounds min -> 1', 'settings-graphite: rounds mid -> 3', 'settings-graphite: wait max -> 120초', 'settings-graphite: wait min -> 15초', 'settings-graphite: relaunch shows rounds/wait', 'settings-white: text size max -> 130%', 'settings-white: text size min -> 85%', 'settings-white: text size 105% reads 105', 'settings-white: text size back to 100%', 'settings-white: rounds max -> 5', 'settings-white: rounds min -> 1', 'settings-white: rounds mid -> 3', 'settings-white: wait max -> 120초', 'settings-white: wait min -> 15초', 'settings-white: relaunch shows rounds/wait', 'usage-graphite: cap max -> 300,000원', 'usage-graphite: cap min -> 5,000원', 'usage-graphite: relaunch keeps cap and cost-confirm', 'usage-graphite: settings row shows the cap', 'usage-white: cap max -> 300,000원', 'usage-white: cap min -> 5,000원', 'usage-white: relaunch keeps cap and cost-confirm', 'studio: accent swatches found', 'studio: radius max -> 32', 'studio: effect chip 프리즘 found', 'studio: radius label shows stored value after relaunch', 'history: chip ★ found', 'back settings->사용량과 월 한도: control found', "theme graphite: tile '그래파이트' found", "theme white: tile '화이트' found", "theme stone: tile '스톤' found", "theme midnight: tile '미드나잇' found", "theme christmas: tile '크리스마스' found", "theme halloween: tile '할로윈' found", "theme summer: tile '여름' found", "theme spring: tile '봄' found", "theme autumn: tile '가을' found", "theme nature: tile '자연' found", "theme cyber: tile '사이버' found", "theme retro: tile '레트로' found", "theme luxury: tile '럭셔리' found", "theme fracture: tile '균열' found", 'themes: studio card found']

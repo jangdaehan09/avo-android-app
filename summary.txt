@@ -1,0 +1,50 @@
+FAILS 49
+relaunch keeps the onboarding theme
+settings-graphite: text size max -> 130%
+settings-graphite: text size min -> 85%
+settings-graphite: text size 105% reads 105
+settings-graphite: text size back to 100%
+settings-graphite: rounds max -> 5
+settings-graphite: rounds min -> 1
+settings-graphite: rounds mid -> 3
+settings-graphite: wait max -> 120초
+settings-graphite: wait min -> 15초
+settings-graphite: relaunch shows rounds/wait
+settings-white: text size max -> 130%
+settings-white: text size min -> 85%
+settings-white: text size 105% reads 105
+settings-white: text size back to 100%
+settings-white: rounds max -> 5
+settings-white: rounds min -> 1
+settings-white: rounds mid -> 3
+settings-white: wait max -> 120초
+settings-white: wait min -> 15초
+settings-white: relaunch shows rounds/wait
+usage-graphite: cap max -> 300,000원
+usage-graphite: cap min -> 5,000원
+usage-graphite: relaunch keeps cap and cost-confirm
+usage-graphite: settings row shows the cap
+usage-white: cap max -> 300,000원
+usage-white: cap min -> 5,000원
+usage-white: relaunch keeps cap and cost-confirm
+studio: accent swatches found
+studio: radius max -> 32
+studio: effect chip 프리즘 found
+studio: radius label shows stored value after relaunch
+history: chip ★ found
+back settings->사용량과 월 한도: control found
+theme graphite: tile '그래파이트' found
+theme white: tile '화이트' found
+theme stone: tile '스톤' found
+theme midnight: tile '미드나잇' found
+theme christmas: tile '크리스마스' found
+theme halloween: tile '할로윈' found
+theme summer: tile '여름' found
+theme spring: tile '봄' found
+theme autumn: tile '가을' found
+theme nature: tile '자연' found
+theme cyber: tile '사이버' found
+theme retro: tile '레트로' found
+theme luxury: tile '럭셔리' found
+theme fracture: tile '균열' found
+themes: studio card found
