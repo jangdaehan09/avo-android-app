@@ -1,0 +1,5 @@
+LAUNCHER SHOT: 42642 bytes, state=device
+  mCurrentFocus=Window{742c646 u0 app.avo.debug/app.avo.MainActivity}
+  mCurrentFocus=Window{a51d21b u0 app.avo.debug/app.avo.MainActivity}
+  mCurrentFocus=Window{58eee8d u0 app.avo.debug/app.avo.MainActivity}
+  mCurrentFocus=Window{bfd8db5 u0 app.avo.debug/app.avo.MainActivity}
