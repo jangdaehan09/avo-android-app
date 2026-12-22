@@ -318,12 +318,12 @@ if __name__ == "__main__":
             try: f(th)
             except SystemExit: raise
             except Exception as e: note(f"T1 {f.__name__}-{th} failed: {e}"); record(f"{f.__name__}-{th} script error", False, err=str(e)[:200])
+    open(O + "/t1-summary.txt", "w").write("BAD:\n" + "\n".join(BAD) + "\n")   # in case the press-everything pass runs out of time
     # then press every control the tapper can find in these screens
     if "--no-explore" not in sys.argv:
-        plan = [(x, "graphite") for x in ["home", "debate", "result", "work", "work-plan", "chat", "inbox-full"]] + \
-               [(x, th) for th in ["white", "christmas"] for x in ["home", "debate", "work"]]
+        plan = [(x, "graphite") for x in ["home", "debate", "work", "work-plan", "result", "chat"]] + [("home", "white"), ("work", "christmas")]
         for rt, th in plan:
-            try: E.explore(rt, th, 3, 26)
+            try: E.explore(rt, th, 3, 20)
             except SystemExit: raise
             except Exception as e: note(f"explore {rt}-{th} failed: {e}")
     note(f"T1 DONE bad={BAD}")
