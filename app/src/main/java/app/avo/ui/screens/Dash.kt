@@ -126,6 +126,8 @@ fun DrawScope.liquidEdge(radius: Float, t: Float) {
         Offset(1.5f, 1.5f), Size(w - 3f, h - 3f), CornerRadius(radius - 1.5f), style = Stroke(1.5f))
 }
 
+private val HomeSmoke = Color(0xE60C0D10)
+
 /** Frosted glass: milky top, clear bottom, a bright diagonal rim, and a band of light that sweeps across now and then. */
 @Composable
 private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean = false): Modifier {
@@ -133,9 +135,8 @@ private fun Modifier.glass(radius: Dp = 22.dp, seed: Int = 0, pressed: Boolean =
     val clock = LocalClock.current
     return this
         .clip(shape)
-        .background(app.avo.ui.GlassSmoke)
-        // a second layer of smoke: the chrome ribbons in the photo are brighter than any text, so they must not show through it
-        .background(Color(0x700A0B0E))
+        // dense smoke: the chrome ribbons in the photo are brighter than any text, so only a ghost of them may show through
+        .background(HomeSmoke)
         .background(Brush.verticalGradient(listOf(Color(if (pressed) 0x26FFFFFF else 0x16FFFFFF), Color(0x08FFFFFF), Color(0x10000000))))
         .drawWithContent {
             drawRect(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent), endY = size.height * 0.3f))
@@ -244,7 +245,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             glow(Color(0x24D8DCE2), w * (0.1f + 0.1f * cos(t * 0.15f)), h * (0.45f + 0.06f * sin(t * 0.13f)), w * 0.6f)
             glow(Color(0x3A1C3FA8), w * (0.5f + 0.2f * sin(t * 0.11f + 2f)), h * 1.02f, w * 0.9f)
             // a deep pool the orb sits in: the ribbons fall back around it, so the orb and its status lead the page
-            val oc = Offset(w / 2, 200.dp.toPx())
+            val oc = Offset(w / 2, 216.dp.toPx())
             scale(1f, 1.3f, oc) { drawCircle(Brush.radialGradient(listOf(Color(0xE6040506), Color(0xB3040506), Color(0x00040506)), oc, 235.dp.toPx()), 235.dp.toPx(), oc) }
         }
     }) {
@@ -268,13 +269,24 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
         // 2 · ASTRA stage, after the "Listening" phone: the chrome orb big and centred on a glow, HUD rings
         // turning around it, the status under it, a glass pill, then quick-ask chips
         Column(Modifier.fillMaxWidth().rise(1), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.fillMaxWidth().height(196.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(232.dp), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val t = clock.value
                     val c = center
                     val pulse = 1f + 0.06f * sin(t * (if (running > 0) 2.4f else 1.1f))
-                    drawCircle(Brush.radialGradient(listOf(Color(0x40C9D2DC), Color(0x149DB4D6), Color.Transparent), c, size.height * 0.62f * pulse), size.height * 0.62f * pulse, c)
-                    val r = size.height * 0.54f
+                    drawCircle(Brush.radialGradient(listOf(Color(0x40C9D2DC), Color(0x149DB4D6), Color.Transparent), c, size.height * 0.6f * pulse), size.height * 0.6f * pulse, c)
+                    // an anamorphic streak of light behind the ball
+                    scale(1f, 0.012f, c) { drawCircle(Brush.radialGradient(listOf(Color(0xB3E6EEF8), Color(0x40C9D8EC), Color.Transparent), c, 190.dp.toPx()), 190.dp.toPx(), c) }
+                    scale(1f, 0.16f, c + Offset(0f, 86.dp.toPx())) { drawCircle(Brush.radialGradient(listOf(Color(0xCC000000), Color.Transparent), c + Offset(0f, 86.dp.toPx()), 66.dp.toPx()), 66.dp.toPx(), c + Offset(0f, 86.dp.toPx())) }
+                    val r = size.height * 0.46f
+                    for ((k, tilt) in listOf(0 to -24f, 1 to 34f)) rotate(tilt, c) {
+                        val ow = 218.dp.toPx(); val oh = 57.dp.toPx()
+                        drawOval(Color(0x40FFFFFF), Offset(c.x - ow / 2, c.y - oh / 2), Size(ow, oh), style = Stroke(1.2f))
+                        val a = t * (if (k == 0) 0.45f else -0.3f)
+                        val sat = Offset(c.x + ow / 2 * cos(a), c.y + oh / 2 * sin(a))
+                        val sc = if (k == 0) Color(0xFFDE8F57) else Color.White
+                        drawCircle(sc.copy(alpha = 0.3f), 9f, sat); drawCircle(sc, 4f, sat)
+                    }
                     rotate(t * 7f, c) { for (k in 0 until 4) drawArc(Color(0x55FFFFFF), k * 90f + 12f, 46f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(1.2f)) }
                     rotate(-t * 12f, c) {
                         val r1 = r - 4f
@@ -282,15 +294,15 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                             drawLine(Color(if (i % 6 == 0) 0x55FFFFFF else 0x22FFFFFF), c + Offset(cos(a) * r1, sin(a) * r1), c + Offset(cos(a) * (r1 - l), sin(a) * (r1 - l)), 1f) }
                     }
                     // listening ripples
-                    for (k in 0..2) { val p = ((t / 3f + k / 3f) % 1f); drawCircle(Color.White.copy(alpha = 0.10f * (1 - p)), r * (0.55f + 0.5f * p), c, style = Stroke(1.2f)) }
+                    for (k in 0..2) { val p = ((t / 3f + k / 3f) % 1f); drawCircle(Color.White.copy(alpha = 0.10f * (1 - p)), r * (0.72f + 0.34f * p), c, style = Stroke(1.2f)) }
                 }
-                Orb(184.dp, thinking = running > 0)
+                Orb(184.dp, thinking = running > 0, hud = false)
             }
             Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = G.ink, style = ts(fontSize = 18.sp, fontWeight = FontWeight.SemiBold).copy(shadow = halo))
             Text("intelligence, in motion.", color = G.ink2, style = serif.copy(fontSize = 16.sp, shadow = halo))
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).rise(2), horizontalArrangement = Arrangement.Center) {
-            Row(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(app.avo.ui.GlassSmoke).background(Color(0x1FFFFFFF)).drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }
+            Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(50)).background(HomeSmoke).background(Color(0x1FFFFFFF)).drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }
                 .clickable { nav.go(Route.NewWork) }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFFE6B55D), modifier = Modifier.size(16.dp))
                 Text("  맞는 AI 자동 배정", color = G.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
@@ -304,7 +316,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEach { q ->
                     Box(Modifier.heightIn(min = 48.dp).clickable(remember { MutableInteractionSource() }, null) { ask(q) }, contentAlignment = Alignment.Center) {
-                        Text(q, color = G.ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(app.avo.ui.GlassSmoke).background(Color(0x12FFFFFF))
+                        Text(q, color = G.ink, fontSize = 12.sp, maxLines = 1, modifier = Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(50)).background(HomeSmoke).background(Color(0x12FFFFFF))
                             .drawWithContent { drawContent(); liquidEdge(size.height / 2, clock.value) }.wrapContentHeight().padding(horizontal = 14.dp, vertical = 9.dp))
                     }
                 }
@@ -367,7 +379,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF))
                 .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = G.faint, fontSize = 10.sp)
+                    Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = G.ink2, fontSize = 11.sp)
                     Text(last?.title ?: "첫 토론을 열어 보세요", color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 PillButton(if (last != null) "이어 하기" else "시작", small = true) { if (last != null) nav.go(convRoute(last)) else nav.go(Route.NewDebate()) }
@@ -389,7 +401,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                             }
                             Spacer(Modifier.weight(1f))
                             Text(m.first, color = G.ink, fontSize = 15.sp)
-                            Text(m.second, color = G.faint, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(m.second, color = G.ink2, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -406,7 +418,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
                 Knob(18.dp, lit = sub.startsWith("진행"), phase = i.toFloat())
                 Column(Modifier.weight(1f).padding(start = 16.dp)) {
                     Text(title, color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(sub, color = G.faint, fontSize = 10.sp, maxLines = 1)
+                    Text(sub, color = G.ink2, fontSize = 11.sp, maxLines = 1)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = G.faint)
             }
@@ -419,9 +431,9 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
 
 @Composable
 private fun Section(title: String, more: String?, i: Int, onMore: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = G.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        if (more != null) Text(more, color = G.faint, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onMore))
+        if (more != null) Text(more, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }
 
@@ -532,8 +544,8 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     Row(
         Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp).fillMaxWidth().height(56.dp).rise(16)
             .clip(shape)
-            .background(Color(0xB016171A))
-            .background(Brush.verticalGradient(listOf(Color(0x36FFFFFF), Color(0x0AFFFFFF))))
+            .background(HomeSmoke)
+            .background(Brush.verticalGradient(listOf(Color(0x2EFFFFFF), Color(0x0AFFFFFF))))
             .drawWithContent {
                 drawContent()
                 liquidEdge(size.height / 2, clock.value)
@@ -549,12 +561,12 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             Orb(30.dp)
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.faint, fontSize = 14.sp)
+            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.ink2, fontSize = 14.sp)
             BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(color = G.ink, fontSize = 14.sp),
                 cursorBrush = SolidColor(G.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
         }
-        Box(Modifier.size(40.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Mic, "음성", tint = G.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
             Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                 .clip(CircleShape).background(Brush.verticalGradient(listOf(G.silverHi, G.silverMid))), contentAlignment = Alignment.Center) {
