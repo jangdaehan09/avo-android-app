@@ -86,6 +86,12 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     var busy by remember { mutableStateOf(false) }
     var web by remember { mutableStateOf(Prefs.tool("search") == "allow") }
     LaunchedEffect(Unit) { runCatching { projects = Supa.projects() } }
+    // back from the AI screen: an AI just connected fills up the picks (to three), one that was disconnected leaves them
+    var known by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
+    LaunchedEffect(Unit) {
+        val now = ready.map { it.key }; val kept = team.filter { it in now }
+        team = ArrayList(kept + (now - known.toSet()).take((3 - kept.size).coerceAtLeast(0))); known = ArrayList(now)
+    }
 
     fun create() {
         // a double tap on "시작" (here or in the cost check) must not open two debates
@@ -93,7 +99,7 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
         busy = true
         scope.launch {
             try {
-                val c = Supa.newConversation(Conversation(kind = "debate", title = topic.trim().take(48), topic = topic.trim(), rounds = rounds, team = team, project_id = project))
+                val c = Supa.newConversation(Conversation(kind = "debate", title = topic.trim().lineSequence().first().take(48), topic = topic.trim(), rounds = rounds, team = team, project_id = project))
                 Runs.debate(c, web).start()
                 nav.replace(Route.Debate(c.id))
             } catch (e: Exception) { err = errText(e) }
@@ -101,6 +107,7 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
         }
     }
     fun precheck() {
+        if (busy) return
         val est = DebateRun.estimateKrw(team, rounds) * (if (web) 1.6 else 1.0)
         if (est <= 0.0 || !Prefs.confirmPaid) { create(); return }
         busy = true
@@ -226,6 +233,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         PhaseBar(phase, spent)
         if (phase is Phase.Waiting && run != null) PasteCard(run!!, phase)
         if (err != null) ErrorNote(err!!) { err = null; reload++ }
+        if (c == null && run == null && err == null) GlassProgress(Modifier.padding(top = 12.dp))
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
         when (view) {
@@ -256,7 +264,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     }
     }
 
-    if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
+    if (phase is Phase.Stalled) StallDialog(phase, onBack = { nav.back() }) { run?.answerStall(it) }
     if (askStop) Confirm("토론을 멈출까요?", "지금까지 나온 말은 저장돼요. 결론은 쓰지 않아요.", "멈추기", { askStop = false; run?.stop() }, { askStop = false }, danger = true)
     menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
     if (askResume) c?.let { cc ->
@@ -363,9 +371,10 @@ fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
 }
 
 @Composable
-private fun StallDialog(p: Phase.Stalled, onChoice: (StallChoice) -> Unit) {
+private fun StallDialog(p: Phase.Stalled, onBack: () -> Unit, onChoice: (StallChoice) -> Unit) {
     val t = avo
-    AlertDialog(onDismissRequest = {}, containerColor = t.paper2, shape = t.cardShape(),
+    // Back leaves the room (the debate keeps waiting and asks again when you return); a tap outside does nothing
+    AlertDialog(onDismissRequest = onBack, properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false), containerColor = t.paper2, shape = t.cardShape(),
         title = { Text("${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요", color = t.ink) },
         text = {
             Column {
@@ -469,7 +478,7 @@ fun ResultScreen(nav: Navigator, id: String) {
         GlassBtn("토론 다시 보기", { if (nav.stack.getOrNull(nav.stack.lastIndex - 1) == Route.Debate(id)) nav.back() else nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlassBtn("기억에 저장", {
-                if (savedNote != "기억에 저장했어요") scope.launch { savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
+                if (savedNote != "기억에 저장했어요" && savedNote != "저장하는 중…") scope.launch { savedNote = "저장하는 중…"; savedNote = runCatching { Supa.addMemory(Memory(content = "${c.title}: ${summary ?: ""}".take(500), source = id, project_id = c.project_id, kind = "project", status = "saved")); "기억에 저장했어요" }.getOrElse { errText(it) } }
             }, Modifier.weight(1f), kind = Kind.Quiet, enabled = summary != null)
             GlassBtn("공유", {
                 val text = buildString {

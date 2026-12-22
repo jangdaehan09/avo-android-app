@@ -551,7 +551,8 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             Icon(Icons.Rounded.Mic, "음성", tint = G.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
             Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                 .clip(CircleShape).background(Brush.verticalGradient(listOf(G.silverHi, G.silverMid))), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.ArrowUpward, "보내기", tint = Color(0xFF16171A), modifier = Modifier.size(18.dp))
+                if (HomeAsk.sending.value) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = Color(0xFF16171A), strokeWidth = 2.dp)
+                else Icon(Icons.Rounded.ArrowUpward, "보내기", tint = Color(0xFF16171A), modifier = Modifier.size(18.dp))
             }
         }
     }

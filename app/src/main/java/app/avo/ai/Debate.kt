@@ -79,11 +79,10 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
     /** The user's own line, which every AI sees from the next turn on. */
     fun interject(text: String) = scope.launch {
         userNotes += text
-        // offline: keep the app alive; the line is simply not saved
         runCatching { Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text)) }
             .onSuccess { m -> messages.value = messages.value + m }
             // offline: keep it in the room anyway, so it shows and the next AI still reads it (the prompt is built from these messages)
-            .onFailure { messages.value = messages.value + Message(id = "local-${System.currentTimeMillis()}", conversation_id = conv.id, author = "user", content = text) }
+            .onFailure { messages.value = messages.value + Message(id = "local-${java.util.UUID.randomUUID()}", conversation_id = conv.id, author = "user", content = text) }
     }
 
     fun stop() = scope.launch {
@@ -269,8 +268,9 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
     /** A line that could not even be saved (offline): handed back to the input box so the user doesn't retype it. */
     val unsent = MutableStateFlow<String?>(null)
     private var job: Job? = null
+    private var loading: Job? = null
 
-    fun load() = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { error.value = it.message } }
+    fun load() { loading = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { error.value = it.message } } }
 
     fun send(text: String) {
         if (busy.value) return
@@ -279,6 +279,7 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
             busy.value = true; error.value = null
             var saved = false
             try {
+                loading?.join()   // a history load landing after this line would drop it, or list it twice (a crash)
                 val mine = Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text))
                 saved = true
                 messages.value = messages.value + mine
@@ -291,7 +292,7 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
                 messages.value = messages.value + m
                 Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(agent))))
                 Supa.patchConversation(conv.id, mapOf("status" to "done"))
-            } catch (e: CancellationException) { throw e
+            } catch (e: CancellationException) { if (!saved) unsent.value = text; throw e
             } catch (e: HttpError) { error.value = "${e.short()} · ${e.detail()}"; if (!saved) unsent.value = text
             } catch (e: Exception) { error.value = e.message ?: "오류"; if (!saved) unsent.value = text }
             finally { busy.value = false }

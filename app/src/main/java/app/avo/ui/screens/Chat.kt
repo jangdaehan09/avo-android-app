@@ -72,10 +72,15 @@ fun NewChatScreen(nav: Navigator) {
     }
 }
 
+/** Chats outlive their screen: an answer you paid for is still saved when you leave while it is being written. */
+private object ChatRuns {
+    private val runs = mutableMapOf<String, ChatRun>()
+    fun get(c: Conversation): ChatRun = Demo.chat(c, Runs.scope) ?: runs[c.id]?.takeIf { it.busy.value } ?: ChatRun(c, Runs.scope).also { runs[c.id] = it; it.load() }
+}
+
 @Composable
 fun ChatScreen(nav: Navigator, id: String) {
     val t = avo
-    val scope = rememberCoroutineScope()
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var text by remember { mutableStateOf("") }
@@ -83,7 +88,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     var menuFor by remember { mutableStateOf<Message?>(null) }
     LaunchedEffect(id, reload) {
         runCatching { Demo.conv(id) ?: Supa.conversation(id) ?: error("대화를 찾지 못했어요. 지워졌거나 다른 계정의 대화예요.") }
-            .onSuccess { run = Demo.chat(it, scope) ?: ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) }
+            .onSuccess { run = ChatRuns.get(it) }.onFailure { err = errText(it) }
     }
     val r = run
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()

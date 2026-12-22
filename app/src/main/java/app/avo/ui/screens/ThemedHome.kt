@@ -587,7 +587,8 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
                 Icon(Icons.Rounded.Mic, "음성", tint = s.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
                 Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                     .clip(if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).background(t.accent), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.ArrowUpward, "보내기", tint = t.accentInk, modifier = Modifier.size(18.dp))
+                    if (HomeAsk.sending.value) androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), color = t.accentInk, strokeWidth = 2.dp)
+                    else Icon(Icons.Rounded.ArrowUpward, "보내기", tint = t.accentInk, modifier = Modifier.size(18.dp))
                 }
             }
         }

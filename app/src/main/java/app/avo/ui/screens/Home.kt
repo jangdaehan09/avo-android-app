@@ -52,7 +52,8 @@ fun HomeScreen(nav: Navigator) {
     }
 
     /** The ask bar hands the request to a quick work room, where ASTRA picks the AI that fits. */
-    var asking by remember { mutableStateOf(false) }
+    var asking by HomeAsk.sending
+    DisposableEffect(Unit) { onDispose { HomeAsk.sending.value = false } }   // leaving home cancels a pending send
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun ask(q: String) {
         // one request at a time: a double tap on a chip must not open the room twice or make two rooms
@@ -71,6 +72,8 @@ fun HomeScreen(nav: Navigator) {
                 nav.go(Route.Work(room.id, q))
                 HomeAsk.clear()   // sent: the bar is empty when you come back; on failure it keeps what you typed
             }.onFailure {
+                // you moved to another tab before it was sent: nothing went wrong, the text is still in the bar
+                if (it is kotlinx.coroutines.CancellationException) throw it
                 err = errText(it)
                 // the error card sits at the bottom of home, out of sight from the ask bar and chips: say it where the user is looking
                 android.widget.Toast.makeText(ctx, "보내지 못했어요 · ${errText(it)}", android.widget.Toast.LENGTH_LONG).show()
@@ -85,18 +88,23 @@ fun HomeScreen(nav: Navigator) {
 
 /**
  * The home ask bar's text, shared by both homes (graphite DashHome and ThemedHome). It outlives a failed send, and the
- * quick chips fill it with a starter line instead of sending two words to a paid AI on a single tap.
+ * quick chips put a starter line in front of what you typed instead of sending two words to a paid AI on a single tap.
  */
 object HomeAsk {
     val value = mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
     /** Bumped when a chip fills the bar, so the bar takes focus and opens the keyboard. */
     val focus = mutableIntStateOf(0)
+    /** A request is on its way: the send key turns into a spinner, so a slow network doesn't look like a dead tap. */
+    val sending = mutableStateOf(false)
     private val starters = mapOf(
         "무엇이든 묻기" to "", "코딩 도우미" to "코드를 짜 줘: ", "이미지 만들기" to "이미지를 그려 줘: ",
         "하루 계획" to "오늘 하루 계획을 세워 줘: ", "기획서 초안" to "기획서 초안을 써 줘: ", "뉴스 정리" to "오늘 주요 뉴스를 찾아서 정리해 줘",
     )
     fun fill(chip: String) {
-        val s = starters[chip] ?: chip
+        // keep what is already typed; only an earlier chip's starter is swapped
+        val typed = value.value.text.let { now -> starters.values.filter { it.isNotEmpty() }.firstOrNull { now.startsWith(it.trim()) }?.let { now.removePrefix(it.trim()) } ?: now }.trim()
+        val start = starters[chip] ?: chip
+        val s = if (typed.isEmpty()) start else if (start.isEmpty() || start.endsWith(" ")) start + typed else "$start $typed"
         value.value = androidx.compose.ui.text.input.TextFieldValue(s, androidx.compose.ui.text.TextRange(s.length))
         focus.intValue++
     }

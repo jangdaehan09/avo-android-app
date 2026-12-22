@@ -46,6 +46,7 @@ object WorkRuns {
         Demo.work(c, Runs.scope)?.let { return it }
         runs[c.id]?.let { r ->
             val p = r.phase.value
+            if (r.active) return r
             // mid-job: keep it. Otherwise keep it unless the members changed or it failed (a failed load would never list the messages)
             if (p !is WorkPhase.Idle && p !is WorkPhase.Failed) return r
             if (r.conv.team == c.team && p !is WorkPhase.Failed) return r
@@ -62,6 +63,9 @@ fun NewWorkScreen(nav: Navigator) {
     // saveable: a trip to "AI 연결하기" and back keeps the name and picks
     var team by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
     var title by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    // back from "AI 연결하기": the AI just connected joins the picks, one that was disconnected leaves them
+    var known by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
+    LaunchedEffect(Unit) { val now = ready.map { it.key }; team = ArrayList(team.filter { it in now } + (now - known.toSet())); known = ArrayList(now) }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {
@@ -125,8 +129,14 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     var sentDraft by androidx.compose.runtime.saveable.rememberSaveable(id) { mutableStateOf(false) }
 
+    val unsent by run.unsent.collectAsStateWithLifecycle()
+    LaunchedEffect(unsent) { unsent?.let { if (text.isBlank()) text = it; run.unsent.value = null } }
+    val ctx = LocalContext.current
+
     fun send() {
         val q = text.trim(); if (q.isBlank()) return
+        // still on the last job (e.g. an invited AI working for minutes): keep the request in the box instead of losing it
+        if (run.active) { android.widget.Toast.makeText(ctx, "앞의 일이 끝나면 보낼 수 있어요. 적은 내용은 그대로 둘게요.", android.widget.Toast.LENGTH_LONG).show(); return }
         // "@이름 ..." talks to that AI directly, whatever mode is selected
         val at = Regex("^@(\\S+)\\s+(.*)", RegexOption.DOT_MATCHES_ALL).find(q)
         val mentioned = at?.let { m -> c.team.firstOrNull { k -> Agents.get(k)?.name?.replace(" ", "") == m.groupValues[1] || k == m.groupValues[1] } }

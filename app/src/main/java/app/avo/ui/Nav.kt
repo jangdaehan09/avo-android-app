@@ -115,7 +115,8 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
     "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork; "tools" -> Route.Tools
     // debug-only sample rooms (app.avo.ai.Demo), so CI can press the room controls while signed out
-    "debate" -> Route.Debate("demo-debate"); "debate-stall" -> Route.Debate("demo-stall"); "result" -> Route.Result("demo-done")
-    "work" -> Route.Work("demo-work"); "work-plan" -> Route.Work("demo-plan"); "chat" -> Route.Chat("demo-chat")
+    "debate" -> Route.Debate("t1-debate"); "debate-stall" -> Route.Debate("t1-stall"); "result" -> Route.Result("t1-done")
+    "inbox-full" -> { app.avo.ai.Demo.seedInbox(); Route.Inbox }
+    "work" -> Route.Work("t1-work"); "work-plan" -> Route.Work("t1-plan"); "chat" -> Route.Chat("t1-chat")
     else -> null
 }
