@@ -59,6 +59,7 @@ fun HistoryScreen(nav: Navigator) {
         GlassSection("대화 · ${list?.size ?: 0}", 3)
         when {
             list == null -> GlassProgress(Modifier.padding(top = 8.dp))
+            list.isEmpty() && err != null -> {} // loading failed: the note above says so; "nothing here" would be wrong
             list.isEmpty() -> Empty(if (q.isBlank()) "기록이 없어요" else "‘$q’ 결과가 없어요", "다른 말로 찾아보세요.")
             else -> list.forEachIndexed { i, c ->
                 GlassConvRow(c, 4 + i, onDelete = { del = c }) {
@@ -100,13 +101,14 @@ fun ProjectsScreen(nav: Navigator) {
     var goal by remember { mutableStateOf("") }
     var color by remember { mutableLongStateOf(PROJECT_COLORS[0]) }
     var rev by remember { mutableIntStateOf(0) }
-    LaunchedEffect(rev) { runCatching { list = Supa.projects() }.onFailure { err = errText(it); list = list ?: emptyList() } }
+    LaunchedEffect(rev) { runCatching { list = Supa.projects(); err = null }.onFailure { err = errText(it); list = list ?: emptyList() } }
     GlassStage {
     Screen("프로젝트", onBack = { nav.back() }, backdrop = { GlassBackdrop() }, actions = { GlassKey(Icons.Rounded.Add, "새 프로젝트", { adding = true }) }) {
         Text("관련 토론과 기억을 한곳에 묶어요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp).rise(0))
         if (err != null) ErrorNote(err!!) { rev++ }
         when {
             list == null -> GlassProgress(Modifier.padding(top = 8.dp))
+            list!!.isEmpty() && err != null -> {}
             list!!.isEmpty() -> Empty("프로젝트가 없어요", "주제별로 토론을 모아 보세요.", "만들기") { adding = true }
             else -> list!!.forEachIndexed { i, p -> GlassCard(Modifier.fillMaxWidth().padding(bottom = 10.dp), 1 + i, onClick = { nav.go(Route.Project(p.id)) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -214,7 +216,7 @@ fun MemoryScreen(nav: Navigator) {
     var wipe by remember { mutableStateOf(false) }
     var rev by remember { mutableIntStateOf(0) }
     LaunchedEffect(rev) { runCatching { list = Supa.memories() }.onFailure { err = errText(it); list = list ?: emptyList() } }
-    fun act(block: suspend () -> Unit) = scope.launch { runCatching { block() }.onFailure { err = errText(it) }; rev++ }
+    fun act(block: suspend () -> Unit) = scope.launch { err = null; runCatching { block() }.onFailure { err = errText(it) }; rev++ }
     GlassStage {
     Screen("기억", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), 0, pad = 14.dp) {
@@ -228,7 +230,7 @@ fun MemoryScreen(nav: Navigator) {
             Spacer(Modifier.width(8.dp))
             GlassKey(Icons.Rounded.Add, "추가", { if (add.isNotBlank()) { val c = add.trim(); add = ""; act { try { Supa.addMemory(Memory(content = c.take(500), source = "직접", status = "saved")) } catch (e: Exception) { if (add.isBlank()) add = c; throw e } } } }, solid = add.isNotBlank())
         }
-        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { rev++ } }
+        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { err = null; rev++ } }
         val l = list
         if (l == null) GlassProgress(Modifier.padding(top = 14.dp))
         else {
@@ -246,7 +248,8 @@ fun MemoryScreen(nav: Navigator) {
             }
             val kept = l.filter { it.status != "pending" }
             GlassSection("기억 · ${kept.size}", 8)
-            if (kept.isEmpty()) Empty("기억이 없어요", "토론 결론이나 메시지를 길게 눌러 저장할 수 있어요.")
+            if (kept.isEmpty() && err != null) Unit
+            else if (kept.isEmpty()) Empty("기억이 없어요", "토론 결론이나 메시지를 길게 눌러 저장할 수 있어요.")
             else GlassCard(Modifier.fillMaxWidth(), 9, pad = 14.dp) {
                 kept.forEachIndexed { i, m ->
                     if (i > 0) Divider()

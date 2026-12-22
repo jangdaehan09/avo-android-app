@@ -210,7 +210,8 @@ fun UsageScreen(nav: Navigator) {
     var err by remember { mutableStateOf<String?>(null) }
     var cap by remember { mutableIntStateOf(Prefs.monthlyCapKrw) }
     var confirm by remember { mutableStateOf(Prefs.confirmPaid) }
-    LaunchedEffect(Unit) { runCatching { rows = Supa.usageThisMonth() }.onFailure { err = errText(it); rows = emptyList() } }
+    var rev by remember { mutableIntStateOf(0) }
+    LaunchedEffect(rev) { runCatching { rows = Supa.usageThisMonth(); err = null }.onFailure { err = errText(it); rows = emptyList() } }
     GlassStage {
     Screen("사용량", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         val total = rows?.sumOf { it.cost_krw } ?: 0.0
@@ -223,7 +224,7 @@ fun UsageScreen(nav: Navigator) {
             GlassProgress(Modifier.padding(top = 12.dp), frac = (total / cap).toFloat().coerceIn(0f, 1f), color = if (total > cap * 0.8) t.err else null)
             Text("한도 ${"%,d".format(cap)}원 · 실제 청구는 각 회사 콘솔에서 확인하세요", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
         }
-        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) }
+        if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) { rev++ } }
         GlassSection("월 한도 · ${"%,d".format(cap)}원", 1)
         Slider(modifier = Modifier.rise(2), value = cap.toFloat(), onValueChange = { cap = kotlin.math.round(it / 5000).toInt() * 5000; Prefs.monthlyCapKrw = cap }, valueRange = 5000f..300000f,
             colors = glassSliderColors())
@@ -237,7 +238,7 @@ fun UsageScreen(nav: Navigator) {
             Row2(if (k == "astra") "ASTRA 결론" else Agents.get(k)?.name ?: k, "${l.size}회 · 토큰 ${"%,d".format(l.sumOf { it.input_tokens + it.output_tokens })}",
                 leading = { AgentFace(k, 30.dp) }, trailing = { Text("${"%,.0f".format(l.sumOf { it.cost_krw })}원", color = t.ink) })
         } }
-        if (rows?.isEmpty() == true) Text("이번 달 사용 기록이 없어요.", color = t.muted, modifier = Modifier.rise(5))
+        if (rows?.isEmpty() == true && err == null) Text("이번 달 사용 기록이 없어요.", color = t.muted, modifier = Modifier.rise(5))
         Spacer(Modifier.height(24.dp))
     }
     }
