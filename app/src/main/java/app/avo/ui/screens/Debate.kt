@@ -2,8 +2,7 @@ package app.avo.ui.screens
 
 import android.content.Intent
 import androidx.compose.animation.*
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -201,7 +200,7 @@ fun DebateScreen(nav: Navigator, id: String) {
         else -> DebateFooter.None
     }
     DebateRoom(
-        title = c?.title ?: "토론", topic = c?.topic, team = c?.team.orEmpty(), msgs = msgs, phase = phase, spent = spent, footer = footer,
+        title = c?.title ?: "토론", topic = c?.topic, team = c?.team.orEmpty(), rounds = c?.rounds ?: 0, msgs = msgs, phase = phase, spent = spent, footer = footer,
         onBack = { nav.back() }, onStop = { askStop = true }, onResult = { nav.swap(Route.Result(id)) },
         onInterject = { run?.interject(it) },
         onResume = {
@@ -230,13 +229,14 @@ internal fun DebateRoom(
     title: String, topic: String?, team: List<String>, msgs: List<Message>, phase: Phase, spent: Double, footer: DebateFooter,
     onBack: () -> Unit, onStop: () -> Unit, onResult: () -> Unit, onInterject: (String) -> Unit, onResume: () -> Unit,
     onMenu: (Message) -> Unit, err: String? = null, onRetry: () -> Unit = {},
-    paste: (@Composable (Phase.Waiting) -> Unit)? = null, startView: Int = 0,
+    paste: (@Composable (Phase.Waiting) -> Unit)? = null, startView: Int = 0, rounds: Int = 0,
 ) {
     val t = avo
     var view by remember { mutableStateOf(View.entries[startView]) }
     var note by remember { mutableStateOf("") }
     val list = rememberLazyListState()
-    LaunchedEffect(msgs.size) { if (msgs.isNotEmpty() && view == View.Timeline) list.animateScrollToItem(msgs.size - 1) }
+    // follow the newest line (the timeline also holds the topic, round dividers and the typing bubble)
+    LaunchedEffect(msgs.size, phase::class) { if (msgs.isNotEmpty() && view == View.Timeline) { kotlinx.coroutines.delay(60); list.layoutInfo.totalItemsCount.let { if (it > 0) list.animateScrollToItem(it - 1) } } }
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
 
     GlassStage {
@@ -256,67 +256,148 @@ internal fun DebateRoom(
             }
         }
     }) {
-        PhaseBar(phase, spent)
-        if (phase is Phase.Waiting) paste?.invoke(phase)
+        val lastRound = msgs.maxOfOrNull { it.round ?: 0 } ?: 0
+        PhaseBar(phase, spent, rounds, lastRound)
         if (err != null) ErrorNote(err) { onRetry() }
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         val done = msgs.filter { it.status == "done" || it.status == "waiting" }
+        // an invited AI's turn: its copy-and-paste card sits in the conversation, where the eye already is
+        val pasteItem: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = {
+            if (phase is Phase.Waiting && paste != null) item(key = "paste") { paste(phase) }
+        }
         when (view) {
-            View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(done, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
+            View.Timeline -> LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!topic.isNullOrBlank()) item(key = "topic") { TopicCard(topic, team) }
+                var seen: Int? = null
+                done.forEach { m ->
+                    val r = m.round
+                    if (r != null && r != seen) { seen = r; item(key = "r$r") { RoundDivider(r, rounds.takeIf { it > 0 }) } }
+                    item(key = m.id) { Bubble(m) { onMenu(m) } }
+                }
+                when (phase) {
+                    is Phase.Speaking -> item(key = "typing") { TypingBubble(phase.agent, "${josa(Agents.get(phase.agent)?.name ?: phase.agent, "이", "가")} 생각하는 중") }
+                    Phase.Concluding -> item(key = "typing") { TypingBubble("astra", "ASTRA가 결론을 쓰는 중") }
+                    else -> {}
+                }
+                pasteItem()
                 item { Spacer(Modifier.height(12.dp)) }
             }
             View.ByAgent -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                pasteItem()
                 val groups = done.filter { it.author != "user" }.groupBy { it.author }
                 groups.forEach { (who, ms) ->
-                    item(key = "h$who") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AgentFace(who, 28.dp); Text("  ${Agents.get(who)?.name ?: if (who == "astra") "ASTRA" else who}", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        Tag("${ms.size}", t.muted) } }
+                    item(key = "h$who") { Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RoomLabel("${speakerName(who)} · ${ms.size}", color = t.readable(speakerColor(who)), leading = { if (who == "astra") Orb(22.dp) else AgentFace(who, 22.dp) })
+                    } }
                     items(ms, key = { it.id }) { m -> Bubble(m, showHead = false) { onMenu(m) } }
                 }
+                item { Spacer(Modifier.height(12.dp)) }
             }
             View.Stance -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                pasteItem()
+                val talk = done.filter { it.author != "user" && it.author != "astra" }
+                if (talk.any { it.stance != null }) item(key = "balance") { StanceBalance(talk) }
                 listOf("A" to "찬성", "B" to "반대", "N" to "중립", null to "입장 표시 없음").forEach { (k, label) ->
-                    val ms = done.filter { it.author != "user" && it.author != "astra" && it.stance == k }
+                    val ms = talk.filter { it.stance == k }
                     if (ms.isNotEmpty()) {
-                        item(key = "s$label") { Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Tag(label, stanceColor(k)); Text("  ${ms.size}개 발언", color = t.muted, style = MaterialTheme.typography.labelMedium) } }
+                        item(key = "s$label") { RoomLabel("$label · ${ms.size}개 발언", Modifier.padding(top = 10.dp), color = stanceColor(k),
+                            leading = { Box(Modifier.padding(start = 4.dp).size(8.dp).clip(CircleShape).background(stanceColor(k))) }) }
                         items(ms, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
                     }
                 }
+                item { Spacer(Modifier.height(12.dp)) }
             }
         }
     }
     }
 }
 
+/** The question on the table, and who is at it: the first thing in the timeline. */
 @Composable
-private fun PhaseBar(p: Phase, spent: Double) {
+private fun TopicCard(topic: String, team: List<String>) {
     val t = avo
-    val (txt, think) = when (p) {
-        is Phase.Speaking -> "${p.round}라운드 · ${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 생각하는 중" to true
-        is Phase.Waiting -> "${p.round}라운드 · ${Agents.get(p.agent)?.name} 초대 답 기다리는 중 (${p.secondsLeft}초)" to true
-        is Phase.Stalled -> "${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요" to false
-        Phase.Concluding -> "ASTRA가 결론을 쓰는 중" to true
-        Phase.Done -> "토론이 끝났어요" to false
-        is Phase.Failed -> "멈췄어요: ${p.error}" to false
-        Phase.Idle -> return
-    }
-    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), 1, pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else if (t.isGlass) null else t.paper2) {
+    GlassCard(Modifier.fillMaxWidth(), 3, pad = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Orb(34.dp, thinking = think)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                val round = when (p) { is Phase.Speaking -> p.round; is Phase.Waiting -> p.round; else -> null }
-                Text(when { p is Phase.Failed -> "멈춤"; p == Phase.Done -> "끝"; p == Phase.Concluding -> "결론"; round != null -> "${round}라운드"; else -> "확인 필요" }.uppercase(),
-                    color = t.muted, style = MaterialTheme.typography.labelSmall)
-                AnimatedContent(txt, transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 }) }, label = "phase") { s ->
-                    Text(s, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+            Text("주제", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
+            Row { team.take(5).forEachIndexed { i, k -> Box(Modifier.offset(x = (-6 * i).dp)) { AgentFace(k, 24.dp) } } }
+        }
+        Text(topic, color = t.ink, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** How the room leans: one bar split into for, against and neutral, with counts. */
+@Composable
+private fun StanceBalance(talk: List<Message>) {
+    val t = avo
+    val a = talk.count { it.stance == "A" }; val b = talk.count { it.stance == "B" }; val n = talk.count { it.stance == "N" }
+    val total = (a + b + n).coerceAtLeast(1)
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), 3, pad = 14.dp) {
+        Text("입장 분포", color = t.muted, style = MaterialTheme.typography.labelSmall)
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp).height(8.dp).clip(RoundedCornerShape(50)).background(t.rule), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf(a to "A", n to "N", b to "B").forEach { (c, k) -> if (c > 0) Box(Modifier.weight(c.toFloat() / total).fillMaxHeight().background(stanceColor(k))) }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf("찬성" to (a to "A"), "중립" to (n to "N"), "반대" to (b to "B")).forEach { (label, v) ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(stanceColor(v.second)))
+                    Text(" $label ${v.first}", color = t.ink2, style = MaterialTheme.typography.labelMedium)
                 }
             }
-            if (think) Wave(true, Modifier.padding(start = 8.dp).width(46.dp).height(22.dp), bars = 9)
-            if (spent > 0) Text("${"%,.0f".format(spent)}원", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(start = 8.dp))
         }
-        if (think) GlassProgress(Modifier.padding(top = 10.dp))
+    }
+}
+
+@Composable
+private fun PhaseBar(p: Phase, spent: Double, rounds: Int, lastRound: Int) {
+    val t = avo
+    val txt = when (p) {
+        is Phase.Speaking -> "${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 생각하는 중"
+        is Phase.Waiting -> "${Agents.get(p.agent)?.name ?: p.agent}의 답을 기다리는 중"
+        is Phase.Stalled -> "${josa(Agents.get(p.agent)?.name ?: p.agent, "이", "가")} 답하지 못했어요"
+        Phase.Concluding -> "ASTRA가 결론을 쓰는 중"
+        Phase.Done -> "토론이 끝났어요"
+        is Phase.Failed -> "멈췄어요: ${p.error}"
+        Phase.Idle -> return
+    }
+    val think = p is Phase.Speaking || p is Phase.Waiting || p == Phase.Concluding
+    val round = when (p) { is Phase.Speaking -> p.round; is Phase.Waiting -> p.round; is Phase.Stalled -> p.round; Phase.Done, Phase.Concluding -> rounds; else -> lastRound }
+    val who = when (p) { is Phase.Speaking -> p.agent; is Phase.Waiting -> p.agent; is Phase.Stalled -> p.agent; else -> null }
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp), 1, pad = 12.dp, tint = if (p is Phase.Failed) t.err.copy(alpha = 0.12f) else if (t.isGlass) null else t.paper2.copy(alpha = 0.5f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
+                AnimatedContent(who, transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.7f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.7f)) }, label = "who") { w ->
+                    if (w != null) AgentFace(w, 36.dp, ring = true) else Orb(36.dp, thinking = think)
+                }
+            }
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text(when { p is Phase.Failed -> "멈춤"; p == Phase.Done -> "끝"; p == Phase.Concluding -> "결론"; rounds > 0 && round > 0 -> "${round}라운드 · $rounds 중"; round > 0 -> "${round}라운드"; else -> "확인 필요" },
+                    color = t.muted, style = MaterialTheme.typography.labelSmall)
+                AnimatedContent(txt, transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 }) }, label = "phase") { s ->
+                    Text(s, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
+            }
+            if (p is Phase.Waiting) Tag("%d:%02d".format(p.secondsLeft / 60, p.secondsLeft % 60), t.ink2, Modifier.padding(start = 8.dp))
+            if (spent > 0) Tag("${"%,.0f".format(spent)}원", t.ink2, Modifier.padding(start = 8.dp))
+        }
+        if (rounds > 0) RoundPips(rounds, round, active = think && p != Phase.Concluding, done = p == Phase.Done || p == Phase.Concluding, Modifier.padding(top = 12.dp))
+        if (p == Phase.Concluding) GlassProgress(Modifier.padding(top = 8.dp))
+    }
+}
+
+/** One segment per round: finished ones lit, the current one breathing, the rest dim. */
+@Composable
+private fun RoundPips(rounds: Int, current: Int, active: Boolean, done: Boolean, modifier: Modifier = Modifier) {
+    val t = avo
+    val reduce = Prefs.reduceMotion.collectAsStateWithLifecycle().value
+    val tr = rememberInfiniteTransition(label = "pip")
+    val breath by tr.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "b")
+    val lit = if (t.isGlass) Silver.hi else t.accent
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        repeat(rounds) { i ->
+            val n = i + 1
+            val a = when { done || n < current -> 0.9f; n == current && active -> if (reduce) 0.7f else breath; n == current -> 0.7f; else -> 0f }
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(t.rule2).background(lit.copy(alpha = a)))
+        }
     }
 }
 
@@ -327,12 +408,19 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
     var text by remember(p.agent, p.round) { mutableStateOf("") }
     var copied by remember(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
-    GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.08f)) {
-        Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(p.agent, 30.dp, ring = true); Text("  $name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall) }
-        Text("$name 앱에 아래 내용을 붙여 넣고, 나온 답을 여기에 붙여 주세요. ${josa(name, "이", "가")} 직접 보내면 자동으로 들어와요.",
-            color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AgentFace(p.agent, 36.dp, ring = true)
+            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                Text("${p.round}라운드 · 초대 AI", color = t.muted, style = MaterialTheme.typography.labelSmall)
+                Text("$name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
+            }
+            Tag("%d:%02d".format(p.secondsLeft / 60, p.secondsLeft % 60), t.ink2)
+        }
+        Text("${josa(name, "이", "가")} 직접 보내면 자동으로 들어와요. 아니면 질문을 복사해 $name 앱에 붙여 넣고, 받은 답을 아래에 붙여 주세요.",
+            color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(handoff())); copied = true },
-            Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
+            Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
         GlassBtn("답 넣기", { onPaste(text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
     }
@@ -340,49 +428,6 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
 
 @Composable
 fun stanceColor(k: String?) = when (k) { "A" -> avo.ok; "B" -> avo.err; "N" -> avo.warn; else -> avo.muted }
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun Bubble(m: Message, showHead: Boolean = true, onLong: () -> Unit = {}) {
-    val t = avo
-    val mine = m.author == "user"
-    val name = when (m.author) { "user" -> "나"; "astra" -> "ASTRA"; else -> Agents.get(m.author)?.name ?: m.author }
-    val glassy = t.isGlass
-    val astra = m.author == "astra"
-    Row(Modifier.fillMaxWidth().popIn(m.id), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
-        if (!mine && showHead) { AgentFace(m.author, 32.dp, ring = astra); Spacer(Modifier.width(8.dp)) }
-        val bshape = if (mine) RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp) else RoundedCornerShape(6.dp, 22.dp, 22.dp, 22.dp)
-        val src = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        val press by pressScale(src, 0.97f)
-        Column(Modifier.widthIn(max = 320.dp).graphicsLayer { scaleX = press; scaleY = press }
-            .let { when {
-                mine && glassy -> it.clip(bshape).background(Silver.pill)
-                mine -> it.buttonMaterial(t, bshape, false)
-                else -> it.glass(bshape, m.id.hashCode() and 7, sweep = astra, live = astra, tint = if (astra && glassy) Color(0x0CFFFFFF) else null)
-            } }.clip(bshape)
-            .let { if (astra) it.border(1.dp, if (glassy) Silver.hi.copy(alpha = 0.45f) else t.accent.copy(alpha = 0.6f), bshape) else it }
-            .combinedClickable(src, null, onClick = {}, onLongClick = onLong).padding(horizontal = 14.dp, vertical = 12.dp)) {
-            if (showHead && !mine) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(name, color = if (astra && glassy) t.ink else Agents.get(m.author)?.brand ?: t.accent, style = MaterialTheme.typography.labelMedium)
-                m.round?.let { Text("  R$it", color = t.muted, style = MaterialTheme.typography.labelSmall) }
-                m.stance?.let { s -> mapOf("A" to "찬성", "B" to "반대", "N" to "중립")[s]?.let { Spacer(Modifier.width(8.dp)); Tag(it, stanceColor(s)) } }
-            }
-            if (m.status == "waiting") Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Wave(true, Modifier.width(30.dp).height(14.dp), bars = 6)
-                Text("  초대한 AI의 답을 기다려요", color = t.muted, style = MaterialTheme.typography.bodySmall)
-            } else Text(m.content, color = if (mine) (if (glassy) Silver.ink else t.buttonInk(false)) else t.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = if (showHead && !mine) 4.dp else 0.dp))
-            val src = (m.task?.get("sources") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { e -> (e as? kotlinx.serialization.json.JsonObject)?.let { o -> (o.str("t") ?: "") to (o.str("u") ?: return@let null) } }
-            if (src.isNotEmpty()) {
-                val uri = androidx.compose.ui.platform.LocalUriHandler.current
-                Text("출처", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
-                src.forEachIndexed { i, (title, u) ->
-                    Text("${i + 1}. ${title.ifBlank { u }.take(60)}", color = t.accent, style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.clickable { runCatching { uri.openUri(u) } }.padding(vertical = 2.dp))
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun StallDialog(p: Phase.Stalled, onChoice: (StallChoice) -> Unit) {

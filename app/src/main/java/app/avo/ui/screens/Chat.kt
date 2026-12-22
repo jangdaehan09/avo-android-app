@@ -110,16 +110,10 @@ internal fun ChatRoom(
         }
     }) {
         if (err != null) ErrorNote(err) { onRetry() }
-        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(msgs, key = { it.id }) { m -> Bubble(m) { onMenu(m) } }
             item {
-                if (busy) Row(Modifier.popIn("typing"), verticalAlignment = Alignment.CenterVertically) {
-                    who?.let { AgentFace(it, 28.dp) }
-                    Row(Modifier.padding(start = 8.dp).glass(RoundedCornerShape(6.dp, 18.dp, 18.dp, 18.dp), 3, sweep = false).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Wave(true, Modifier.width(34.dp).height(14.dp), bars = 7)
-                        Text("  답을 쓰는 중", color = t.muted, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
+                if (busy) who?.let { TypingBubble(it, "${Agents.get(it)?.name ?: it} · 답을 쓰는 중") }
                 if (chatErr != null) ErrorNote(chatErr)
                 if (msgs.isEmpty() && !busy) Box(Modifier.rise(1)) { Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.") }
             }
