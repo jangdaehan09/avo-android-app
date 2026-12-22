@@ -53,10 +53,44 @@ class Navigator(start: Route) {
     fun tab(r: Route) { if (top == r) return; stack.clear(); stack += Route.Home; if (r != Route.Home) stack += r }
 }
 
+/** Stores the stack as strings (route name + its arguments) so it fits in the saved-state bundle. */
+private const val SEP = "\u001F"
+private fun Route.enc(): String = when (this) {
+    is Route.Otp -> listOf("Otp", email)
+    is Route.NewDebate -> listOf("NewDebate", projectId ?: "\u0000", topic)
+    is Route.Debate -> listOf("Debate", id)
+    is Route.Result -> listOf("Result", id)
+    is Route.Chat -> listOf("Chat", id)
+    is Route.Agent -> listOf("Agent", key)
+    is Route.Project -> listOf("Project", id)
+    is Route.Work -> listOf("Work", id, draft)
+    else -> listOf(toString())
+}.joinToString(SEP)
+
+private fun decRoute(s: String): Route? {
+    val p = s.split(SEP); fun a(i: Int) = p.getOrElse(i) { "" }
+    return when (p[0]) {
+        "Onboarding" -> Route.Onboarding; "Login" -> Route.Login; "Home" -> Route.Home; "NewChat" -> Route.NewChat
+        "History" -> Route.History; "Agents" -> Route.Agents; "Projects" -> Route.Projects; "Memory" -> Route.Memory
+        "Voice" -> Route.Voice; "Settings" -> Route.Settings; "Themes" -> Route.Themes; "Studio" -> Route.Studio
+        "Usage" -> Route.Usage; "Inbox" -> Route.Inbox; "NewWork" -> Route.NewWork; "Tools" -> Route.Tools
+        "Otp" -> Route.Otp(a(1)); "NewDebate" -> Route.NewDebate(a(1).takeIf { it != "\u0000" }, a(2))
+        "Debate" -> Route.Debate(a(1)); "Result" -> Route.Result(a(1)); "Chat" -> Route.Chat(a(1))
+        "Agent" -> Route.Agent(a(1)); "Project" -> Route.Project(a(1)); "Work" -> Route.Work(a(1), a(2))
+        else -> null
+    }
+}
+
+private val NavSaver = androidx.compose.runtime.saveable.Saver<Navigator, ArrayList<String>>(
+    save = { ArrayList(it.stack.map { r -> r.enc() }) },
+    restore = { l -> l.mapNotNull(::decRoute).takeIf { it.isNotEmpty() }?.let { rs -> Navigator(rs.first()).apply { stack.addAll(rs.drop(1)) } } }
+)
+
 @Composable
 fun AvoRoot(preview: String? = null) {
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
-    val nav = remember { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
+    // saveable: the screen stack survives the process being killed in the background and activity recreation (font size, dark mode)
+    val nav = rememberSaveable(saver = NavSaver) { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
     // signed in from the email's button: leave the login screens
     LaunchedEffect(signed) { if (signed && (nav.top is Route.Login || nav.top is Route.Otp)) { runCatching { if (Supa.profile()?.onboarded == true) Supa.pullSettings() else Supa.pushSettings() }; nav.reset(Route.Home) } }
     LaunchedEffect(signed) { if (preview == null && !signed && nav.top !is Route.Onboarding && nav.top !is Route.Login && nav.top !is Route.Otp) nav.reset(Route.Login) }
