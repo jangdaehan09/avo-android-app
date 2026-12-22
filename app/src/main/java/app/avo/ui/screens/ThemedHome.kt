@@ -407,8 +407,8 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
 private fun TSection(title: String, more: String?, i: Int, onMore: () -> Unit) {
     val s = LocalSkin.current
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).tRise(i), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = s.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        if (more != null) Text(more, color = s.ink2, style = MaterialTheme.typography.labelMedium, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
+        Text(title, color = s.ink, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold, shadow = s.halo()), modifier = Modifier.weight(1f))
+        if (more != null) Text(more, color = s.ink, style = MaterialTheme.typography.labelMedium.copy(shadow = s.halo()), modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }
 

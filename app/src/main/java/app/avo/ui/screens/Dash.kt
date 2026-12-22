@@ -435,7 +435,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
 @Composable
 private fun Section(title: String, more: String?, i: Int, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 12.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = G.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        Text(title, color = G.ink, style = MaterialTheme.typography.titleSmall.copy(shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(0f, 1.5f), 16f)), modifier = Modifier.weight(1f))
         if (more != null) Text(more, color = G.ink2, fontSize = 12.sp, modifier = Modifier.clickable(onClick = onMore).padding(horizontal = 8.dp, vertical = 14.dp))
     }
 }
