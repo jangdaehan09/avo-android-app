@@ -132,13 +132,17 @@ private fun TabSwitch(labels: List<String>, sel: Int, modifier: Modifier = Modif
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
     BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).glass(shape, 1, sweep = false).padding(4.dp)) {
         val w = maxWidth / labels.size
+        // big text on a small phone: the longest label shrinks to its tab instead of being cut ("초대 프롬프")
+        val base = MaterialTheme.typography.labelLarge
+        val fit = with(androidx.compose.ui.platform.LocalDensity.current) { ((w - 8.dp) / labels.maxOf { it.length }).toSp() }
+        val label = if (fit.value < base.fontSize.value) base.copy(fontSize = fit) else base
         Box(Modifier.offset(x = w * x).width(w).fillMaxHeight().clip(shape)
             .background(if (t.isGlass) Silver.pill else Mat.chrome(t.accent)))
         Row(Modifier.fillMaxSize()) {
             labels.forEachIndexed { i, s ->
                 val near = (1f - kotlin.math.abs(x - i)).coerceIn(0f, 1f)
                 Box(Modifier.weight(1f).fillMaxHeight().clip(shape).clickable { onPick(i) }, contentAlignment = Alignment.Center) {
-                    Text(s, color = lerp(t.ink2, if (t.isGlass) Silver.ink else t.accentInk, near), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(s, color = lerp(t.ink2, if (t.isGlass) Silver.ink else t.accentInk, near), style = label, maxLines = 1)
                 }
             }
         }

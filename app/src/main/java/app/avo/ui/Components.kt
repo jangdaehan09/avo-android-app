@@ -275,7 +275,7 @@ fun AskBar(placeholder: String, onSend: (String) -> Unit, onMic: () -> Unit, mod
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }),
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-            decorationBox = { inner -> Box { if (text.isEmpty()) Text(placeholder, color = t.muted, style = MaterialTheme.typography.bodyLarge); inner() } })
+            decorationBox = { inner -> Box { if (text.isEmpty()) Text(placeholder, color = t.muted, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis); inner() } })
         Box(Modifier.size(44.dp).clip(CircleShape).background(if (text.isBlank()) Mat.slab(t) else Mat.chrome(t.pri)).border(1.dp, Mat.rim(t), CircleShape)
             .clickable { if (text.isBlank()) onMic() else { onSend(text.trim()); text = "" } }, contentAlignment = Alignment.Center) {
             Icon(if (text.isBlank()) Icons.Rounded.Mic else Icons.AutoMirrored.Rounded.Send, if (text.isBlank()) "음성" else "보내기", tint = if (text.isBlank()) t.ink else t.priInk, modifier = Modifier.size(20.dp))

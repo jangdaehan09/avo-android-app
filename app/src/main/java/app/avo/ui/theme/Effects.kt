@@ -50,6 +50,9 @@ fun ThemeBackdrop(modifier: Modifier = Modifier) {
     }
 }
 
+/** Debug builds only (CI): seconds the scene has already run when it first shows, so frames can be measured with the snow or leaves piled up. */
+var fxWarmSeconds = 0
+
 private object Sims {
     private var last: Sim? = null
     fun get(t: AvoTheme, level: Int): Sim = last?.takeIf { it.t.id == t.id && it.t.effect == t.effect && it.level == level } ?: Sim(t, level).also { last = it }
@@ -85,6 +88,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
         w = s.width; h = s.height
         if (keep) return
         pile = FloatArray(180); ps.clear(); fx.clear(); cracks.clear(); seed()
+        repeat(fxWarmSeconds * 30) { step(1f / 30f) }
     }
 
     fun n(base: Int) = (base * mult).roundToInt().coerceAtLeast(1)

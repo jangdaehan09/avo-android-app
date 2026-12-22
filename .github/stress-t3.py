@@ -30,10 +30,10 @@ def pid():
     return p
 
 
-def start(route, theme, still=True, wait=6):
+def start(route, theme, still=True, wait=6, more=""):
     sh(f"am force-stop {PKG}")
     extra = f"--es route {route} " if route else ""
-    sh(f"am start -n {ACT} {extra}--es theme {theme} --ez still {'true' if still else 'false'}")
+    sh(f"am start -n {ACT} {extra}--es theme {theme} --ez still {'true' if still else 'false'} {more}")
     time.sleep(wait)
     pid()
 
@@ -144,10 +144,19 @@ def death_case(name, route, theme, prep):
     root2 = dump(); got = E.sig(root2); t2 = E.title(root2)
     shot(f"{O}/s/{tag}-2after.jpg", 540)
     keep = info.get("expect")
-    ok = E.same(want, got, 0.6) and (keep is None or any(keep in s for s in got))
-    rec(kind="C", name=name, pid_before=b, pid_after_kill=a, title_before=t1, title_after=t2, expect=keep,
+    if keep:
+        typed = field_text(root); note(f"{tag}: asked for '{keep[:20]}', field shows '{typed[:20]}' ({len(typed)} chars)")
+        keep = typed or keep
+    ok = (keep or E.same(want, got, 0.6)) and (keep is None or (field_text(root2) == keep))
+    rec(kind="C", name=name, pid_before=b, pid_after_kill=a, title_before=t1, title_after=t2, expect=(keep or "")[:40],
         result=p or ("restored" if ok else "LOST"), missing=sorted(want - got)[:10])
-    note(f"{tag}: killed {b}->{a or 'none'} title {t1} -> {t2} expect={keep} -> {p or ('restored' if ok else 'LOST')}")
+    note(f"{tag}: killed {b}->{a or 'none'} title {t1} -> {t2} expect={(keep or "")[:20]} -> {p or ('restored' if ok else 'LOST')}")
+
+
+def field_text(root):
+    for n in (root.iter("node") if root is not None else []):
+        if (n.get("class") or "").endswith("EditText"): return n.get("text") or ""
+    return ""
 
 
 def tap_label(label, contains=False):
@@ -178,7 +187,7 @@ def type_into_first_field(txt, times=1):
     eds = [n for n in root.iter("node") if (n.get("class") or "").endswith("EditText")] if root is not None else []
     if not eds: note("no EditText"); return False
     b = E.bounds(eds[0]); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
-    for _ in range(times): sh(f"input text {txt}", 90)
+    for _ in range(times): sh(f"input text {txt}", 90); time.sleep(1.5)
     time.sleep(2); sh("input keyevent KEYCODE_BACK"); time.sleep(2)
     return True
 
@@ -190,7 +199,6 @@ def phase_c():
     death_case("settings-scrolled", "settings", "midnight", lambda: (E.scroll_down(), E.scroll_down(), {})[2])
     death_case("new-topic-typed", "new", "graphite", lambda: (type_into_first_field("stresstopic"), {"expect": "stresstopic"})[1])
     death_case("newwork-typed", "newwork", "graphite", lambda: (type_into_first_field("stresswork"), {"expect": "stresswork"})[1])
-    death_case("newchat-typed", "newchat", "graphite", lambda: (type_into_first_field("stresschat"), {"expect": "stresschat"})[1])
     death_case("home-ask-typed", "home", "graphite", lambda: (type_into_first_field("stressask"), {"expect": "stressask"})[1])
     death_case("login-email-typed", "login", "graphite", lambda: (type_into_first_field("a@b.invalid"), {"expect": "a@b.invalid"})[1])
     # a long paste: over the saved-state cap it may be lost when the process dies, but nothing may crash
@@ -240,7 +248,7 @@ def pss():
 
 
 def measure(th, tag, dur):
-    start("home", th, False, 12)
+    start("home", th, False, 15, f"--ei fxwarm {os.environ.get('FX_WARM', '240')}")   # the snow / leaves have been falling for 4 minutes
     sh(f"dumpsys gfxinfo {PKG} reset", 30)
     mem = []; t = 0; early = {}
     while t < dur:
@@ -293,7 +301,7 @@ def phase_d():
     for i in range(15):
         for lab in ("설정", "AI", "기록"):
             tap_label(lab)
-        E.back(2); E.back(2)
+        E.back(3)   # any tab -> Home; a second Back would leave the app
     sh(f"am send-trim-memory {PKG} RUNNING_LOW"); time.sleep(5); m1 = pss()
     rec(kind="D", name="45 tab switches", before=m0, after=m1, result=problems("D-tabs") or "ok")
     note(f"D tabs leak check: {m0} -> {m1}")

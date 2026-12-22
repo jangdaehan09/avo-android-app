@@ -534,7 +534,7 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             Orb(30.dp)
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.faint, fontSize = 14.sp)
+            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.faint, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(color = G.ink, fontSize = 14.sp),
                 cursorBrush = SolidColor(G.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
