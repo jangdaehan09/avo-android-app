@@ -9,6 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -20,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -94,17 +97,17 @@ fun SettingsScreen(nav: Navigator) {
             Toggle("진동", "버튼을 누를 때 살짝", hap, Icons.Rounded.Vibration) { Prefs.setHaptics(it) }
             Divider()
             SliderRow("글자 크기", "${(scale * 100).toInt()}%", icon = Icons.Rounded.FormatSize) {
-                Slider(scale, { Prefs.setTextScale((it * 20).toInt() / 20f) }, valueRange = 0.85f..1.3f, colors = glassSliderColors())
+                GlassSlider(scale, { Prefs.setTextScale((it * 20).toInt() / 20f) }, 0.85f..1.3f)
             }
         }
         GlassSection("토론", 4)
         GlassCard(Modifier.fillMaxWidth(), 5, pad = Ds.s4) {
             SliderRow("기본 라운드", "${rounds}라운드", icon = Icons.Rounded.Forum) {
-                Slider(rounds.toFloat(), { rounds = it.toInt(); Prefs.defaultRounds = rounds }, valueRange = 1f..5f, steps = 3, colors = glassSliderColors())
+                GlassSlider(rounds.toFloat(), { rounds = it.toInt(); Prefs.defaultRounds = rounds }, 1f..5f, steps = 3)
             }
             Divider()
             SliderRow("응답 대기", "${wait}초", "이 시간 안에 답이 없으면 실제 오류를 보여 주고 교체 후보를 제안해요. 바꾸는 건 승인할 때만.", Icons.Rounded.HourglassTop) {
-                Slider(wait.toFloat(), { wait = (it / 5).toInt() * 5; Prefs.waitSeconds = wait }, valueRange = 15f..120f, colors = glassSliderColors())
+                GlassSlider(wait.toFloat(), { wait = (it / 5).toInt() * 5; Prefs.waitSeconds = wait }, 15f..120f)
             }
             Divider()
             Row2("ASTRA 두뇌", Prefs.astraBrain?.let { Agents.get(it)?.name } ?: "자동 (참여 AI 중 API로 연결된 첫 AI)", onClick = { nav.go(Route.Agents) },
@@ -144,7 +147,7 @@ private fun SettingsHead(i: Int) {
     val t = avo
     val name = Secrets.email?.substringBefore('@')
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).rise(i), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).glass(CircleShape, i), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(52.dp).let { if (t.isGlass) it.glass(CircleShape, i) else it.skinPlain(t.keyShape()) }, contentAlignment = Alignment.Center) {
             Text((name ?: "a").take(1).uppercase(), color = t.ink, style = MaterialTheme.typography.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Light))
         }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
@@ -161,13 +164,8 @@ fun ThemesScreen(nav: Navigator) {
     Screen("테마", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
         val t = avo
         Lede("테마마다 배경 사진과 효과, 글꼴, 버튼과 카드 모양이 달라요.")
-        ThemeGrid()
-        GlassSection("나만의", 10)
-        val cur by Prefs.theme.collectAsStateWithLifecycle()
-        GlassCard(Modifier.fillMaxWidth(), 11, onClick = { Prefs.setTheme("studio"); nav.go(Route.Studio) }, pad = Ds.s4, tint = if (cur == "studio") t.accent.copy(alpha = 0.12f) else null) {
-            Row2("스튜디오 테마", "바탕 테마를 고르고 색, 모서리, 효과를 바꿔요.", leading = { IconTile(Icons.Rounded.Brush) },
-                trailing = { if (cur == "studio") Tag("사용 중", t.ok) else Chevron() })
-        }
+        // the 15th tile is the user's own theme, which also opens the studio
+        ThemeGrid(onStudio = { Prefs.setTheme("studio"); nav.go(Route.Studio) })
         Spacer(Modifier.height(24.dp))
     }
     }
@@ -190,17 +188,20 @@ fun StudioScreen(nav: Navigator) {
         // the preview leads, so every change below is seen at once; drawn in the studio theme even before the first change, which is when the app switches to it
         val srev by Prefs.studioRev.collectAsStateWithLifecycle()
         val look = remember(srev, base, accent, radius, effect) { resolveTheme("studio") }
-        CompositionLocalProvider(LocalAvo provides look) {
-        val p = avo
-        GlassCard(Modifier.fillMaxWidth().padding(top = Ds.s1), 0) {
-            Text("미리보기", color = p.ink2, style = MaterialTheme.typography.labelMedium)
-            Text("ASTRA 결론", color = p.accent, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = Ds.s2))
-            Text("이렇게 보여요. 버튼과 카드 모양도 바뀌어요.", color = p.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Ds.s1, bottom = Ds.s3))
-            Row(horizontalArrangement = Arrangement.spacedBy(Ds.s2)) {
-                GlassBtn("강조", {}, Modifier.weight(1f), kind = Kind.Accent); GlassBtn("기본", {}, Modifier.weight(1f)); GlassBtn("조용히", {}, Modifier.weight(1f), kind = Kind.Quiet)
+        val scale by Prefs.textScale.collectAsStateWithLifecycle()
+        CompositionLocalProvider(LocalAvo provides look) { MaterialTheme(typography = avoType(look, scale)) {
+            val p = avo
+            Box(Modifier.fillMaxWidth().padding(top = Ds.s1).rise(0).clip(RoundedCornerShape(Ds.rCard)).background(p.paper)) {
+                Image(painterResource(themeById(base).thumb()), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                GlassCard(Modifier.fillMaxWidth().padding(Ds.s4), 0) {
+                    Text("ASTRA 결론", color = p.accent, style = MaterialTheme.typography.titleMedium)
+                    Text("이렇게 보여요. 버튼과 카드 모양도 바뀌어요.", color = p.ink, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = Ds.s1, bottom = Ds.s3))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Ds.s2)) {
+                        GlassBtn("주요 버튼", {}, Modifier.weight(1f), kind = Kind.Accent); GlassBtn("보조 버튼", {}, Modifier.weight(1f), kind = Kind.Quiet)
+                    }
+                }
             }
-        }
-        }
+        } }
         GlassSection("바탕 테마", 1)
         GlassCard(Modifier.fillMaxWidth(), 2, pad = Ds.s3) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Ds.s2)) {
@@ -220,7 +221,7 @@ fun StudioScreen(nav: Navigator) {
                 }
             }
             SliderRow("모서리", "${radius}dp") {
-                Slider(value = radius.toFloat(), onValueChange = { radius = it.toInt(); apply() }, valueRange = 0f..32f, colors = glassSliderColors())
+                GlassSlider(radius.toFloat(), { radius = it.toInt(); apply() }, 0f..32f)
             }
         }
         GlassSection("배경 효과", 5)
@@ -259,14 +260,14 @@ fun UsageScreen(nav: Navigator) {
         GlassSection("한도", 1)
         GlassCard(Modifier.fillMaxWidth(), 2, pad = Ds.s4) {
             SliderRow("월 한도", "${"%,d".format(cap)}원", "넘기면 토론과 작업을 멈춰요", Icons.Rounded.Savings) {
-                Slider(value = cap.toFloat(), onValueChange = { cap = (it / 5000).toInt() * 5000; Prefs.monthlyCapKrw = cap }, valueRange = 5000f..300000f, colors = glassSliderColors())
+                GlassSlider(cap.toFloat(), { cap = (it / 5000).toInt() * 5000; Prefs.monthlyCapKrw = cap }, 5000f..300000f)
             }
             Divider()
             Toggle("시작 전 비용 확인", "토론 전에 예상 비용을 묻고 승인받아요", confirm, Icons.Rounded.Verified) { confirm = it; Prefs.confirmPaid = it }
         }
-        GlassSection("AI별", 4)
+        if (err == null) GlassSection("AI별", 4)
         rows?.takeIf { it.isNotEmpty() }?.let { UsageByAgent(it) }
-        if (rows?.isEmpty() == true) Text("이번 달 사용 기록이 없어요.", color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = Modifier.padding(start = Ds.s1).rise(5))
+        if (rows?.isEmpty() == true && err == null) Text("이번 달 사용 기록이 없어요.", color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = Modifier.padding(start = Ds.s1).rise(5))
         Spacer(Modifier.height(24.dp))
     }
     }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -95,10 +96,10 @@ fun Modifier.buttonMaterial(t: AvoTheme, shape: androidx.compose.ui.graphics.Sha
             .background(texBrush(R.drawable.tex_stone), shape, alpha = .22f).border(1.dp, Mat.rim(t), shape)
         ButtonMat.Velvet -> lift.background(Brush.verticalGradient(listOf(Color(0xFF26305E), Color(0xFF0E1433))), shape)
             .background(texBrush(R.drawable.tex_velvet), shape, alpha = .12f).border(1.dp, Brush.verticalGradient(listOf(Color(0xFFF1D98E), Color(0xFF7A6430))), shape)
-        ButtonMat.Candy -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFF6B5E), Color(0xFFD7262A), Color(0xFF9C1418))), shape)
+        ButtonMat.Candy -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFF6B5E), Color(0xFFD7262A), Color(0xFF9C1418))), shape).clip(shape)
             .drawWithContent { drawContent(); var x = -size.height; while (x < size.width) { drawLine(Color.White.copy(alpha = .16f), Offset(x, size.height), Offset(x + size.height, 0f), 7f); x += 26f }
                 drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = .35f), Color.Transparent), 0f, size.height * .45f)) }
-        ButtonMat.Pumpkin -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFFA64A), Color(0xFFE86A12), Color(0xFFA9430A))), shape)
+        ButtonMat.Pumpkin -> lift.background(Brush.verticalGradient(listOf(Color(0xFFFFA64A), Color(0xFFE86A12), Color(0xFFA9430A))), shape).clip(shape)
             .drawWithContent { drawContent(); val n = 6; for (i in 1 until n) { val x = size.width * i / n; drawLine(Color(0xFF6A2A05).copy(alpha = .35f), Offset(x, 2f), Offset(x, size.height - 2f), 2.5f) } }
         ButtonMat.Wave -> lift.background(Brush.verticalGradient(listOf(Color(0xFF6FE0FF), Color(0xFF1AA6C9), Color(0xFF0B6F9A))), shape)
             .background(texBrush(R.drawable.tex_water), shape, alpha = .14f)

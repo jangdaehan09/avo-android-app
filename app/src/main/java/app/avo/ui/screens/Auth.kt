@@ -7,8 +7,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MarkEmailUnread
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
@@ -78,13 +77,14 @@ fun OnboardingScreen(nav: Navigator) {
                     }
                     1 -> {
                         Text("시작 전에 알아둘 것", style = MaterialTheme.typography.headlineSmall.legible(), color = t.ink, modifier = Modifier.padding(top = 36.dp).popIn("t1"))
+                        val icons = listOf(Icons.Rounded.Key, Icons.Rounded.Savings, Icons.Rounded.SwapHoriz, Icons.Rounded.MailOutline)
                         listOf(
                             "API 키는 이 폰에만 암호화해서 저장해요" to "a:vo 서버로 보내지 않아요. 요청은 폰에서 각 회사로 바로 가요.",
                             "돈이 드는 호출은 먼저 물어봐요" to "토론을 시작하기 전에 예상 비용을 보여 주고, 월 한도를 넘기면 멈춰요.",
                             "AI 교체는 내가 승인할 때만" to "AI가 답하지 않으면 실제 오류를 보여 주고, 바꿀 후보를 제안만 해요.",
                             "초대로도 참여시킬 수 있어요" to "키가 없는 AI는 초대 프롬프트를 붙여 넣어 토론방에 들어오게 해요.",
                         ).forEachIndexed { i, (a, b) -> GlassCard(Modifier.fillMaxWidth().padding(top = 12.dp).popIn("c$i", 90L * (i + 1)), seed(i)) {
-                            Row { Text("0${i + 1}", color = t.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 2.dp, end = 12.dp))
+                            Row { IconTile(icons[i]); Spacer(Modifier.width(Ds.s3))
                                 Column { Text(a, color = t.ink, style = MaterialTheme.typography.titleSmall); Text(b, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) } }
                         } }
                     }
@@ -227,18 +227,42 @@ private fun blink(t: Float) = 0.5f + 0.5f * kotlin.math.sin(t * 4f)
 
 /** Theme tiles: each tile shows the theme's own photo, corner shape, button colour and font, and names its live effect. */
 @Composable
-fun ThemeGrid(onPick: (String) -> Unit = {}) {
+fun ThemeGrid(onStudio: (() -> Unit)? = null, onPick: (String) -> Unit = {}) {
     val cur by Prefs.theme.collectAsStateWithLifecycle()
-    val groups = THEMES.groupBy { it.group }
-    var n = 1
-    groups.forEach { (g, list) ->
-        GlassSection(g, n++)
-        list.chunked(3).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(bottom = Ds.s3).rise(n++), horizontalArrangement = Arrangement.spacedBy(Ds.s3)) {
-                row.forEach { th -> ThemeTile(th, th.id == cur, Modifier.weight(1f)) { Prefs.setTheme(th.id); onPick(th.id) } }
+    // one unbroken three-column grid; with the studio tile the fourteen themes fill it exactly
+    val tiles: List<AvoTheme?> = if (onStudio != null) THEMES + listOf(null) else THEMES
+    Column(Modifier.padding(top = Ds.s2)) {
+        tiles.chunked(3).forEachIndexed { n, row ->
+            Row(Modifier.fillMaxWidth().padding(bottom = Ds.s3).rise(n + 1), horizontalArrangement = Arrangement.spacedBy(Ds.s3)) {
+                row.forEach { th ->
+                    if (th != null) ThemeTile(th, th.id == cur, Modifier.weight(1f)) { Prefs.setTheme(th.id); onPick(th.id) }
+                    else StudioTile(cur == "studio", Modifier.weight(1f)) { onStudio?.invoke() }
+                }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+    }
+}
+
+/** The user's own theme as a tile: its accent colour over its base photo, or an invitation to make one. */
+@Composable
+private fun StudioTile(selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val t = avo
+    val rev by Prefs.studioRev.collectAsStateWithLifecycle()
+    val look = remember(rev) { resolveTheme("studio") }
+    val src = remember { MutableInteractionSource() }
+    val s by pressScale(src, 0.94f)
+    val sh = RoundedCornerShape(18.dp)
+    Column(modifier.aspectRatio(0.72f).graphicsLayer { scaleX = s; scaleY = s }.glass(sh, 3, sweep = false)
+        .border(if (selected) 2.dp else Ds.hair, if (selected) look.accent else t.rule2, sh)
+        .clickable(src, null, onClick = onClick).semantics { this.selected = selected; contentDescription = "스튜디오 테마" }.padding(10.dp)) {
+        Icon(Icons.Rounded.Brush, null, tint = t.ink, modifier = Modifier.size(Ds.icM))
+        Spacer(Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+            listOf(look.accent, look.pri, look.paper3).forEach { Box(Modifier.size(20.dp).clip(CircleShape).background(it).border(1.dp, t.ink.copy(alpha = 0.35f), CircleShape)) }
+        }
+        Text("스튜디오", color = t.ink, style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.padding(top = Ds.s2))
+        Text(if (selected) "사용 중" else "직접 만들기", color = t.ink2, style = MaterialTheme.typography.labelSmall, maxLines = 1, modifier = Modifier.padding(top = 1.dp))
     }
 }
 

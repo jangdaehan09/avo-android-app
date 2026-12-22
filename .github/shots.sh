@@ -40,6 +40,7 @@ done
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 12
 done
+for th in graphite retro white; do shot "kit-$th" kit $th 9; down "kit-$th-2" 2; down "kit-$th-3" 3; done
 for r in new newchat newwork inbox; do
   shot "$r-graphite" $r graphite 9
   shot "$r-midnight" $r midnight 9

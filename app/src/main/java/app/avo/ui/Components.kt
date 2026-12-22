@@ -91,7 +91,7 @@ fun androidx.compose.ui.text.TextStyle.legible(): androidx.compose.ui.text.TextS
 @Composable
 fun Lede(text: String, modifier: Modifier = Modifier) {
     val t = avo
-    Text(text, color = t.ink2, style = MaterialTheme.typography.bodyMedium.legible(), modifier = modifier.padding(top = Ds.s1, bottom = Ds.s2))
+    Text(text, color = t.ink.copy(alpha = 0.86f), style = MaterialTheme.typography.bodyMedium.legible(), modifier = modifier.padding(top = Ds.s1, bottom = Ds.s2))
 }
 
 /**
@@ -108,7 +108,7 @@ fun Screen(
     val t = avo
     Box(Modifier.fillMaxSize().background(t.paper)) {
         Image(LocalBackdrop.current, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-        PhotoVeil()
+        PhotoVeil(calm = tab != Tab.Home)
         ThemeBackdrop(Modifier.fillMaxSize())
         backdrop?.invoke()
         Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
@@ -129,14 +129,15 @@ fun Screen(
 /**
  * A quiet veil between the theme photo and everything else: darker (or lighter, on light themes) behind the status bar
  * and the header, and a touch over the whole picture, so titles and greetings stay readable over busy photos
- * (chrome ribbons, leaves, moons). The living effects are drawn above it, so they keep their full brightness.
+ * (chrome ribbons, leaves, moons). Off the home ([calm]) the photo steps further back: those screens are for reading and
+ * setting things, and graphite's bright chrome ribbons compete hardest. The living effects are drawn above it, so they keep their full brightness.
  */
 @Composable
-private fun PhotoVeil() {
+private fun PhotoVeil(calm: Boolean) {
     val t = avo
     val c = if (t.dark) Color.Black else Color.White
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(c.copy(alpha = if (t.dark) 0.16f else 0.10f))
+        drawRect(c.copy(alpha = if (!calm) (if (t.dark) 0.16f else 0.10f) else if (t.isGlass) 0.46f else if (t.dark) 0.30f else 0.18f))
         drawRect(Brush.verticalGradient(listOf(c.copy(alpha = if (t.dark) 0.55f else 0.5f), c.copy(alpha = 0f)), startY = 0f, endY = 190.dp.toPx()))
     }
 }
@@ -203,7 +204,8 @@ private fun SkinTabBar(current: Tab, nav: Navigator) {
 @Composable
 fun GlassIcon(icon: ImageVector, label: String, onClick: () -> Unit, badge: Int = 0, iconMod: Modifier = Modifier) {
     val t = avo
-    Box(Modifier.size(48.dp).slab(t, CircleShape, 8.dp, Mat.glass(t)).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    val shape = t.keyShape()
+    Box(Modifier.size(Ds.touch).let { if (t.isGlass) it.slab(t, shape, 8.dp, Mat.glass(t)) else it.skinPlain(shape) }.clip(shape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, label, tint = t.ink, modifier = iconMod.size(20.dp))
         if (badge > 0) Box(Modifier.align(Alignment.TopEnd).padding(10.dp).size(8.dp).clip(CircleShape).background(t.accent))
     }
@@ -216,21 +218,8 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, pad: Dp =
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.98f else 1f, label = "press")
-    if (t.id != "graphite") {
-        val skin = remember(t) { t.skin() }
-        val shape = remember(t, skin) { t.skinShape(skin) }
-        Column(
-            modifier.scale(s).skinCard(skin, shape, t.skinBase(skin), pressed)
-                .let { if (tint != null) it.background(tint) else it }
-                .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
-                .padding(pad), content = content,
-        )
-        return
-    }
-    val shape = t.cardShape()
     Column(
-        modifier.scale(s).themeCard(t).cardMaterial(t, shape, if (pressed) 4.dp else 12.dp).clip(shape)
-            .let { if (tint != null) it.background(tint) else it }
+        modifier.scale(s).glass(glassShape(), 2, pressed, tint, sweep = false)
             .let { if (onClick != null) it.clickable(src, LocalIndication.current, onClick = onClick) else it }
             .padding(pad), content = content,
     )
@@ -245,15 +234,17 @@ fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: 
     val haptic = LocalHapticFeedback.current
     // a disabled button keeps its shape but drops to the quiet glass with muted text: readable on any photo, and plainly not the next step
     val k = if (enabled) kind else Kind.Quiet
-    val fg = if (!enabled) t.muted else when (kind) { Kind.Primary -> t.buttonInk(false); Kind.Accent -> t.buttonInk(true); Kind.Quiet -> t.ink; Kind.Danger -> t.errInk }
-    val shape = t.ctlShape().let { if (t.rCtl < 18 && t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(26.dp) else it }
+    val fg = if (!enabled) t.muted else when (kind) { Kind.Primary -> t.buttonInk(false); Kind.Accent -> t.buttonInk(true); Kind.Quiet -> t.ink; Kind.Danger -> t.err }
+    val shape = t.pillShape()
+    val flat = if (t.dark) t.paper2.copy(alpha = 0.72f) else lerp(t.paper3, t.paper2, 0.4f).copy(alpha = 0.85f)
     Row(
         modifier.heightIn(min = Ds.btn).let { if (k == Kind.Primary || k == Kind.Accent) it.themePrimary(t) else it }
             .let { when (k) {
                 Kind.Primary -> it.buttonMaterial(t, shape, false)
                 Kind.Accent -> it.buttonMaterial(t, shape, true)
-                Kind.Quiet -> it.slab(t, shape, 6.dp, Mat.glass(t))
-                Kind.Danger -> it.slab(t, shape, 10.dp, Mat.chrome(t.err))
+                // disabled lies flat (no rim light, no hard shadow), so it can't be taken for a quiet button that works
+                Kind.Quiet -> if (enabled) it.skinPlain(shape) else it.background(flat, shape).border(1.dp, t.muted.copy(alpha = 0.35f), shape)
+                Kind.Danger -> it.skinPlain(shape)
             } }.clip(shape)
             .let { if (k == Kind.Primary || k == Kind.Accent) it.themePrimaryInner(t) else it }
             .clickable(enabled = enabled && !busy) { if (Prefs.haptics.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onClick() }
@@ -271,13 +262,13 @@ fun Btn(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, kind: 
 @Composable
 fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leading: @Composable (() -> Unit)? = null, src: MutableInteractionSource? = null) {
     val t = avo
-    val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(50) else t.ctlShape()
+    val shape = t.pillShape()
     val fg = if (selected) t.buttonInk(false) else t.ink2
     val own = remember { MutableInteractionSource() }
     Box(modifier.clickable(src ?: own, null, onClick = onClick).padding(vertical = Ds.s1)
         .semantics { this.selected = selected }) {
         Row(
-            Modifier.heightIn(min = 40.dp).let { if (selected) it.buttonMaterial(t, shape, false) else it.slab(t, shape, 2.dp, Mat.glass(t)) }.clip(shape)
+            Modifier.heightIn(min = 40.dp).let { if (selected) it.buttonMaterial(t, shape, false) else it.skinPlain(shape, hard = false) }.clip(shape)
                 .padding(start = if (selected && leading == null) 10.dp else 14.dp, end = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -295,7 +286,8 @@ fun Field(
     keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, minLines: Int = 1, error: String? = null,
 ) {
     val t = avo
-    val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(22.dp) else t.ctlShape()
+    val shape = if (t.shape == app.avo.ui.theme.Shape.Round) RoundedCornerShape(20.dp) else t.skinPill()
+    val pixel = t.shape == app.avo.ui.theme.Shape.Pixel
     Column(modifier) {
         BasicTextField(
             value, onChange, singleLine = singleLine, minLines = minLines,
@@ -303,7 +295,7 @@ fun Field(
             keyboardOptions = KeyboardOptions(keyboardType = keyboard),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             modifier = Modifier.fillMaxWidth().clip(shape).background(Mat.inset(t))
-                .border(1.dp, if (error != null) SolidColor(t.err) else Mat.rim(t), shape).padding(horizontal = 18.dp, vertical = 16.dp),
+                .border(if (pixel) 1.5.dp else 1.dp, SolidColor(if (error != null) t.err else if (pixel) t.ink else if (t.dark) Color.White.copy(alpha = 0.14f) else t.ink.copy(alpha = 0.12f)), shape).padding(horizontal = 18.dp, vertical = 15.dp),
             decorationBox = { inner -> Box { if (value.isEmpty()) Text(placeholder, color = t.muted, style = MaterialTheme.typography.bodyLarge); inner() } },
         )
         if (error != null) Text(error, color = t.err, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, start = 6.dp))
@@ -399,14 +391,16 @@ fun Divider() = Box(Modifier.fillMaxWidth().height(Ds.hair).background(avo.rule2
 @Composable
 fun ErrorNote(text: String, onRetry: (() -> Unit)? = null) {
     val t = avo
-    Card(Modifier.fillMaxWidth(), tint = t.err.copy(alpha = 0.08f), pad = Ds.cardPad) {
+    Card(Modifier.fillMaxWidth(), tint = t.err.copy(alpha = 0.10f), pad = Ds.cardPad) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.ErrorOutline, null, tint = t.err, modifier = Modifier.size(Ds.icM))
-            Text("문제가 생겼어요", color = t.err, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(start = Ds.s2))
+            Column(Modifier.weight(1f).padding(start = Ds.s3)) {
+                Text("문제가 생겼어요", color = t.err, style = MaterialTheme.typography.titleSmall)
+                Text(text, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
+            }
             if (onRetry != null) Text("다시 시도", color = t.ink, style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.heightIn(min = Ds.touch).clip(RoundedCornerShape(50)).clickable(onClick = onRetry).padding(horizontal = Ds.s3, vertical = 15.dp))
+                modifier = Modifier.heightIn(min = Ds.touch).clip(t.pillShape()).clickable(onClick = onRetry).padding(start = Ds.s3, top = 15.dp, bottom = 15.dp, end = Ds.s1))
         }
-        Text(text, color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 28.dp))
     }
 }
 

@@ -53,10 +53,11 @@ fun HistoryScreen(nav: Navigator) {
         }
         if (err != null) Box(Modifier.padding(top = 10.dp)) { ErrorNote(err!!) { rev++ } }
         val list = convs?.filter { !favOnly || it.favorite }
-        GlassSection("대화 · ${list?.size ?: 0}", 3)
+        if (err == null || !list.isNullOrEmpty()) GlassSection("대화 · ${list?.size ?: 0}", 3)
         when {
             list == null -> GlassProgress(Modifier.padding(top = 8.dp))
-            list.isEmpty() -> Empty(if (q.isBlank()) "기록이 없어요" else "‘$q’ 결과가 없어요", "다른 말로 찾아보세요.")
+            // after a failed load "nothing here" would be untrue: the error note above says what happened
+            list.isEmpty() -> if (err == null) Empty(if (q.isBlank()) "기록이 없어요" else "‘$q’ 결과가 없어요", "다른 말로 찾아보세요.")
             else -> list.forEachIndexed { i, c ->
                 GlassConvRow(c, 4 + i, onDelete = { del = c }) {
                     if (q.isNotBlank()) Prefs.recentSearches = (listOf(q) + Prefs.recentSearches).distinct()
@@ -104,7 +105,7 @@ fun ProjectsScreen(nav: Navigator) {
         if (err != null) ErrorNote(err!!) { rev++ }
         when {
             list == null -> GlassProgress(Modifier.padding(top = 8.dp))
-            list!!.isEmpty() -> Empty("프로젝트가 없어요", "주제별로 토론을 모아 보세요.", "만들기") { adding = true }
+            list!!.isEmpty() -> if (err == null) Empty("프로젝트가 없어요", "주제별로 토론을 모아 보세요.", "만들기") { adding = true }
             else -> list!!.forEachIndexed { i, p -> ProjectCard(p, 1 + i) { nav.go(Route.Project(p.id)) } }
         }
         Spacer(Modifier.height(24.dp))
@@ -252,8 +253,8 @@ fun MemoryScreen(nav: Navigator) {
                 } }
             }
             val kept = l.filter { it.status != "pending" }
-            GlassSection("기억 · ${kept.size}", 8)
-            if (kept.isEmpty()) Empty("기억이 없어요", "토론 결론이나 메시지를 길게 눌러 저장할 수 있어요.")
+            if (err == null || kept.isNotEmpty()) GlassSection("기억 · ${kept.size}", 8)
+            if (kept.isEmpty()) { if (err == null) Empty("기억이 없어요", "토론 결론이나 메시지를 길게 눌러 저장할 수 있어요.") }
             else GlassCard(Modifier.fillMaxWidth(), 9, pad = Ds.s4) {
                 kept.forEachIndexed { i, m ->
                     if (i > 0) Divider()

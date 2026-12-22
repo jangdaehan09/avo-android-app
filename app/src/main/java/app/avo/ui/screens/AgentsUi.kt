@@ -137,16 +137,16 @@ private fun RoomStatus(r: Room?) {
 private fun TabSwitch(labels: List<String>, sel: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     val t = avo
     val x by animateFloatAsState(sel.toFloat(), spring(dampingRatio = 0.7f, stiffness = 420f), label = "seg")
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(50)
-    BoxWithConstraints(modifier.fillMaxWidth().height(46.dp).glass(shape, 1, sweep = false).padding(4.dp)) {
+    val shape = t.pillShape()
+    BoxWithConstraints(modifier.fillMaxWidth().height(52.dp).let { if (t.isGlass) it.glass(shape, 1, sweep = false) else it.skinPlain(shape) }.padding(4.dp)) {
         val w = maxWidth / labels.size
-        Box(Modifier.offset(x = w * x).width(w).fillMaxHeight().clip(shape)
-            .background(if (t.isGlass) Silver.pill else Mat.chrome(t.accent)))
+        Box(Modifier.offset(x = w * x).width(w).fillMaxHeight()
+            .let { if (t.isGlass) it.clip(shape).background(Silver.pill) else it.buttonMaterial(t, shape, false) })
         Row(Modifier.fillMaxSize()) {
             labels.forEachIndexed { i, s ->
                 val near = (1f - kotlin.math.abs(x - i)).coerceIn(0f, 1f)
                 Box(Modifier.weight(1f).fillMaxHeight().clip(shape).clickable { onPick(i) }, contentAlignment = Alignment.Center) {
-                    Text(s, color = lerp(t.ink2, if (t.isGlass) Silver.ink else t.accentInk, near), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(s, color = lerp(t.ink2, if (t.isGlass) Silver.ink else t.buttonInk(false), near), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
         }
@@ -205,8 +205,8 @@ fun AgentScreen(nav: Navigator, key: String) {
                 GlassSection("${provider.label} API 키")
                 GlassField(apiKey, { apiKey = it.trim(); err = null; verified = false }, if (Secrets.apiKey(key) != null) "저장된 키가 있어요 · 바꾸려면 입력" else provider.keyHint, secret = true, error = err, mono = true)
                 TextButton({ runCatching { uri.openUri(provider.consoleUrl) }.onFailure { err = "브라우저를 열지 못했어요: ${provider.consoleUrl}" } }, Modifier.heightIn(min = Ds.touch)) {
-                    Text("키 발급 페이지 열기", color = if (t.isGlass) t.ink else t.accent, style = MaterialTheme.typography.labelLarge.legible())
-                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = if (t.isGlass) t.ink else t.accent, modifier = Modifier.padding(start = 6.dp).size(Ds.icS)) }
+                    Text("키 발급 페이지 열기", color = t.ink, style = MaterialTheme.typography.labelLarge.legible())
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = t.ink, modifier = Modifier.padding(start = 6.dp).size(Ds.icS)) }
                 GlassBtn("키 확인 (무료)", {
                     busy = true; err = null; msg = null
                     scope.launch {
