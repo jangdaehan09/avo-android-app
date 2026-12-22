@@ -4,11 +4,13 @@ on:
     workflows: [build-apk]
     types: [completed]
   workflow_dispatch:
+    inputs:
+      script: { description: "which walk-through: flows, flows-t1 (core flows), flows-t2 (settings and the rest)", default: flows }
 permissions:
   contents: write
   actions: read
 concurrency:
-  group: flows-${{ github.ref_name }}
+  group: flows-${{ github.ref_name }}-${{ inputs.script }}
   cancel-in-progress: false
 jobs:
   flows:
@@ -46,7 +48,7 @@ jobs:
           disk-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -no-snapshot -no-metrics
-          script: bash .github/flows.sh
+          script: bash .github/${{ inputs.script || 'flows' }}.sh
       - name: Keep the walk-through as an artifact too
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,6 +59,7 @@ jobs:
           # a run that died early (emulator lost) must not wipe a complete earlier walk-through
           n=$(ls flows/t/*.jpg 2>/dev/null | wc -l); [ "$n" -lt 60 ] && B=flows-shots-partial || B=flows-shots
           b="${{ github.ref_name }}"; [ "$b" != main ] && B="$B-${b//\//-}"
+          k="${{ inputs.script }}"; [ -n "$k" ] && [ "$k" != flows ] && B="$B-$k"
           mkdir -p /tmp/s && cp -r flows/. /tmp/s/ 2>/dev/null || true
           echo "${{ github.event.workflow_run.head_sha || github.sha }}" > /tmp/s/sha.txt
           git config user.name "avo-ci"; git config user.email "ci@users.noreply.github.com"
