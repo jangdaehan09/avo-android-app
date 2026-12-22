@@ -62,9 +62,20 @@ private object Sims {
 private class P(
     var x: Float, var y: Float, var vx: Float = 0f, var vy: Float = 0f, var r: Float = 1f, var a: Float = 1f,
     var spin: Float = 0f, var life: Float = 0f, var c: Int = 0, var z: Float = 1f, var stuck: Boolean = false, var seed: Int = 0,
-)
+) {
+    // a leaf, petal or flake keeps its shape and colours for life: built once, not again for every frame
+    var path: Path? = null
+    private var brush: Brush? = null
+    private var brushKey = Float.NaN
+    fun brush(key: Float, make: () -> Brush): Brush = brush?.takeIf { brushKey == key } ?: make().also { brush = it; brushKey = key }
+}
 
-private class Crack(val pts: MutableList<Offset>, var dir: Float, var grow: Float, var age: Float, val branchOf: Int)
+private class Crack(val pts: MutableList<Offset>, var dir: Float, var grow: Float, var age: Float, val branchOf: Int) {
+    private var path: Path? = null
+    private var n = 0
+    /** The first [keep] points as a line; rebuilt only while the crack grows or heals. */
+    fun line(keep: Int): Path = path?.takeIf { n == keep } ?: Path().apply { moveTo(pts[0].x, pts[0].y); for (i in 1 until keep) lineTo(pts[i].x, pts[i].y) }.also { path = it; n = keep }
+}
 
 private val TAU = (2 * PI).toFloat()
 
@@ -456,11 +467,11 @@ private class Sim(val t: AvoTheme, val level: Int) {
         for (p in ps) if (p.c == 0) drawCircle(Color.White.copy(alpha = p.a * 0.7f), p.r, Offset(p.x, p.y))
         for (p in ps) if (p.c == 1) {
             val o = Offset(p.x, p.y)
-            glow(o, p.r * 2.6f, Color.White.copy(alpha = p.a * 0.35f))
+            flakeGlow(p, p.r * 2.6f, p.a * 0.35f)
             drawCircle(Color.White.copy(alpha = p.a), p.r, o)
         }
         drawSnowDrift()
-        for (p in ps) if (p.c == 2) drawCrystal(Offset(p.x, p.y), p.r, p.life, p.a)
+        for (p in ps) if (p.c == 2) { flakeGlow(p, p.r * 1.8f, p.a * 0.28f); drawCrystal(Offset(p.x, p.y), p.r, p.life, p.a) }
         drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent), Offset(0f, 0f), w * 0.55f))
         drawRect(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.14f), Color.Transparent), Offset(w, 0f), w * 0.5f))
         val cap = Path().apply {
@@ -470,6 +481,11 @@ private class Sim(val t: AvoTheme, val level: Int) {
         }
         drawPath(cap, Brush.verticalGradient(listOf(Color.White, Color(0xFFE6EEF8)), 0f, 24f))
         drawPath(cap, Color(0x553E5A80), style = Stroke(0.8f))
+    }
+
+    /** Same as [glow] in white, with the flake's gradient kept: about 80 of them were built again on every frame. */
+    fun DrawScope.flakeGlow(p: P, r: Float, a: Float) = translate(p.x, p.y) {
+        drawCircle(p.brush(a) { Brush.radialGradient(listOf(Color.White.copy(alpha = a), Color.Transparent), Offset.Zero, r) }, r, Offset.Zero)
     }
 
     fun DrawScope.drawSnowDrift() {
@@ -489,7 +505,6 @@ private class Sim(val t: AvoTheme, val level: Int) {
     }
 
     fun DrawScope.drawCrystal(o: Offset, r: Float, turn: Float, a: Float) {
-        glow(o, r * 1.8f, Color.White.copy(alpha = a * 0.28f))
         val c = Color.White.copy(alpha = a)
         for (k in 0 until 6) {
             val ang = turn * 0.4f + k * PI.toFloat() / 3
@@ -585,15 +600,16 @@ private class Sim(val t: AvoTheme, val level: Int) {
     }
 
     // spring: petals that flip over as they fall (3D flutter), in three depths, gusts, and a soft carpet of fallen petals
-    fun DrawScope.petalShape(r: Float, cc: Color, shade: Float) {
-        val p = Path().apply {
+    fun DrawScope.petalShape(one: P, cc: Color, shade: Float) {
+        val r = one.r
+        val p = one.path ?: Path().apply {
             moveTo(0f, r)
             cubicTo(-r * 0.95f, r * 0.35f, -r * 0.7f, -r * 0.8f, -r * 0.12f, -r * 0.95f)
             lineTo(0f, -r * 0.7f); lineTo(r * 0.12f, -r * 0.95f)
             cubicTo(r * 0.7f, -r * 0.8f, r * 0.95f, r * 0.35f, 0f, r)
             close()
-        }
-        drawPath(p, Brush.verticalGradient(listOf(cc, cc.copy(red = min(1f, cc.red * 0.95f), green = cc.green * 0.82f, blue = cc.blue * 0.9f)), -r, r))
+        }.also { one.path = it }
+        drawPath(p, one.brush(cc.alpha) { Brush.verticalGradient(listOf(cc, cc.copy(red = min(1f, cc.red * 0.95f), green = cc.green * 0.82f, blue = cc.blue * 0.9f)), -r, r) })
         drawPath(p, Color.Black.copy(alpha = shade * 0.18f))
         drawLine(Color.White.copy(alpha = 0.35f), Offset(0f, r * 0.8f), Offset(0f, -r * 0.4f), 0.8f)
     }
@@ -610,13 +626,13 @@ private class Sim(val t: AvoTheme, val level: Int) {
             val flip = if (p.stuck) 0.85f else cos(p.life * (1.4f + p.spin * 0.3f))
             val a = if (p.stuck) (1f - ((p.life - 40f) / 20f)).coerceIn(0f, 1f) else 1f
             translate(p.x, p.y) { rotate(Math.toDegrees(p.a.toDouble()).toFloat(), Offset.Zero) { scale(0.15f + 0.85f * abs(flip), 1f, Offset.Zero) {
-                petalShape(p.r, pink[p.c].copy(alpha = (if (layer > 1.2f) 0.75f else 0.92f) * a), if (flip < 0) 1f else 0f)
+                petalShape(p, pink[p.c].copy(alpha = (if (layer > 1.2f) 0.75f else 0.92f) * a), if (flip < 0) 1f else 0f)
             } } }
         }
     }
 
     // autumn: real maple leaves in five colours, tumbling (flip + spin), gusts, a carpet building up, and warm light motes
-    fun DrawScope.mapleShape(r: Float, cc: Color) {
+    fun maplePath(r: Float): Path {
         val path = Path()
         val pts = 11
         for (i in 0..pts * 2) {
@@ -627,7 +643,13 @@ private class Sim(val t: AvoTheme, val level: Int) {
             if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
         path.close()
-        drawPath(path, Brush.radialGradient(listOf(cc.copy(red = min(1f, cc.red * 1.1f)), cc, cc.copy(red = cc.red * 0.75f, green = cc.green * 0.7f, blue = cc.blue * 0.7f)), Offset.Zero, r))
+        return path
+    }
+
+    fun DrawScope.mapleShape(one: P, cc: Color) {
+        val r = one.r
+        val path = one.path ?: maplePath(r).also { one.path = it }
+        drawPath(path, one.brush(cc.alpha) { Brush.radialGradient(listOf(cc.copy(red = min(1f, cc.red * 1.1f)), cc, cc.copy(red = cc.red * 0.75f, green = cc.green * 0.7f, blue = cc.blue * 0.7f)), Offset.Zero, r) })
         for (k in 0 until 5) { val a = -PI.toFloat() / 2 + (k - 2) * 0.62f; drawLine(Color.Black.copy(alpha = 0.18f), Offset(0f, r * 0.15f), Offset(cos(a) * r * 0.85f, sin(a) * r * 0.85f), 0.8f) }
         drawLine(cc.copy(red = cc.red * 0.6f, green = cc.green * 0.5f, blue = cc.blue * 0.4f), Offset(0f, r * 0.15f), Offset(0f, r * 0.95f), 1.4f)
     }
@@ -641,7 +663,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
             val flip = if (p.stuck) 0.9f else cos(p.life * (1.1f + p.spin * 0.2f))
             val a = if (p.stuck) (1f - ((p.life - 40f) / 20f)).coerceIn(0f, 1f) else 1f
             translate(p.x, p.y) { rotate(Math.toDegrees(p.a.toDouble()).toFloat(), Offset.Zero) { scale(0.12f + 0.88f * abs(flip), 1f, Offset.Zero) {
-                mapleShape(p.r, cols[p.c].copy(alpha = (if (layer > 1.2f) 0.8f else 0.95f) * a))
+                mapleShape(p, cols[p.c].copy(alpha = (if (layer > 1.2f) 0.8f else 0.95f) * a))
             } } }
         }
         for (m in fx) { val k = sin(m.life / 6f * PI.toFloat()); glow(Offset(m.x, m.y), m.r * 5f, c1.copy(alpha = 0.35f * k)); drawCircle(Color(0xFFFFE2A8).copy(alpha = 0.8f * k), m.r * 0.6f, Offset(m.x, m.y)) }
@@ -797,7 +819,7 @@ private class Sim(val t: AvoTheme, val level: Int) {
             val heal = ((c.age - 5f) / 3f).coerceIn(0f, 1f)
             val keep = (c.pts.size * (1f - heal)).roundToInt().coerceAtLeast(1)
             if (keep < 2) continue
-            val path = Path().apply { moveTo(c.pts[0].x, c.pts[0].y); for (i in 1 until keep) lineTo(c.pts[i].x, c.pts[i].y) }
+            val path = c.line(keep)
             val a = 1f - heal
             drawPath(path, c0.copy(alpha = 0.08f * a), style = Stroke(6f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawPath(path, c1.copy(alpha = 0.2f * a), style = Stroke(2.2f, cap = StrokeCap.Round, join = StrokeJoin.Round))

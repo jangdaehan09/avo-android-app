@@ -123,8 +123,10 @@ def reopen(wait=12):
 def kill_bg():
     sh("input keyevent KEYCODE_HOME"); time.sleep(4)
     before = sh(f"pidof {PKG}", 10).strip()
-    sh(f"am kill {PKG}"); time.sleep(3)
-    after = sh(f"pidof {PKG}", 10).strip()
+    for _ in range(4):   # "am kill" leaves an app alone while it still counts as visible, which takes a while here
+        sh(f"am kill {PKG}"); time.sleep(4)
+        after = sh(f"pidof {PKG}", 10).strip()
+        if after != before: break
     return before, after
 
 
@@ -183,7 +185,7 @@ def secret_case():
 
 
 def type_into_first_field(txt, times=1):
-    root = dump()
+    root = dump() or dump()
     eds = [n for n in root.iter("node") if (n.get("class") or "").endswith("EditText")] if root is not None else []
     if not eds: note("no EditText"); return False
     b = E.bounds(eds[0]); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
