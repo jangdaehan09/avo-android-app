@@ -31,8 +31,8 @@ down() { # name times
 tap() { alive || return; adb shell input tap "$2" "$3"; sleep 3; adb exec-out screencap -p > "shots/$1.png"; }
 shot warmup settings graphite 25
 adb logcat -c
-# d3: every non-room screen in six themes (dark glass, light, seasonal, pixel, cut-corner, photo-heavy), the homes, and a few room screens to check shared parts
-for th in graphite white christmas retro cyber autumn; do
+# d3: every non-room screen in four themes (dark glass, light, the two busiest photos), the homes, and a few room screens to check shared parts
+for th in graphite white nature autumn; do
   for r in login otp agents agent history projects memory voice settings themes studio usage tools onboarding; do
     shot "$r-$th" $r $th 9
     case $r in settings|themes) down "$r-$th-2"; down "$r-$th-3" 2;; studio|agents) down "$r-$th-2" 2;; onboarding) tap "$r-$th-2" 540 2090; tap "$r-$th-3" 700 2090;; esac
@@ -41,10 +41,10 @@ done
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 12
 done
-for th in stone midnight halloween summer spring nature luxury fracture; do
+for th in stone summer spring retro; do
   for r in settings agent tools; do shot "$r-$th" $r $th 9; done
 done
-for th in graphite retro white christmas; do shot "kit-$th" kit $th 12; down "kit-$th-2" 1; down "kit-$th-3" 3; down "kit-$th-4" 3; done
+for th in graphite nature; do shot "kit-$th" kit $th 12; down "kit-$th-2" 1; down "kit-$th-3" 3; down "kit-$th-4" 3; done
 for r in new newchat newwork inbox; do
   shot "$r-graphite" $r graphite 9
   shot "$r-midnight" $r midnight 9

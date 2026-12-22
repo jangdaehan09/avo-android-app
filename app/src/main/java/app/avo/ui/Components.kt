@@ -137,7 +137,7 @@ private fun PhotoVeil(calm: Boolean) {
     val t = avo
     val c = if (t.dark) Color.Black else Color.White
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(c.copy(alpha = if (!calm) (if (t.dark) 0.16f else 0.10f) else if (t.isGlass) 0.46f else if (t.dark) 0.30f else 0.18f))
+        drawRect(c.copy(alpha = if (!calm) (if (t.dark) 0.16f else 0.10f) else if (t.isGlass) 0.46f else if (t.dark) 0.38f else if (t.id == "white") 0.18f else 0.34f))
         drawRect(Brush.verticalGradient(listOf(c.copy(alpha = if (t.dark) 0.55f else 0.5f), c.copy(alpha = 0f)), startY = 0f, endY = 190.dp.toPx()))
     }
 }
