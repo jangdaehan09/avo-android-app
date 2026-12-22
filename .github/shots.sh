@@ -45,7 +45,7 @@ live() { # name theme wait
   adb exec-out screencap -p > "shots/$1.png"
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
-for th in graphite white spring; do
+for th in graphite white halloween; do
   live "fx-$th" $th 25
 done
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt

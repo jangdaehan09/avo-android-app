@@ -379,7 +379,7 @@ fun DashHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, recen
             }
             val last = all.firstOrNull()
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(20.dp)).background(Color(0x14FFFFFF))
-                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                .border(1.dp, Color(0x1AFFFFFF), RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = G.ink2, fontSize = 11.sp)
                     Text(last?.title ?: "첫 토론을 열어 보세요", color = G.ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -447,15 +447,18 @@ private fun PillButton(label: String, small: Boolean = false, onClick: () -> Uni
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.92f else 1f, spring(dampingRatio = 0.45f, stiffness = 700f), label = "pill")
     val clock = LocalClock.current
+    // a 48dp touch band around the pill
+    Box(Modifier.heightIn(min = 48.dp).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
     Row(Modifier.graphicsLayer { scaleX = s; scaleY = s }.clip(RoundedCornerShape(50))
         .background(Brush.verticalGradient(listOf(Color(0xFFF2F3F5), Color(0xFFB9BDC3))))
         .drawWithContent { drawContent()
             val p = (clock.value % 3.5f) / 3.5f; val x = size.width * (p * 2f - 0.5f)
             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x88FFFFFF), Color.Transparent), startX = x - 40f, endX = x + 40f)) }
-        .clickable(src, null, onClick = onClick).padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 7.dp else 10.dp),
+        .padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 7.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = Color(0xFF15161A), fontSize = if (small) 12.sp else 14.sp, fontWeight = FontWeight.Medium)
         if (!small) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color(0xFF15161A), modifier = Modifier.padding(start = 6.dp).size(16.dp))
+    }
     }
 }
 

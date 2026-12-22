@@ -333,7 +333,7 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
             val last = all.firstOrNull()
             val pill = t.skinPill()
             Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(pill).background(skin.well)
-                .border(1.dp, skin.wellRim, pill).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                .border(1.dp, skin.wellRim, pill).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(if (last != null) ago(last.updated_at) else "아직 방이 없어요", color = skin.faint, style = type.labelSmall)
                     Text(last?.title ?: "첫 토론을 열어 보세요", color = skin.ink, style = type.bodyMedium.copy(fontSize = 13.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -438,16 +438,19 @@ private fun TPill(label: String, small: Boolean = false, onClick: () -> Unit) {
     val clock = LocalTClock.current
     val shape = t.skinPill()
     val ink = t.buttonInk(false)
+    // a 48dp touch band around the pill
+    Box(Modifier.heightIn(min = 48.dp).clickable(src, null, onClick = onClick), contentAlignment = Alignment.Center) {
     Row(Modifier.graphicsLayer { scaleX = sc; scaleY = sc; translationX = push * 6f; translationY = push * 6f }
         .themePrimary(t).buttonMaterial(t, shape, false).clip(shape)
         .drawWithContent { drawContent()
             if (retro) return@drawWithContent
             val p = (clock.value % 3.5f) / 3.5f; val x = size.width * (p * 2f - 0.5f)
             drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (s.dark) 0.35f else 0.5f), Color.Transparent), startX = x - 40f, endX = x + 40f)) }
-        .clickable(src, null, onClick = onClick).padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 7.dp else 10.dp),
+        .padding(horizontal = if (small) 14.dp else 18.dp, vertical = if (small) 7.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = ink, style = MaterialTheme.typography.labelLarge.copy(fontSize = if (small) 12.sp else 14.sp, fontWeight = FontWeight.Medium))
         if (!small) Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = ink, modifier = Modifier.padding(start = 6.dp).size(16.dp))
+    }
     }
 }
 
