@@ -39,6 +39,13 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
@@ -132,7 +139,7 @@ private fun Modifier.tGlass(seed: Int, pressed: Boolean = false, shape: androidx
         }
         .clip(sh)
         // the page colour under the glass (same as cards on every other screen), or busy photos show straight through the text
-        .background(t.skinBase(s))
+        .background(t.homeBase(s))
         .background(Brush.verticalGradient(s.fill))
         .then(if (pressed) Modifier.background(s.press) else Modifier)
         .drawWithContent {
@@ -205,14 +212,15 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
             glow(skin.glow[2], w * (0.5f + 0.2f * sin(tt * 0.11f + 2f)), h * 1.02f, w * 0.9f)
         }
     }) {
-        // 1 · greeting
-        Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp).tRise(0), verticalAlignment = Alignment.CenterVertically) {
+        // 1 · greeting; a soft halo under the text keeps it readable over moons, leaves and ribbons in the photo
+        val halo = skin.halo()
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp).tRise(0), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).tGlass(0, shape = if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).clickable(onClickLabel = "설정") { nav.go(Route.Settings) }.semantics { contentDescription = "설정" }, contentAlignment = Alignment.Center) {
                 Text((name ?: "a").take(1).uppercase(), color = skin.ink, style = type.titleMedium.copy(fontWeight = FontWeight.Light, fontSize = 17.sp))
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(if (name != null) "$hi, $name" else hi, color = skin.ink, style = type.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("오늘은 어떤 일을 맡길까요?", color = skin.faint, style = type.bodySmall)
+                Text(if (name != null) "$hi, $name" else hi, color = skin.ink, style = type.titleMedium.copy(shadow = halo), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("오늘은 어떤 일을 맡길까요?", color = skin.ink2, style = type.bodySmall.copy(shadow = halo))
             }
             Box { TRoundGlyph(Icons.Rounded.NotificationsNone, "알림") { nav.go(Route.Inbox) }
                 if (unread > 0) Canvas(Modifier.align(Alignment.TopEnd).size(14.dp)) {
@@ -221,53 +229,57 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
                 } }
         }
 
-        // 2 · ASTRA stage: the chrome orb big and centred on the theme's glow, the theme's rings turning around it,
-        // status and the theme's English line under it, then the auto-assign pill and quick-ask chips
-        Box(Modifier.fillMaxWidth().height(300.dp).tRise(1), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.fillMaxSize()) { stage(skin, t.accent, skin.time(clock.value), running > 0) }
-            Box(Modifier.offset(y = (-12).dp)) { Orb(196.dp, thinking = running > 0) }
-            Column(Modifier.align(Alignment.BottomCenter), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = skin.ink, style = type.titleMedium.copy(fontSize = 17.sp))
-                Text(skin.tagline, color = skin.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    style = if (skin.taglineFont != null) TextStyle(fontFamily = skin.taglineFont, fontStyle = if (skin.taglineFont == SerifItalic) FontStyle.Italic else FontStyle.Normal, fontSize = if (skin.taglineFont == SerifItalic) 16.sp else 13.sp)
-                    else type.labelLarge.copy(fontSize = 13.sp))
+        // 2 · ASTRA stage: the chrome orb dressed in the theme (gold, amber, rose, holographic, a snow cap, pixels...),
+        // the theme's own rings and orbiters around it, status and the theme's line under it
+        Column(Modifier.fillMaxWidth().tRise(1), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.fillMaxWidth().height(196.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.fillMaxSize()) { stage(skin, t.accent, skin.time(clock.value), running > 0, ORB.toPx() * ORB_R) }
+                SkinnedOrb(running > 0)
             }
+            Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = skin.ink,
+                style = type.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, shadow = halo, letterSpacing = if (skin.deco == SkinDeco.Pixel) 0.sp else type.titleMedium.letterSpacing))
+            Text(skin.tagline, color = skin.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = (if (skin.taglineFont != null) TextStyle(fontFamily = skin.taglineFont, fontStyle = if (skin.taglineFont == SerifItalic) FontStyle.Italic else FontStyle.Normal, fontSize = if (skin.taglineFont == SerifItalic) 16.sp else 13.sp)
+                else type.labelLarge.copy(fontSize = 13.sp)).copy(shadow = halo))
         }
         val pill = t.skinPill()
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).tRise(2), horizontalArrangement = Arrangement.Center) {
-            Row(Modifier.heightIn(min = 40.dp).tGlass(30, shape = pill).clickable { nav.go(Route.NewWork) }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = if (skin.deco == SkinDeco.Hud) t.accent else skin.ink, modifier = Modifier.size(16.dp))
-                Text("  맞는 AI 자동 배정", color = skin.ink, style = type.labelLarge.copy(fontSize = 13.sp))
+            Row(Modifier.heightIn(min = 44.dp).tGlass(30, shape = pill).clickable { nav.go(Route.NewWork) }.padding(horizontal = 18.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.AutoAwesome, null, tint = t.accent, modifier = Modifier.size(16.dp))
+                Text("  맞는 AI 자동 배정", color = skin.ink, style = type.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
                 Icon(Icons.Rounded.UnfoldMore, null, tint = skin.faint, modifier = Modifier.padding(start = 6.dp).size(15.dp))
             }
         }
-        // each chip sits in a 48dp-tall touch band; the visible pill is 36dp, so rows read 12dp apart
-        FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp).tRise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        // quick asks on one row that scrolls sideways to the screen edge (two rows pushed the control card under the ask bar);
+        // each chip sits in a 48dp-tall touch band
+        ChipRow(Modifier.padding(top = 4.dp).tRise(3)) {
             listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEachIndexed { i, q ->
                 Box(Modifier.clickable(interactionSource = null, indication = null) { ask(q) }.padding(vertical = 6.dp)) {
                     Text(q, color = skin.ink, style = type.labelMedium, maxLines = 1, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
 
-        // 3 · control card: a big thin number in a turning dial, an ON switch, round keys
-        TGlass(Modifier.fillMaxWidth().padding(top = 12.dp), 2, onClick = { nav.go(Route.Agents) }, pad = 16.dp) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("ASTRA 코어", color = skin.ink, style = type.titleSmall.copy(fontSize = 15.sp))
-                    Text("결론 $done · 진행 중 $running", color = skin.ink2, style = type.bodySmall)
-                }
-                TToggle(astraOn) { astraOn = it }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+        // 3 · control card, compact so all of it shows above the ask bar: the dial with the AI count on the left,
+        // name, numbers, ON switch and the three round keys on the right
+        TGlass(Modifier.fillMaxWidth().padding(top = 8.dp), 2, onClick = { nav.go(Route.Agents) }, pad = 14.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(92.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) { tDial(skin, t.accent, doneFrac * grow.value, if (astraOn) skin.time(clock.value) else 0f) }
-                    TCount(ready.size, type.displaySmall.copy(fontSize = 38.sp, fontWeight = FontWeight.ExtraLight), skin.ink) { "%02d".format(it) }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        TCount(ready.size, type.displaySmall.copy(fontSize = 32.sp, fontWeight = FontWeight.ExtraLight, lineHeight = 34.sp), skin.ink) { "%02d".format(it) }
+                        Text("AI 연결", color = skin.ink2, style = type.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.sp))
+                    }
                 }
-                Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                    Text("AI ${ready.size}명 연결됨", color = skin.ink2, style = type.bodySmall)
-                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("ASTRA 코어", color = skin.ink, style = type.titleSmall.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+                            Text("결론 $done · 진행 중 $running", color = skin.ink2, style = type.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TToggle(astraOn) { astraOn = it }
+                    }
+                    Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(Icons.Rounded.Groups to { nav.go(Route.NewWork) }, Icons.Rounded.Forum to { nav.go(Route.NewDebate()) },
                             Icons.Rounded.GraphicEq to { nav.go(Route.Voice) }).forEachIndexed { i, (ic, go) ->
                             TRoundKey(ic, i, go)
@@ -452,7 +464,7 @@ private fun TRoundKey(icon: ImageVector, i: Int, onClick: () -> Unit) {
     val sc by animateFloatAsState(if (pressed) 0.85f else 1f, spring(dampingRatio = 0.4f, stiffness = 800f), label = "key")
     val clock = LocalTClock.current
     val sh = if (t.shape == app.avo.ui.theme.Shape.Round && t.rCtl >= 8) CircleShape else t.skinPill()
-    Box(Modifier.size(44.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(20 + i, pressed, sh)
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = sc; scaleY = sc }.tGlass(20 + i, pressed, sh)
         .drawWithContent { drawContent()
             if (sh == CircleShape && s.sweep.alpha > 0f) rotate(s.time(clock.value) * (30f + i * 9f)) {
                 drawArc(Brush.sweepGradient(listOf(Color.Transparent, s.rimA.copy(alpha = 0.6f)), center), 0f, 90f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.2f)) } }
@@ -586,67 +598,349 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     }
 }
 
-/**
- * The stage around the orb, in the theme's manner: a glow that breathes, a tick ring and arc segments turning,
- * listening ripples, and the theme's own orbiters — snowflakes, petals, leaves, fireflies of a lantern, stars,
- * gold diamonds, neon HUD brackets, pixel blocks, or ring segments that crack apart and mend.
- */
-private fun DrawScope.stage(s: Skin, accent: Color, t: Float, busy: Boolean) {
-    val c = Offset(size.width / 2, size.height * 0.46f)
-    val pulse = 1f + 0.06f * sin(t * (if (busy) 2.4f else 1.1f))
-    val g = size.height * 0.62f * pulse
-    val glow = if (s.deco == SkinDeco.Pixel) accent.copy(alpha = 0.12f) else s.glow[0].copy(alpha = (s.glow[0].alpha * 1.4f).coerceAtMost(0.5f))
-    drawCircle(Brush.radialGradient(listOf(glow, accent.copy(alpha = 0.06f), Color.Transparent), c, g), g, c)
-    val ring = if (s.dark) s.rimA else s.ink
-    val r = size.height * 0.4f
-    val square = s.deco == SkinDeco.Pixel || s.deco == SkinDeco.Hud
-    // arc segments; fracture's split and mend
-    rotate(t * 7f, c) {
-        for (k in 0 until 4) {
-            val gap = if (s.deco == SkinDeco.Crack) 10f * (0.5f + 0.5f * sin(t * 0.8f + k * 1.7f)) else 0f
-            drawArc(ring.copy(alpha = 0.4f), k * 90f + 12f + gap, 46f - gap, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r),
-                style = Stroke(if (square) 2.5f else 1.2f, cap = if (square) StrokeCap.Butt else StrokeCap.Round))
+/** The home's cards sit on a denser layer of the page colour than cards elsewhere: the home photos are the busiest. */
+private fun AvoTheme.homeBase(s: Skin): Color =
+    if (s.dark) androidx.compose.ui.graphics.lerp(paper2, paper, 0.3f).copy(alpha = 0.8f) else paper2.copy(alpha = 0.74f)
+
+/** A soft halo under text that sits straight on the photo. */
+private fun Skin.halo() = Shadow(if (dark) Color.Black.copy(alpha = 0.75f) else Color.White.copy(alpha = 0.95f), Offset(0f, if (dark) 1.5f else 0f), if (dark) 16f else 12f)
+
+/** Lets a row run out to the screen edges, past the page's 20dp side padding. */
+private fun Modifier.bleed(x: Dp) = layout { m, c ->
+    val px = x.roundToPx()
+    val p = m.measure(c.copy(minWidth = (c.minWidth + 2 * px), maxWidth = if (c.hasBoundedWidth) c.maxWidth + 2 * px else c.maxWidth))
+    layout(c.maxWidth, p.height) { p.place(-px, 0) }
+}
+
+/** Fades content out at the left and right edges. */
+private fun Modifier.edgeFade(w: Dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+    drawContent()
+    val f = (w.toPx() / size.width).coerceIn(0f, 0.3f)
+    drawRect(Brush.horizontalGradient(0f to Color.Transparent, f to Color.Black, 1f - f to Color.Black, 1f to Color.Transparent), blendMode = BlendMode.DstIn)
+}
+
+/** One row of chips that scrolls sideways edge to edge, centred when it fits. */
+@Composable
+private fun ChipRow(modifier: Modifier, content: @Composable RowScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxWidth().bleed(20.dp)) {
+        val w = maxWidth
+        Row(Modifier.edgeFade(20.dp).horizontalScroll(rememberScrollState()).widthIn(min = w).padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
+
+private val ORB = 136.dp
+/** The chrome ball's radius as a share of the orb box (the picture fills 82% of it, the ball 96.5% of the picture). */
+private const val ORB_R = 0.395f
+
+/** The chrome orb in the theme's dress: its metal tinted (gold, amber, rose, copper, jade...), a rim light in the theme's colour, and an accessory. */
+@Composable
+private fun SkinnedOrb(thinking: Boolean) {
+    val s = LocalSkin.current
+    val t = avo
+    val clock = LocalTClock.current
+    Box(Modifier.size(ORB).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }, contentAlignment = Alignment.Center) {
+        Orb(ORB, thinking = thinking, hud = false)
+        Canvas(Modifier.fillMaxSize()) { orbSkin(s, t.accent, s.time(clock.value)) }
+    }
+}
+
+/** What the orb's chrome reflects in each world; multiplied into the metal, so highlights take the colour and the darks stay deep. */
+private fun Skin.orbTint(): Color? = when (deco) {
+    SkinDeco.Gold -> Color(0xFFF7D58C)
+    SkinDeco.Lantern -> Color(0xFFFFB46E)
+    SkinDeco.Stitch -> Color(0xFFF4B486)
+    SkinDeco.Petal -> Color(0xFFFFD9E4)
+    SkinDeco.Leafy -> Color(0xFFD9EDCB)
+    SkinDeco.Waves -> Color(0xFFFFF0CF)
+    SkinDeco.Stars -> Color(0xFFD0D9FF)
+    SkinDeco.Hud -> Color(0xFFE2FFB0)
+    SkinDeco.Pixel -> Color(0xFFFFD2C4)
+    SkinDeco.Dust -> Color(0xFFF0E5D6)
+    SkinDeco.Crack -> Color(0xFFE9ECFF)
+    else -> null
+}
+
+private fun polar(c: Offset, r: Float, deg: Float): Offset { val a = deg * PI.toFloat() / 180f; return c + Offset(cos(a) * r, sin(a) * r) }
+
+private fun DrawScope.orbSkin(s: Skin, accent: Color, t: Float) {
+    val c = center
+    val r = size.minDimension * ORB_R
+    val ball = Path().apply { addOval(androidx.compose.ui.geometry.Rect(c, r * 0.985f)) }
+    s.orbTint()?.let { drawCircle(it, r * 1.04f, c, blendMode = BlendMode.Modulate) }
+    when (s.deco) {
+        SkinDeco.Crack -> clipPath(ball) {
+            // holographic film over the chrome, and crystal facets that catch the light in turn
+            rotate(t * 12f, c) { drawCircle(Brush.sweepGradient(listOf(Color(0xFFFFB3E6), Color(0xFF9FE8FF), Color(0xFFC9B8FF), Color(0xFFFFF1B8), Color(0xFFFFB3E6)), c), r, c, alpha = 0.32f, blendMode = BlendMode.Overlay) }
+            val k = c + Offset(r * 0.18f, -r * 0.12f)
+            for (i in 0 until 6) {
+                val a = i * 1.05f + 0.4f
+                val lit = 0.5f + 0.5f * sin(t * 1.3f + i * 1.7f)
+                drawLine(Color.White.copy(alpha = 0.18f + 0.3f * lit), k, k + Offset(cos(a) * r * 1.5f, sin(a) * r * 1.5f), 1.2f)
+            }
+            drawPath(Path().apply { moveTo(k.x, k.y); lineTo(c.x - r, c.y - r * 0.15f); lineTo(c.x - r * 0.25f, c.y - r); close() }, Color.White.copy(alpha = 0.10f + 0.08f * sin(t)))
+        }
+        SkinDeco.Pixel -> {
+            // an LCD grid over the ball and a stepped, blocky outline
+            val cell = 4.dp.toPx()
+            clipPath(ball) {
+                var x = c.x - r; while (x < c.x + r) { drawLine(Color(0x55151B24), Offset(x, c.y - r), Offset(x, c.y + r), 1f); x += cell }
+                var y = c.y - r; while (y < c.y + r) { drawLine(Color(0x55151B24), Offset(c.x - r, y), Offset(c.x + r, y), 1f); y += cell }
+            }
+            val ink = s.ink
+            var a = 0f
+            while (a < 360f) { val p = polar(c, r + cell * 0.3f, a); drawRect(ink, Offset(floor(p.x / cell) * cell, floor(p.y / cell) * cell), Size(cell, cell)); a += 4f }
+        }
+        SkinDeco.Hud -> {
+            drawCircle(accent.copy(alpha = 0.85f * flicker(t, 2)), r, c, style = Stroke(1.6.dp.toPx()))
+            clipPath(ball) {
+                val y = c.y - r + ((t * 0.45f) % 1f) * r * 2f
+                drawRect(Brush.verticalGradient(listOf(Color.Transparent, accent.copy(alpha = 0.45f), Color.Transparent), y - 10f, y + 10f), Offset(c.x - r, y - 10f), Size(2 * r, 20f))
+                var yy = c.y - r; while (yy < c.y + r) { drawLine(Color(0x22000000), Offset(c.x - r, yy), Offset(c.x + r, yy), 1f); yy += 3.dp.toPx() }
+            }
+        }
+        SkinDeco.Lantern -> clipPath(ball) {
+            // a candle inside: warm light from below that flickers
+            val f = flicker(t, 4)
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC46B).copy(alpha = 0.55f * f), Color.Transparent), c + Offset(0f, r * 0.75f), r * 1.1f), r, c, blendMode = BlendMode.Screen)
+        }
+        SkinDeco.Frost -> {
+            drawCircle(Color.White.copy(alpha = 0.14f), r, c, blendMode = BlendMode.Screen)
+        }
+        else -> {}
+    }
+    // rim light in the theme's colour, slowly travelling around the ball
+    if (s.deco != SkinDeco.Pixel) rotate(t * 18f, c) {
+        drawArc(Brush.sweepGradient(listOf(Color.Transparent, s.rimA.copy(alpha = 0.75f), Color.Transparent, Color.Transparent, s.rimB.copy(alpha = 0.5f), Color.Transparent), c),
+            0f, 360f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(1.4.dp.toPx()), blendMode = BlendMode.Screen)
+    }
+    // accessories, on top
+    when (s.deco) {
+        SkinDeco.Snow -> snowCap(c, r, t)
+        SkinDeco.Stitch -> translate(polar(c, r * 0.96f, 305f).x, polar(c, r * 0.96f, 305f).y) { rotate(-35f + 7f * sin(t * 0.9f), Offset.Zero) { leaf(r * 0.24f, Color(0xFFE2602A)) } }
+        SkinDeco.Petal -> blossom(polar(c, r * 0.93f, 232f), r * 0.2f, t)
+        SkinDeco.Leafy -> {
+            // dew: two drops resting and one that slides down the curve
+            for ((deg, sz) in listOf(220f to 0.075f, 320f to 0.055f)) dew(polar(c, r * 0.82f, deg), r * sz)
+            val ph = (t % 7f) / 7f
+            dew(polar(c, r * 0.9f, 300f + 60f * ph * ph), r * 0.06f)
+        }
+        SkinDeco.Gold -> {
+            // the front half of a tilted gold ring (the back half is drawn behind the ball, on the stage)
+            rotate(-16f, c) { drawArc(Brush.horizontalGradient(listOf(Color(0xFF8C6526), Color(0xFFFFE9A8), Color(0xFFC9A04A)), c.x - r * 1.5f, c.x + r * 1.5f), 0f, 180f, false,
+                Offset(c.x - r * 1.5f, c.y - r * 0.32f), Size(r * 3f, r * 0.64f), style = Stroke(2.2.dp.toPx())) }
+            val g = (t % 5f) / 5f
+            if (g < 0.16f) { val k = sin(g / 0.16f * PI.toFloat()); val o = c + Offset(r * 0.42f, -r * 0.5f)
+                drawLine(Color.White.copy(alpha = k), o - Offset(r * 0.22f * k, 0f), o + Offset(r * 0.22f * k, 0f), 1.5f); drawLine(Color.White.copy(alpha = k), o - Offset(0f, r * 0.3f * k), o + Offset(0f, r * 0.3f * k), 1.5f) }
+        }
+        SkinDeco.Stars -> { val k = 0.5f + 0.5f * sin(t * 1.7f); val o = c + Offset(r * 0.5f, -r * 0.55f)
+            drawLine(Color(0xFFFAF1DC).copy(alpha = k), o - Offset(r * 0.2f * k, 0f), o + Offset(r * 0.2f * k, 0f), 1.3f); drawLine(Color(0xFFFAF1DC).copy(alpha = k), o - Offset(0f, r * 0.28f * k), o + Offset(0f, r * 0.28f * k), 1.3f) }
+        SkinDeco.Waves -> { // a sun glint and its little flare
+            val o = c + Offset(-r * 0.45f, -r * 0.55f); val k = 0.75f + 0.25f * sin(t * 1.2f)
+            drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f * k), Color(0x00FFF2C0)), o, r * 0.3f), r * 0.3f, o)
+            drawCircle(Color(0xFFFFE283).copy(alpha = 0.35f * k), r * 0.07f, c + Offset(r * 0.5f, r * 0.62f))
+        }
+        else -> {}
+    }
+}
+
+/** A drift of snow settled on the top of the ball: lumpy, lit from above, blue in its shade, with a sparkle on the crest. */
+private fun DrawScope.snowCap(c: Offset, r: Float, t: Float) {
+    val n = 14
+    val rnd = kotlin.random.Random(5)
+    val path = Path()
+    for (i in 0..n) {
+        val f = i / n.toFloat()
+        val deg = 198f + 144f * f
+        val th = r * (0.05f + 0.2f * sin(f * PI.toFloat())) * (0.8f + 0.4f * rnd.nextFloat())
+        val p = polar(c, r + th, deg)
+        if (i == 0) path.moveTo(p.x, p.y) else path.lineTo(p.x, p.y)
+    }
+    for (i in n downTo 0) { val p = polar(c, r * 0.9f - (if (i in 3..n - 3) r * 0.04f * sin(i * 1.7f) else 0f), 198f + 144f * i / n); path.lineTo(p.x, p.y) }
+    path.close()
+    translate(0f, 2.5f) { drawPath(path, Color(0x55203048)) }
+    drawPath(path, Brush.verticalGradient(listOf(Color.White, Color(0xFFEFF4FB), Color(0xFFBFD0E6)), c.y - r * 1.25f, c.y - r * 0.4f))
+    drawPath(path, Color.White.copy(alpha = 0.9f), style = Stroke(1.1f))
+    val sp = polar(c, r * 1.13f, 250f + 40f * (0.5f + 0.5f * sin(t * 0.5f))); val k = 0.5f + 0.5f * sin(t * 3f)
+    drawLine(Color.White.copy(alpha = k), sp - Offset(6f * k, 0f), sp + Offset(6f * k, 0f), 1.2f); drawLine(Color.White.copy(alpha = k), sp - Offset(0f, 8f * k), sp + Offset(0f, 8f * k), 1.2f)
+}
+
+private fun DrawScope.blossom(o: Offset, r: Float, t: Float) {
+    rotate(t * 8f, o) {
+        for (i in 0 until 5) {
+            val a = i * 72f
+            rotate(a, o) { drawOval(Color(0xFFFFC9DA), Offset(o.x - r * 0.42f, o.y - r * 1.05f), Size(r * 0.84f, r * 1.0f)); drawOval(Color(0x66FFFFFF), Offset(o.x - r * 0.2f, o.y - r * 0.95f), Size(r * 0.4f, r * 0.45f)) }
         }
     }
-    rotate(-t * 12f, c) {
-        val r1 = r - 16f
-        for (i in 0 until 72) { val a = i * 5f * PI.toFloat() / 180; val l = if (i % 6 == 0) 8f else 3f
-            drawLine(ring.copy(alpha = if (i % 6 == 0) 0.4f else 0.16f), c + Offset(cos(a) * r1, sin(a) * r1), c + Offset(cos(a) * (r1 - l), sin(a) * (r1 - l)), if (square) 2f else 1f) }
+    drawCircle(Color(0xFFF7C948), r * 0.22f, o)
+}
+
+private fun DrawScope.dew(o: Offset, r: Float) {
+    drawCircle(Color(0x33000000), r, o + Offset(0f, r * 0.35f))
+    drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.95f), Color(0x99CDE8C0), Color(0x55FFFFFF)), o + Offset(-r * 0.3f, -r * 0.3f), r * 1.2f), r, o)
+}
+
+private fun DrawScope.bat(o: Offset, s: Float, flap: Float, col: Color) {
+    val f = 0.35f + 0.65f * flap
+    val p = Path().apply {
+        moveTo(o.x, o.y - s * 0.12f)
+        quadraticTo(o.x - s * 0.45f, o.y - s * 0.55f * f, o.x - s, o.y - s * 0.25f * f)
+        quadraticTo(o.x - s * 0.75f, o.y + s * 0.02f, o.x - s * 0.5f, o.y + s * 0.12f)
+        quadraticTo(o.x - s * 0.25f, o.y + s * 0.02f, o.x, o.y + s * 0.22f)
+        quadraticTo(o.x + s * 0.25f, o.y + s * 0.02f, o.x + s * 0.5f, o.y + s * 0.12f)
+        quadraticTo(o.x + s * 0.75f, o.y + s * 0.02f, o.x + s, o.y - s * 0.25f * f)
+        quadraticTo(o.x + s * 0.45f, o.y - s * 0.55f * f, o.x, o.y - s * 0.12f)
+        close()
     }
-    if (s.deco == SkinDeco.Gold) { drawCircle(Color(0xFFDEB866).copy(alpha = 0.45f), r + 8f, c, style = Stroke(0.8f)); drawCircle(Color(0xFFDEB866).copy(alpha = 0.3f), r + 12f, c, style = Stroke(0.6f)) }
-    // listening ripples (retro pulses in hard rings)
-    for (k in 0..2) {
-        val p0 = ((t / 3f + k / 3f) % 1f); val p = if (s.motion == SkinMotion.Step) floor(p0 * 5f) / 5f else p0
-        drawCircle(ring.copy(alpha = 0.12f * (1 - p)), r * (0.55f + 0.5f * p), c, style = Stroke(if (square) 2f else 1.2f))
+    drawPath(p, col)
+}
+
+/**
+ * The stage around the orb, in the theme's manner: a glow that breathes, then the theme's own instrument —
+ * a tick ring with tilted orbits for most, a gold deco sunburst and ring for luxury, sun rays for summer,
+ * a constellation for midnight, a stepped pixel ring for retro, a carved stone dial for stone, a segmented
+ * data ring for cyber, a ring that splits and mends with drifting shards for fracture — and its orbiters
+ * (snowflakes, petals, leaves, bats and lanterns, fireflies of light, diamonds).
+ */
+private fun DrawScope.stage(s: Skin, accent: Color, t: Float, busy: Boolean, orbR: Float) {
+    val c = center
+    val pulse = 1f + 0.06f * sin(t * (if (busy) 2.4f else 1.1f))
+    val g = orbR * 2.7f * pulse
+    val glow = if (s.deco == SkinDeco.Pixel) accent.copy(alpha = 0.14f) else s.glow[0].copy(alpha = (s.glow[0].alpha * 1.5f).coerceAtMost(0.55f))
+    drawCircle(Brush.radialGradient(listOf(glow, accent.copy(alpha = 0.07f), Color.Transparent), c, g), g, c)
+    val ring = if (s.dark) s.rimA else s.ink
+    val r1 = orbR * 1.5f   // tick ring
+    val r2 = orbR * 1.78f  // outer arcs
+    val square = s.deco == SkinDeco.Pixel || s.deco == SkinDeco.Hud
+    fun ripples(col: Color, w: Float) {
+        for (k in 0..2) {
+            val p0 = ((t / 3f + k / 3f) % 1f); val p = if (s.motion == SkinMotion.Step) floor(p0 * 5f) / 5f else p0
+            drawCircle(col.copy(alpha = col.alpha * (1 - p)), orbR * (1.05f + 0.85f * p), c, style = Stroke(w))
+        }
+    }
+    fun ticks(col: Color, n: Int = 72, every: Int = 6, w: Float = 1f, speed: Float = -12f) = rotate(t * speed, c) {
+        for (i in 0 until n) { val a = i * (360f / n) * PI.toFloat() / 180; val long = i % every == 0; val l = if (long) 8f else 3.5f
+            drawLine(col.copy(alpha = col.alpha * (if (long) 1f else 0.4f)), c + Offset(cos(a) * r1, sin(a) * r1), c + Offset(cos(a) * (r1 - l), sin(a) * (r1 - l)), if (long) w * 1.4f else w) }
+    }
+    fun orbits(col: Color) {
+        for ((k, tilt) in listOf(0 to -24f, 1 to 34f)) rotate(tilt, c) {
+            val w = orbR * 3.1f; val h = orbR * 0.9f
+            drawOval(col.copy(alpha = 0.3f), Offset(c.x - w / 2, c.y - h / 2), Size(w, h), style = Stroke(1.2f))
+            val a = t * (if (k == 0) 0.45f else -0.3f)
+            val sat = Offset(c.x + (w / 2) * cos(a), c.y + (h / 2) * sin(a))
+            drawCircle(accent.copy(alpha = 0.3f), 9f, sat); drawCircle(if (k == 0) accent else ring, 4f, sat)
+        }
+    }
+    fun arcs(col: Color, w: Float, crack: Boolean = false) = rotate(t * 7f, c) {
+        for (k in 0 until 4) {
+            val gap = if (crack) 12f * (0.5f + 0.5f * sin(t * 0.8f + k * 1.7f)) else 0f
+            drawArc(col, k * 90f + 12f + gap, 46f - gap, false, Offset(c.x - r2, c.y - r2), Size(2 * r2, 2 * r2), style = Stroke(w, cap = if (square) StrokeCap.Butt else StrokeCap.Round))
+        }
+    }
+    when (s.deco) {
+        SkinDeco.Gold -> {
+            // art-deco sunburst: fine gold rays fanning out, long and short, breathing
+            val gold = Color(0xFFE3C06E)
+            for (i in 0 until 56) {
+                val a = i * (360f / 56f) * PI.toFloat() / 180f
+                val long = i % 2 == 0
+                val k = 0.75f + 0.25f * sin(t * 0.8f + i * 0.4f)
+                val ra = orbR * 1.25f; val rb = orbR * (if (long) 2.35f else 1.85f) * (0.96f + 0.04f * k)
+                drawLine(Brush.linearGradient(listOf(gold.copy(alpha = 0.42f * k), gold.copy(alpha = 0f)), c + Offset(cos(a) * ra, sin(a) * ra), c + Offset(cos(a) * rb, sin(a) * rb)),
+                    c + Offset(cos(a) * ra, sin(a) * ra), c + Offset(cos(a) * rb, sin(a) * rb), if (long) 1.3f else 0.8f)
+            }
+            drawCircle(gold.copy(alpha = 0.55f), r1, c, style = Stroke(0.9f)); drawCircle(gold.copy(alpha = 0.32f), r1 + 5f, c, style = Stroke(0.6f))
+            rotate(t * 2f, c) { for (k in 0 until 4) { val o = polar(c, r1 + 2.5f, k * 90f)
+                drawPath(Path().apply { moveTo(o.x, o.y - 7f); lineTo(o.x + 4.5f, o.y); lineTo(o.x, o.y + 7f); lineTo(o.x - 4.5f, o.y); close() }, Color(0xFFFADB90)) } }
+            // the back half of the tilted ring, behind the ball
+            rotate(-16f, c) { drawArc(Color(0xFF8C6526).copy(alpha = 0.85f), 180f, 180f, false, Offset(c.x - orbR * 1.5f, c.y - orbR * 0.32f), Size(orbR * 3f, orbR * 0.64f), style = Stroke(2.2.dp.toPx())) }
+        }
+        SkinDeco.Waves -> {
+            // sun rays turning slowly behind the orb
+            rotate(t * 4f, c) { for (i in 0 until 12) drawArc(Brush.radialGradient(listOf(Color(0x66FFE08A), Color(0x00FFE08A)), c, orbR * 2.6f), i * 30f, 11f, true, Offset(c.x - orbR * 2.6f, c.y - orbR * 2.6f), Size(orbR * 5.2f, orbR * 5.2f)) }
+            ticks(ring.copy(alpha = 0.35f)); orbits(ring); ripples(ring.copy(alpha = 0.14f), 1.2f)
+        }
+        SkinDeco.Stars -> {
+            // a constellation around the orb, its lines and stars twinkling
+            val rnd = kotlin.random.Random(17)
+            val pts = (0 until 9).map { i -> polar(c, orbR * (1.75f + 0.75f * rnd.nextFloat()), i * 40f + rnd.nextFloat() * 22f) }
+            val star = Color(0xFFFAF1DC)
+            for (i in pts.indices) if (i % 4 != 3) drawLine(star.copy(alpha = 0.22f), pts[i], pts[(i + 1) % pts.size], 0.9f)
+            pts.forEachIndexed { i, p -> val k = 0.5f + 0.5f * sin(t * (1.1f + i * 0.17f) + i * 2f)
+                drawCircle(star.copy(alpha = 0.5f + 0.5f * k), 2.2f, p)
+                if (i % 3 == 0) { val L = 8f * k; drawLine(star.copy(alpha = 0.6f * k), p - Offset(L, 0f), p + Offset(L, 0f), 1f); drawLine(star.copy(alpha = 0.6f * k), p - Offset(0f, L), p + Offset(0f, L), 1f) } }
+            ticks(ring.copy(alpha = 0.4f)); orbits(ring); ripples(ring.copy(alpha = 0.12f), 1.2f)
+        }
+        SkinDeco.Pixel -> {
+            // stepped rings of square blocks; the outer one ticks round in hard steps
+            val cell = 6.dp.toPx()
+            fun pixelRing(rr: Float, step: Float, col: Color, skip: (Int) -> Boolean) {
+                var a = 0f; var i = 0
+                while (a < 360f) { if (!skip(i)) { val p = polar(c, rr, a); drawRect(col, Offset(floor(p.x / cell) * cell, floor(p.y / cell) * cell), Size(cell - 1f, cell - 1f)) }; a += step; i++ }
+            }
+            pixelRing(r1, 3.2f, s.ink.copy(alpha = 0.75f)) { false }
+            val off = (floor(t * 2f) % 8).toInt()
+            pixelRing(r2, 4f, accent) { ((it + off) % 8) >= 3 }
+            ripples(s.ink.copy(alpha = 0.2f), 2f)
+        }
+        SkinDeco.Dust -> {
+            // a carved stone dial: a wide groove, shadowed above and lit below, with notches every hour
+            drawCircle(Color(0x1F2A221D), r1, c, style = Stroke(9.dp.toPx()))
+            drawArc(Brush.verticalGradient(listOf(Color(0x332A221D), Color.Transparent), c.y - r1, c.y), 180f, 180f, false, Offset(c.x - r1 + 4.dp.toPx(), c.y - r1 + 4.dp.toPx()), Size(2 * r1 - 8.dp.toPx(), 2 * r1 - 8.dp.toPx()), style = Stroke(1.5f))
+            drawArc(Color(0xAAFFFFFF), 0f, 180f, false, Offset(c.x - r1 - 4.5.dp.toPx(), c.y - r1 - 4.5.dp.toPx()), Size(2 * r1 + 9.dp.toPx(), 2 * r1 + 9.dp.toPx()), style = Stroke(1.5f))
+            for (i in 0 until 12) { val a = i * 30f; drawLine(s.ink.copy(alpha = if (i % 3 == 0) 0.5f else 0.25f), polar(c, r2 - 4f, a), polar(c, r2 + (if (i % 3 == 0) 8f else 4f), a), if (i % 3 == 0) 2f else 1.2f) }
+            rotate(t * 3f, c) { drawArc(accent.copy(alpha = 0.55f), -100f, 20f, false, Offset(c.x - r2, c.y - r2), Size(2 * r2, 2 * r2), style = Stroke(2f, cap = StrokeCap.Round)) }
+            ripples(s.ink.copy(alpha = 0.10f), 1f)
+        }
+        SkinDeco.Hud -> {
+            // three segmented data rings turning against each other, read-out blocks on the outer one
+            rotate(t * 20f, c) { for (k in 0 until 6) drawArc(accent.copy(alpha = 0.75f), k * 60f, 34f, false, Offset(c.x - r1, c.y - r1), Size(2 * r1, 2 * r1), style = Stroke(2.5f)) }
+            rotate(-t * 9f, c) { for (k in 0 until 24) if (k % 5 != 0) drawArc(s.rimB.copy(alpha = 0.5f), k * 15f, 9f, false, Offset(c.x - r2, c.y - r2), Size(2 * r2, 2 * r2), style = Stroke(4f)) }
+            val r0 = orbR * 1.22f
+            rotate(t * 40f, c) { drawArc(accent.copy(alpha = 0.9f * flicker(t, 5)), 0f, 70f, false, Offset(c.x - r0, c.y - r0), Size(2 * r0, 2 * r0), style = Stroke(1.5f)) }
+            ripples(accent.copy(alpha = 0.16f), 2f)
+            val L = 22f; val m = orbR * 2.15f; val col = accent.copy(alpha = 0.6f * flicker(t, 9))
+            for ((sx, sy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) { val p = c + Offset(sx * m, sy * m * 0.78f)
+                drawLine(col, p, p - Offset(sx * L, 0f), 2f); drawLine(col, p, p - Offset(0f, sy * L), 2f) }
+        }
+        SkinDeco.Crack -> {
+            arcs(ring.copy(alpha = 0.45f), 1.4f, crack = true); ticks(ring.copy(alpha = 0.35f)); ripples(ring.copy(alpha = 0.12f), 1.2f)
+            // shards drifting on an orbit, each a sliver of prism
+            for (i in 0 until 7) {
+                val a = t * (0.18f + (i % 3) * 0.05f) + i * 0.9f
+                val rr = orbR * (2.0f + 0.25f * sin(t * 0.5f + i))
+                val o = Offset(c.x + cos(a) * rr, c.y + sin(a) * rr * 0.85f)
+                val sz = 5f + (i % 3) * 3f
+                rotate(t * 30f + i * 50f, o) {
+                    val p = Path().apply { moveTo(o.x, o.y - sz); lineTo(o.x + sz * 0.55f, o.y + sz * 0.6f); lineTo(o.x - sz * 0.45f, o.y + sz * 0.3f); close() }
+                    drawPath(p, Brush.linearGradient(listOf(Color(0xCCE6F4FE), Color(0x99E8C3E4), Color(0x66B9DEF4)), o - Offset(sz, sz), o + Offset(sz, sz)))
+                    drawPath(p, Color.White.copy(alpha = 0.7f), style = Stroke(0.8f))
+                }
+            }
+        }
+        SkinDeco.Frost -> {
+            // a prismatic halo
+            rotate(t * 10f, c) { drawCircle(Brush.sweepGradient(listOf(Color(0x99BBCFEF), Color(0x88F7CCC4), Color(0x66FFFFFF), Color(0x99C9F0E4), Color(0x99BBCFEF)), c), r1 + 6f, c, style = Stroke(3.dp.toPx())) }
+            ticks(ring.copy(alpha = 0.35f)); orbits(ring); ripples(ring.copy(alpha = 0.10f), 1.2f)
+        }
+        else -> { arcs(ring.copy(alpha = 0.4f), 1.2f); ticks(ring.copy(alpha = 0.4f)); orbits(ring); ripples(ring.copy(alpha = 0.12f), 1.2f) }
     }
     // the theme's orbiters
-    val n = when (s.deco) { SkinDeco.Snow, SkinDeco.Stars, SkinDeco.Petal, SkinDeco.Stitch, SkinDeco.Leafy -> 6; SkinDeco.Lantern, SkinDeco.Gold, SkinDeco.Hud, SkinDeco.Pixel, SkinDeco.Waves -> 4; else -> 0 }
+    val n = when (s.deco) { SkinDeco.Snow, SkinDeco.Petal, SkinDeco.Stitch, SkinDeco.Leafy -> 7; SkinDeco.Lantern -> 6; SkinDeco.Waves -> 4; else -> 0 }
     for (i in 0 until n) {
-        val a = t * (0.35f + (i % 2) * 0.12f) + i * (2f * PI.toFloat() / n)
-        val rr = r + 18f + 8f * sin(t * 0.7f + i)
-        val o = c + Offset(cos(a) * rr, sin(a) * rr * 0.92f)
+        val a = t * (0.3f + (i % 2) * 0.1f) + i * (2f * PI.toFloat() / n)
+        val rr = orbR * (2.05f + 0.15f * sin(t * 0.7f + i))
+        val o = c + Offset(cos(a) * rr, sin(a) * rr * 0.85f)
+        val z = 1.4f + 0.35f * sin(a)  // nearer ones a little bigger
         when (s.deco) {
-            SkinDeco.Snow -> { drawCircle(Color.White.copy(alpha = 0.85f), 3.2f, o); for (k in 0 until 3) { val b = k * PI.toFloat() / 3 + t; drawLine(Color.White.copy(alpha = 0.7f), o - Offset(cos(b) * 7f, sin(b) * 7f), o + Offset(cos(b) * 7f, sin(b) * 7f), 1.2f) } }
-            SkinDeco.Stars -> { val k = 0.5f + 0.5f * sin(t * 2f + i * 1.3f); drawCircle(Color(0xFFFAF1DC).copy(alpha = 0.4f + 0.6f * k), 2f, o)
-                drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(7f * k, 0f), o + Offset(7f * k, 0f), 1f); drawLine(Color(0xFFFAF1DC).copy(alpha = 0.5f * k), o - Offset(0f, 7f * k), o + Offset(0f, 7f * k), 1f) }
-            SkinDeco.Petal -> rotate(a * 57f + t * 40f, o) { drawOval(Color(0xFFF7B6C8), Offset(o.x - 9f, o.y - 5f), Size(18f, 10f)); drawOval(Color(0x88FFFFFF), Offset(o.x - 6f, o.y - 3f), Size(7f, 3f)) }
-            SkinDeco.Stitch -> rotate(a * 57f + t * 30f, o) { translate(o.x, o.y) { leaf(10f, if (i % 2 == 0) Color(0xFFEA6F2F) else Color(0xFFEFA831)) } }
-            SkinDeco.Leafy -> rotate(a * 57f, o) { translate(o.x, o.y) { leaf(9f, if (i % 2 == 0) Color(0xFF6CB26F) else Color(0xFFA0B747)) } }
-            SkinDeco.Lantern -> { val f = flicker(t, i); drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC070).copy(alpha = 0.7f * f), Color.Transparent), o, 14f), 14f, o); drawCircle(Color(0xFFFFE08A).copy(alpha = f), 2.5f, o) }
-            SkinDeco.Gold -> { val p = androidx.compose.ui.graphics.Path().apply { moveTo(o.x, o.y - 6f); lineTo(o.x + 4f, o.y); lineTo(o.x, o.y + 6f); lineTo(o.x - 4f, o.y); close() }; drawPath(p, Color(0xFFFADB90)) }
-            SkinDeco.Hud -> { val f = flicker(t, i); val L = 9f; val col = (if (i % 2 == 0) accent else s.rimB).copy(alpha = 0.8f * f)
-                drawLine(col, o + Offset(-L, -L), o + Offset(-L / 3, -L), 1.5f); drawLine(col, o + Offset(-L, -L), o + Offset(-L, -L / 3), 1.5f)
-                drawLine(col, o + Offset(L, L), o + Offset(L / 3, L), 1.5f); drawLine(col, o + Offset(L, L), o + Offset(L, L / 3), 1.5f) }
-            SkinDeco.Pixel -> { val q = Offset(floor(o.x / 8f) * 8f, floor(o.y / 8f) * 8f); drawRect(if (i % 2 == 0) accent else s.ink, q, Size(8f, 8f)) }
-            SkinDeco.Waves -> drawCircle(Color(0xFF46AEC5).copy(alpha = 0.5f), 5f + 2f * sin(t * 2f + i), o, style = Stroke(1.5f))
+            SkinDeco.Snow -> { drawCircle(Color.White.copy(alpha = 0.9f), 2.6f * z, o); for (k in 0 until 3) { val b = k * PI.toFloat() / 3 + t * 0.6f; drawLine(Color.White.copy(alpha = 0.75f), o - Offset(cos(b) * 6f * z, sin(b) * 6f * z), o + Offset(cos(b) * 6f * z, sin(b) * 6f * z), 1.3f) } }
+            SkinDeco.Petal -> rotate(a * 57f + t * 40f, o) { drawOval(Color(0xFFF7B6C8), Offset(o.x - 7f * z, o.y - 4f * z), Size(14f * z, 8f * z)); drawOval(Color(0x88FFFFFF), Offset(o.x - 4.5f * z, o.y - 2.5f * z), Size(5f * z, 2.5f * z)) }
+            SkinDeco.Stitch -> rotate(a * 57f + t * 30f, o) { translate(o.x, o.y) { leaf(8f * z, if (i % 2 == 0) Color(0xFFEA6F2F) else Color(0xFFEFA831)) } }
+            SkinDeco.Leafy -> rotate(a * 57f, o) { translate(o.x, o.y) { leaf(7.5f * z, if (i % 2 == 0) Color(0xFF6CB26F) else Color(0xFFA0B747)) } }
+            SkinDeco.Lantern -> if (i % 2 == 0) bat(o, 9f * z, 0.5f + 0.5f * sin(t * 9f + i * 2f), Color(0xFF1A0E22).copy(alpha = 0.9f))
+                else { val f = flicker(t, i); drawCircle(Brush.radialGradient(listOf(Color(0xFFFFC070).copy(alpha = 0.7f * f), Color.Transparent), o, 16f), 16f, o); drawCircle(Color(0xFFFFE08A).copy(alpha = f), 2.8f, o) }
+            SkinDeco.Waves -> drawCircle(Color(0xFF46AEC5).copy(alpha = 0.55f), (5f + 2f * sin(t * 2f + i)) * z, o, style = Stroke(1.6f))
             else -> {}
-        }
-    }
-    if (s.deco == SkinDeco.Hud) { // HUD brackets framing the stage
-        val L = 22f; val m = r + 30f; val col = accent.copy(alpha = 0.6f * flicker(t, 9))
-        for ((sx, sy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
-            val p = c + Offset(sx * m, sy * m * 0.8f)
-            drawLine(col, p, p - Offset(sx * L, 0f), 2f); drawLine(col, p, p - Offset(0f, sy * L), 2f)
         }
     }
 }

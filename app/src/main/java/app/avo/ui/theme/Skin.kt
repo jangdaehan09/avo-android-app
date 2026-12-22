@@ -218,7 +218,18 @@ fun DrawScope.skinSweep(s: Skin, t: Float, seed: Int) {
 fun DrawScope.skinDecoInside(s: Skin, shape: androidx.compose.ui.graphics.Shape, t: Float, seed: Int, accent: Color) {
     val w = size.width; val h = size.height
     when (s.deco) {
-        SkinDeco.Frost -> repeat(2) { i ->
+        SkinDeco.Frost -> {
+            // a prism caught in the top edge of the glass: a pastel hairline that fades out across the card
+            drawLine(Brush.horizontalGradient(listOf(Color(0x00BBCFEF), Color(0xCCBBCFEF), Color(0xAAF7CCC4), Color(0x88C9F0E4), Color(0x00FFFFFF)), w * 0.08f, w * 0.75f),
+                Offset(w * 0.08f, 1.6f), Offset(w * 0.75f, 1.6f), 1.4f)
+            frostGlints(seed, t, w, h)
+        }
+        else -> skinDecoInside2(s, shape, t, seed, accent)
+    }
+}
+
+private fun DrawScope.frostGlints(seed: Int, t: Float, w: Float, h: Float) {
+    repeat(2) { i ->
             // a glint that blooms on the silver now and then
             val r = Random(seed * 7 + i)
             val per = 5f + r.nextFloat() * 3f
@@ -232,11 +243,23 @@ fun DrawScope.skinDecoInside(s: Skin, shape: androidx.compose.ui.graphics.Shape,
                 drawCircle(Color(0xFFB9C4D3).copy(alpha = 0.5f * k), 3f * k, o)
             }
         }
+}
+
+private fun DrawScope.skinDecoInside2(s: Skin, shape: androidx.compose.ui.graphics.Shape, t: Float, seed: Int, accent: Color) {
+    val w = size.width; val h = size.height
+    when (s.deco) {
         SkinDeco.Dust -> {
-            // carved: a groove inside the edge, dark above and light below
+            // carved: a groove inside the edge, dark above and light below, and the pores of travertine
             val d = 7.dp.toPx()
-            inset(d) { drawOutline(outline(shape), Color(0x142A221D), style = Stroke(1.2f)) }
-            inset(d + 1.2f) { drawOutline(outline(shape), Color(0x66FFFFFF), style = Stroke(1f)) }
+            inset(d) { drawOutline(outline(shape), Color(0x262A221D), style = Stroke(1.2f)) }
+            inset(d + 1.2f) { drawOutline(outline(shape), Color(0xA6FFFFFF), style = Stroke(1f)) }
+            val r = Random(seed * 17 + 3)
+            repeat(9) {
+                val o = Offset(w * (0.06f + 0.88f * r.nextFloat()), h * (0.1f + 0.8f * r.nextFloat()))
+                val ew = 2f + r.nextFloat() * 5f
+                drawOval(Color(0x1A5A4636), Offset(o.x - ew / 2, o.y - 0.9f), Size(ew, 1.8f))
+                drawLine(Color(0x55FFFFFF), Offset(o.x - ew / 2, o.y + 1.4f), Offset(o.x + ew / 2, o.y + 1.4f), 0.8f)
+            }
         }
         SkinDeco.Stars -> repeat(3) { i ->
             val r = Random(seed * 11 + i)
@@ -264,7 +287,9 @@ fun DrawScope.skinDecoInside(s: Skin, shape: androidx.compose.ui.graphics.Shape,
             var x = 0f
             path.moveTo(0f, base)
             while (x <= w) { path.lineTo(x, base + sin(x * 0.025f + t * (1.4f + k * 0.5f) + seed) * 4f); x += 12f }
-            drawPath(path, Color(0xFF46AEC5).copy(alpha = 0.22f - k * 0.08f), style = Stroke(2f, cap = StrokeCap.Round))
+            drawPath(path, Color(0xFF46AEC5).copy(alpha = 0.3f - k * 0.1f), style = Stroke(2f, cap = StrokeCap.Round))
+            // and a warm glare in the top corner, as if the sun were on the glass
+            if (k == 0) drawRect(Brush.radialGradient(listOf(Color(0x55FFE283), Color.Transparent), Offset(w * 0.92f, 0f), w * 0.4f))
         }
         SkinDeco.Petal -> drawRect(Brush.radialGradient(listOf(Color(0xFFFEC5DA).copy(alpha = 0.35f), Color.Transparent), Offset(w, 0f), w * 0.5f))
         SkinDeco.Stitch -> {
@@ -277,6 +302,8 @@ fun DrawScope.skinDecoInside(s: Skin, shape: androidx.compose.ui.graphics.Shape,
             val y = h * (0.12f + 0.76f * (ph * ph))
             val o = Offset(w - 14.dp.toPx(), y)
             drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.9f), Color(0x8899CC88), Color.Transparent), o + Offset(-1.5f, -1.5f), 7f), 5f, o)
+            // green light filtering through leaves, from the lower corner
+            drawRect(Brush.radialGradient(listOf(Color(0x30A0B747), Color.Transparent), Offset(0f, h), w * 0.5f))
         }
         SkinDeco.Hud -> {
             // corner brackets, a scanline and a tiny readout blinking in the corner

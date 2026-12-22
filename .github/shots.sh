@@ -26,15 +26,14 @@ adb logcat -c
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
   shot "home-$th" home $th 14
 done
-for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork tools; do
-  shot "$r" $r midnight 10
-done
-# the other screens in the default graphite glass, and two in a light theme
-for r in login otp new agents agent history memory settings usage newchat newwork; do
-  shot "$r-graphite" $r graphite 10
-done
-for r in settings agent; do
-  shot "$r-white" $r white 10
+# d1: the lower half of home, scrolled, in a few themes
+for th in graphite white halloween luxury retro cyber; do
+  alive || break
+  adb shell am force-stop $PKG
+  adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme $th --ez still true > /dev/null
+  sleep 14
+  adb shell input swipe 540 1500 540 500 600; sleep 3
+  adb exec-out screencap -p > "shots/scroll-$th.png"
 done
 # the animated home: a late shot after the opening has had time to play, plus frame timings
 shot home-graphite-late home graphite 45
@@ -47,7 +46,7 @@ live() { # name theme wait
   adb exec-out screencap -p > "shots/$1.png"
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
-for th in christmas graphite white stone midnight halloween summer spring autumn nature cyber retro luxury fracture; do
+for th in christmas graphite luxury fracture cyber halloween; do
   live "fx-$th" $th 25
 done
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
