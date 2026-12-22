@@ -23,32 +23,18 @@ shot() { # name route theme wait
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
 adb logcat -c
+# d3: every non-room screen in six themes (dark glass, light, seasonal, pixel, cut-corner, photo-heavy), the homes, and a few room screens to check shared parts
+for th in graphite white christmas retro cyber autumn; do
+  for r in login otp agents agent history projects memory voice settings themes studio usage tools onboarding; do
+    shot "$r-$th" $r $th 9
+  done
+done
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
-  shot "home-$th" home $th 14
+  shot "home-$th" home $th 12
 done
-for r in onboarding login otp new agents agent history projects memory voice settings themes studio usage newchat inbox newwork tools; do
-  shot "$r" $r midnight 10
-done
-# the other screens in the default graphite glass, and two in a light theme
-for r in login otp new agents agent history memory settings usage newchat newwork; do
-  shot "$r-graphite" $r graphite 10
-done
-for r in settings agent; do
-  shot "$r-white" $r white 10
-done
-# the animated home: a late shot after the opening has had time to play, plus frame timings
-shot home-graphite-late home graphite 45
-# the living theme effects, with motion on, after they've had time to build up (snow drifts, leaf carpets); last, in case motion is too much for the emulator
-live() { # name theme wait
-  alive || { echo "EMULATOR GONE before $1" >> shots/focus.txt; return; }
-  adb shell am force-stop $PKG
-  adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme "$2" --ez still false > /dev/null
-  sleep "$3"
-  adb exec-out screencap -p > "shots/$1.png"
-  alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
-}
-for th in christmas graphite white stone midnight halloween summer spring autumn nature cyber retro luxury fracture; do
-  live "fx-$th" $th 25
+for r in new newchat newwork inbox; do
+  shot "$r-graphite" $r graphite 9
+  shot "$r-midnight" $r midnight 9
 done
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt
 timeout 30 adb logcat -d -b crash > shots/crash.txt
