@@ -169,7 +169,7 @@ internal fun WorkRoom(
     val tail = shown.size + dayAt.count { it }
     // idle: the newest answer from its first line; otherwise what needs the user (plan, invite card) or shows progress
     val last = if (shown.isEmpty()) -1 else if (phase is WorkPhase.Idle || phase is WorkPhase.Doing) tail - 1 else tail
-    val list = rememberRoomList(last, phase::class, mine = shown.lastOrNull()?.author == "user")
+    val list = rememberRoomList(last, phase::class, mine = shown.lastOrNull()?.author == "user", card = phase is WorkPhase.Waiting)
     val busy = phase is WorkPhase.Doing || phase is WorkPhase.Waiting
     GlassStage {
     Screen(title, onBack = onBack, scroll = false, backdrop = { GlassBackdrop() }, actions = {

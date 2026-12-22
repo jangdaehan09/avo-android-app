@@ -241,7 +241,7 @@ internal fun DebateRoom(
     val done = msgs.filter { it.status == "done" || (it.status == "waiting" && !(phase is Phase.Waiting && paste != null && it.author == phase.agent)) }
     // the newest line's place: the timeline also holds the topic, one divider per round, and the paste card after the last line
     val last = (if (topic.isNullOrBlank()) 0 else 1) + done.size + done.mapNotNull { it.round }.fold(listOf<Int>()) { a, r -> if (a.lastOrNull() == r) a else a + r }.size - 1 + (if (phase is Phase.Waiting && paste != null) 1 else 0)
-    val list = rememberRoomList(if (done.isEmpty() && phase !is Phase.Waiting) -1 else last, phase::class, mine = done.lastOrNull()?.author == "user")
+    val list = rememberRoomList(if (done.isEmpty() && phase !is Phase.Waiting) -1 else last, phase::class, mine = done.lastOrNull()?.author == "user", card = phase is Phase.Waiting)
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
 
     GlassStage {

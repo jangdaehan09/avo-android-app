@@ -1,6 +1,7 @@
 #!/bin/bash
 # Installs the APK, opens screens in every theme, and saves screenshots plus any crash log.
 set -x
+TOUCH_ONLY=1   # empty: also shoot every room in every theme
 mkdir -p shots
 echo "apk from build run ${BUILD_ID:-?}" > shots/build.txt
 # can the emulator take a screenshot at all, before our app runs?
@@ -30,6 +31,7 @@ top() { # name: the same screen, scrolled back to its start
   adb shell input swipe 540 900 540 1900 200; sleep 1; adb shell input swipe 540 900 540 1900 200; sleep 2
   adb exec-out screencap -p > "shots/$1.png"
 }
+if [ -z "$TOUCH_ONLY" ]; then
 for th in graphite white midnight christmas cyber retro; do
   for r in demo-debate demo-debate-wait demo-debate-done demo-work demo-work-plan demo-work-invite demo-chat; do
     shot "$r-$th" $r $th 8
@@ -42,10 +44,13 @@ done
 for th in stone halloween luxury fracture; do
   for r in demo-debate-done demo-work; do shot "$r-$th" $r $th 8; done
 done
+fi
 # touch checks on the demo rooms: tap by visible text, then look
-tap() { # text (part of a text or description)
-  for n in 1 2 3; do adb exec-out uiautomator dump /dev/tty > /tmp/u.xml 2>/dev/null; grep -q "<node" /tmp/u.xml && break; sleep 2; done
-  xy=$(python3 - "$1" <<'P'
+tap() { # text (part of a text or description), fallback x y when the view tree can't be read (the software-rendered screen is rarely idle)
+  xy=""
+  for n in 1 2 3; do
+    adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb exec-out cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null; adb shell rm -f /sdcard/u.xml
+    xy=$(python3 - "$1" <<'P'
 import re,sys
 x=open('/tmp/u.xml',errors='ignore').read()
 for n in re.findall(r'<node [^>]*>',x):
@@ -53,21 +58,26 @@ for n in re.findall(r'<node [^>]*>',x):
         a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
 )
-  echo "tap '$1' -> $xy" >> shots/taps.txt; [ -n "$xy" ] && adb shell input tap $xy; sleep 3
+    [ -n "$xy" ] && break; sleep 2
+  done
+  echo "tap '$1' -> ${xy:-not found, using ${2:-nothing}}" >> shots/taps.txt; xy=${xy:-$2}; [ -n "$xy" ] && adb shell input tap $xy; sleep 4
 }
 cap() { alive && adb exec-out screencap -p > "shots/$1.png"; }
-shot t-wait-0 demo-debate-wait white 9
-tap "답 붙여 넣기"; adb shell input text "hello-draft"; sleep 3; cap t-wait-1-keyboard
-adb shell input keyevent KEYCODE_BACK; sleep 2
-for i in 1 2 3; do adb shell input swipe 540 1000 540 1900 200; sleep 1; done; cap t-wait-2-scrolled-away
-tap "최신 메시지로"; cap t-wait-3-draft-kept
-tap "AI별"; cap t-wait-5-by-ai
-tap "답 넣기"; cap t-wait-4-sent
-tap "입장별"; cap t-wait-6-stance
+shot t-wait-0 demo-debate-wait white 14
+tap "답 붙여 넣기" "317 1590"; cap t-wait-1-focused
+adb shell input text "hello-draft"; sleep 4; cap t-wait-1-keyboard
+if adb shell dumpsys input_method | grep -q "mInputShown=true"; then adb shell input keyevent KEYCODE_BACK; else echo "keyboard not open" >> shots/taps.txt; fi; sleep 3; cap t-wait-1-closed
+for i in 1 2 3; do adb shell input swipe 540 900 540 1800 200; sleep 1; done; sleep 2; cap t-wait-2-scrolled-away
+tap "최신 메시지로" "1010 1920"; cap t-wait-3-draft-kept
+tap "AI별" "339 533"; cap t-wait-5-by-ai
+tap "답 넣기" "540 1100"; cap t-wait-4-sent
+tap "입장별" "512 533"; cap t-wait-6-stance
 shot t-chat-0 demo-chat-idle midnight 9
-tap "메시지"; adb shell input text "typing"; sleep 3; cap t-chat-1-keyboard
+tap "메시지" "300 2115"; adb shell input text "typing"; sleep 3; cap t-chat-1-keyboard
 shot t-work-0 demo-work graphite 9
-tap "함께 만들기"; cap t-work-1-team
+tap "함께 만들기" "404 1978"; cap t-work-1-team
+shot t-invite-0 demo-work-invite white 12
+tap "결과 붙여 넣기" "317 1480"; adb shell input text "logo"; sleep 4; cap t-invite-1-keyboard
 live() { # name route theme wait
   alive || { echo "EMULATOR GONE before $1" >> shots/focus.txt; return; }
   adb shell am force-stop $PKG

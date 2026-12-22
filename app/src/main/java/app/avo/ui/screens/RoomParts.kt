@@ -156,10 +156,10 @@ fun dayOf(iso: String?): String? = iso?.let {
 /**
  * Scroll state for a room. Opens at the newest item, then follows new ones only while the reader is already near the end,
  * so someone reading back is not pulled away. A long answer is shown from its first line. When the keyboard opens, the
- * last lines move up with it. [last] is the index of the newest item, [mine] whether the user just wrote it.
+ * last lines move up with it, unless a [card] with its own text field is up (the system brings that field into view itself). [last] is the index of the newest item, [mine] whether the user just wrote it.
  */
 @Composable
-fun rememberRoomList(last: Int, key: Any?, mine: Boolean = false): LazyListState {
+fun rememberRoomList(last: Int, key: Any?, mine: Boolean = false, card: Boolean = false): LazyListState {
     val list = rememberLazyListState()
     var placed by remember { mutableStateOf(false) }
     LaunchedEffect(last, key) {
@@ -175,9 +175,9 @@ fun rememberRoomList(last: Int, key: Any?, mine: Boolean = false): LazyListState
         val seen = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
         if (mine || seen >= last - 3) { kotlinx.coroutines.delay(40); list.animateScrollToItem(last) }
     }
-    LaunchedEffect(list) {
+    LaunchedEffect(list, card) {
         var h = 0
-        snapshotFlow { list.layoutInfo.viewportSize.height }.collect { now -> if (h > 0 && now > 0 && now != h) list.dispatchRawDelta((h - now).toFloat()); h = now }
+        snapshotFlow { list.layoutInfo.viewportSize.height }.collect { now -> if (!card && now in 1 until h) list.dispatchRawDelta((h - now).toFloat()); h = now }
     }
     return list
 }
