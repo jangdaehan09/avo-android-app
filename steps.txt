@@ -1,0 +1,6 @@
+[06:53:50] ===== F: monkey =====
+[06:57:32] F seed 811 graphite: finished [] 
+[07:01:34] F seed 811 christmas: finished [] 
+[07:04:15] F seed 817 graphite: ABORTED [] 
+[07:08:34] F seed 817 christmas: finished [] 
+[07:08:35] phase F took 884s

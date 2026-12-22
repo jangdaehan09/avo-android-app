@@ -1,0 +1,316 @@
+  bash arg: -p
+  bash arg: app.avo.debug
+  bash arg: -s
+  bash arg: 817
+  bash arg: --throttle
+  bash arg: 300
+  bash arg: --pct-syskeys
+  bash arg: 5
+  bash arg: --pct-appswitch
+  bash arg: 2
+  bash arg: --pct-anyevent
+  bash arg: 0
+  bash arg: --ignore-security-exceptions
+  bash arg: -v
+  bash arg: 2000
+:Monkey: seed=817 count=2000
+:AllowPackage: app.avo.debug
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 16.80723%
+//   1: 11.20482%
+//   2: 2.240964%
+//   3: 16.80723%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 28.012049%
+//   7: 16.80723%
+//   8: 5.0%
+//   9: 2.0%
+//   10: 1.120482%
+//   11: -0.0%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(503.0,1448.0)
+:Sending Touch (ACTION_UP): 0:(498.71973,1459.5615)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(200.0,285.0)
+:Sending Touch (ACTION_UP): 0:(108.01758,181.54297)
+:Sending Touch (ACTION_DOWN): 0:(903.0,1391.0)
+:Sending Touch (ACTION_UP): 0:(915.0586,1395.2305)
+:Sending Touch (ACTION_DOWN): 0:(997.0,614.0)
+:Sending Touch (ACTION_UP): 0:(979.3623,611.98926)
+:Sending Touch (ACTION_DOWN): 0:(139.0,1555.0)
+:Sending Touch (ACTION_UP): 0:(139.50977,1564.4111)
+:Sending Touch (ACTION_DOWN): 0:(959.0,1087.0)
+:Sending Touch (ACTION_UP): 0:(958.292,1078.501)
+:Sending Touch (ACTION_DOWN): 0:(197.0,646.0)
+    //[calendar_time:2026-12-22 07:02:01.623  system_uptime:583233]
+    // Sending event #100
+:Sending Touch (ACTION_UP): 0:(216.39551,730.417)
+:Sending Touch (ACTION_DOWN): 0:(420.0,596.0)
+:Sending Touch (ACTION_UP): 0:(384.02344,578.78516)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(866.0,1588.0)
+:Sending Touch (ACTION_UP): 0:(857.25,1586.6963)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(309.0,1942.0)
+:Sending Touch (ACTION_UP): 0:(316.70215,1948.7646)
+:Sending Touch (ACTION_DOWN): 0:(864.0,11.0)
+:Sending Touch (ACTION_UP): 0:(867.8428,12.426758)
+:Sending Touch (ACTION_DOWN): 0:(825.0,628.0)
+:Sending Touch (ACTION_UP): 0:(810.4043,566.02637)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+    //[calendar_time:2026-12-22 07:02:11.401  system_uptime:593006]
+    // Sending event #200
+:Sending Touch (ACTION_DOWN): 0:(891.0,635.0)
+:Sending Touch (ACTION_UP): 0:(878.7334,630.75586)
+:Sending Touch (ACTION_DOWN): 0:(69.0,479.0)
+:Sending Touch (ACTION_UP): 0:(110.36719,404.57324)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(901.0,1922.0)
+:Sending Touch (ACTION_UP): 0:(905.50684,1916.1924)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(440.0,1704.0)
+:Sending Touch (ACTION_UP): 0:(481.91113,1720.9229)
+:Sending Touch (ACTION_DOWN): 0:(636.0,203.0)
+:Sending Touch (ACTION_UP): 0:(613.5615,243.7539)
+:Sending Touch (ACTION_DOWN): 0:(375.0,939.0)
+:Sending Touch (ACTION_UP): 0:(366.98047,947.7705)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(890.0,1000.0)
+:Sending Touch (ACTION_UP): 0:(814.67773,886.61914)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+    //[calendar_time:2026-12-22 07:02:26.108  system_uptime:607710]
+    // Sending event #300
+:Sending Touch (ACTION_DOWN): 0:(384.0,569.0)
+:Sending Touch (ACTION_UP): 0:(367.99414,552.9287)
+:Sending Touch (ACTION_DOWN): 0:(989.0,1513.0)
+:Sending Touch (ACTION_UP): 0:(995.4219,1521.0693)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(898.0,577.0)
+:Sending Touch (ACTION_UP): 0:(888.2344,570.03613)
+:Sending Touch (ACTION_DOWN): 0:(715.0,1264.0)
+:Sending Touch (ACTION_UP): 0:(703.51855,1262.916)
+:Sending Touch (ACTION_DOWN): 0:(978.0,965.0)
+:Sending Touch (ACTION_UP): 0:(951.24023,869.80176)
+:Sending Touch (ACTION_DOWN): 0:(658.0,2051.0)
+:Sending Touch (ACTION_UP): 0:(645.29004,2049.37)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(674.0,1327.0)
+:Sending Touch (ACTION_UP): 0:(713.9209,1329.877)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(723.0,2141.0)
+:Sending Touch (ACTION_UP): 0:(701.2451,2141.5195)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(752.0,638.0)
+:Sending Touch (ACTION_UP): 0:(750.6621,637.5947)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.gm/.ConversationListActivityGmail } in package com.google.android.gm
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.chrome/com.google.android.apps.chrome.Main } in package com.android.chrome
+:Sending Touch (ACTION_DOWN): 0:(37.0,1306.0)
+:Sending Touch (ACTION_UP): 0:(105.09082,1260.1133)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+    //[calendar_time:2026-12-22 07:02:47.397  system_uptime:628999]
+    // Sending event #400
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(432.0,1352.0)
+:Sending Touch (ACTION_UP): 0:(441.65527,1350.6289)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(725.0,1310.0)
+:Sending Touch (ACTION_UP): 0:(725.999,1310.0391)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(127.0,1391.0)
+:Sending Touch (ACTION_UP): 0:(140.01367,1408.3887)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(861.0,2027.0)
+:Sending Touch (ACTION_UP): 0:(860.6387,2039.9092)
+:Sending Touch (ACTION_DOWN): 0:(145.0,322.0)
+:Sending Touch (ACTION_UP): 0:(126.66992,331.1875)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+    //[calendar_time:2026-12-22 07:02:55.051  system_uptime:636653]
+    // Sending event #500
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(485.0,2020.0)
+:Sending Touch (ACTION_UP): 0:(484.89258,2021.0605)
+:Sending Touch (ACTION_DOWN): 0:(864.0,2113.0)
+:Sending Touch (ACTION_UP): 0:(884.6553,2127.0684)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(52.0,284.0)
+:Sending Touch (ACTION_UP): 0:(65.23047,264.31934)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(334.0,45.0)
+:Sending Touch (ACTION_UP): 0:(334.25195,39.510742)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.dialer/.extensions.GoogleDialtactsActivity } in package com.google.android.dialer
+:Sending Touch (ACTION_DOWN): 0:(229.0,1465.0)
+:Sending Touch (ACTION_UP): 0:(238.31152,1469.4121)
+:Sending Touch (ACTION_DOWN): 0:(150.0,264.0)
+:Sending Touch (ACTION_UP): 0:(108.2041,245.64551)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/... cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(367.0,1378.0)
+:Sending Touch (ACTION_UP): 0:(274.72852,1486.8008)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+    //[calendar_time:2026-12-22 07:03:01.084  system_uptime:642686]
+    // Sending event #600
+    //[calendar_time:2026-12-22 07:03:01.385  system_uptime:642986]
+    // Sending event #600
+:Sending Touch (ACTION_DOWN): 0:(110.0,661.0)
+:Sending Touch (ACTION_UP): 0:(117.671875,666.83203)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(466.0,1776.0)
+:Sending Touch (ACTION_UP): 0:(471.66113,1778.2002)
+:Sending Touch (ACTION_DOWN): 0:(872.0,1110.0)
+:Sending Touch (ACTION_UP): 0:(878.3594,1109.624)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(31.0,329.0)
+:Sending Touch (ACTION_UP): 0:(0.0,220.7002)
+:Sending Touch (ACTION_DOWN): 0:(273.0,916.0)
+:Sending Touch (ACTION_UP): 0:(273.69336,916.4746)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(547.0,539.0)
+:Sending Touch (ACTION_UP): 0:(536.8955,625.7588)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-2.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.android.settings/.Settings } in package com.android.settings
+    //[calendar_time:2026-12-22 07:03:07.708  system_uptime:649310]
+    // Sending event #700
+    //[calendar_time:2026-12-22 07:03:08.009  system_uptime:649610]
+    // Sending event #700
+:Sending Touch (ACTION_DOWN): 0:(581.0,245.0)
+:Sending Touch (ACTION_UP): 0:(630.9258,210.67676)
+:Sending Touch (ACTION_DOWN): 0:(499.0,1076.0)
+:Sending Touch (ACTION_UP): 0:(497.23145,1089.0908)
+:Sending Touch (ACTION_DOWN): 0:(75.0,691.0)
+:Sending Touch (ACTION_UP): 0:(82.666016,678.7627)
+:Sending Touch (ACTION_DOWN): 0:(859.0,1364.0)
+:Sending Touch (ACTION_UP): 0:(858.14746,1378.751)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(15.0,811.0)
+:Sending Touch (ACTION_UP): 0:(21.583008,808.59863)
+:Sending Touch (ACTION_DOWN): 0:(929.0,958.0)
+:Sending Touch (ACTION_UP): 0:(936.709,966.667)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(1004.0,108.0)
+:Sending Touch (ACTION_UP): 0:(1002.9834,129.24707)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(118.0,742.0)
+:Sending Touch (ACTION_UP): 0:(152.39746,742.9287)
+:Sending Touch (ACTION_DOWN): 0:(580.0,1385.0)
+:Sending Touch (ACTION_UP): 0:(595.4297,1380.0078)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(250.0,430.0)
+:Sending Touch (ACTION_UP): 0:(238.34082,431.25098)
+:Sending Touch (ACTION_DOWN): 0:(1008.0,794.0)
+:Sending Touch (ACTION_UP): 0:(1017.1299,794.5508)
+    //[calendar_time:2026-12-22 07:03:17.953  system_uptime:659554]
+    // Sending event #800
+    //[calendar_time:2026-12-22 07:03:18.254  system_uptime:659856]
+    // Sending event #800
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=app.avo.debug/app.avo.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=app.avo.debug/app.avo.MainActivity } in package app.avo.debug
+:Sending Touch (ACTION_DOWN): 0:(0.0,2019.0)
+:Sending Touch (ACTION_UP): 0:(15.621094,2022.4746)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(332.0,99.0)
+:Sending Touch (ACTION_UP): 0:(334.51758,100.57715)
+:Sending Touch (ACTION_DOWN): 0:(501.0,185.0)
+:Sending Touch (ACTION_UP): 0:(505.83496,179.97656)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(559.0,1776.0)
+:Sending Touch (ACTION_UP): 0:(545.6494,1645.7051)
+:Sending Touch (ACTION_DOWN): 0:(890.0,2198.0)
+:Sending Touch (ACTION_UP): 0:(889.3496,2197.7139)
+:Sending Touch (ACTION_DOWN): 0:(405.0,175.0)
+:Sending Touch (ACTION_UP): 0:(401.5996,171.92383)
+:Sending Touch (ACTION_DOWN): 0:(762.0,1395.0)
+:Sending Touch (ACTION_UP): 0:(751.3623,1411.293)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(745.0,788.0)
+:Sending Touch (ACTION_UP): 0:(718.94434,766.5762)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(331.0,954.0)
+:Sending Touch (ACTION_UP): 0:(336.00488,946.3701)
+:Sending Touch (ACTION_DOWN): 0:(450.0,965.0)
+:Sending Touch (ACTION_UP): 0:(450.71484,952.6572)
+:Sending Touch (ACTION_DOWN): 0:(225.0,1264.0)
+    //[calendar_time:2026-12-22 07:03:32.922  system_uptime:674524]
+    // Sending event #900
+:Sending Touch (ACTION_UP): 0:(248.01074,1298.8672)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(335.0,776.0)
+:Sending Touch (ACTION_UP): 0:(335.2256,763.28125)
+:Sending Touch (ACTION_DOWN): 0:(952.0,340.0)
+:Sending Touch (ACTION_UP): 0:(970.2656,358.8125)
+:Sending Touch (ACTION_DOWN): 0:(945.0,1518.0)
+:Sending Touch (ACTION_UP): 0:(977.7744,1475.6406)
+:Sending Touch (ACTION_DOWN): 0:(959.0,441.0)
+:Sending Touch (ACTION_UP): 0:(956.53125,426.26562)
+:Sending Touch (ACTION_DOWN): 0:(832.0,349.0)
+:Sending Touch (ACTION_UP): 0:(832.55273,346.68457)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(27.0,1947.0)
+:Sending Touch (ACTION_UP): 0:(66.51953,1950.2871)
+:Sending Touch (ACTION_DOWN): 0:(582.0,1686.0)
+:Sending Touch (ACTION_UP): 0:(574.10547,1700.2881)
+:Sending Touch (ACTION_DOWN): 0:(522.0,1174.0)
+:Sending Touch (ACTION_UP): 0:(410.56055,1091.8594)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.IOException: write failed: EINVAL (Invalid argument)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+    //[calendar_time:2026-12-22 07:03:45.004  system_uptime:686606]
+    // Sending event #1000
+:Sending Touch (ACTION_DOWN): 0:(738.0,1684.0)
+:Sending Touch (ACTION_UP): 0:(737.8672,1672.9805)
+:Sending Touch (ACTION_DOWN): 0:(528.0,113.0)
+:Sending Touch (ACTION_UP): 0:(514.0703,108.663086)
+:Sending Touch (ACTION_DOWN): 0:(287.0,354.0)
+:Sending Touch (ACTION_UP): 0:(259.95312,290.87793)
+:Sending Touch (ACTION_DOWN): 0:(1015.0,792.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,811.4375)
+:Sending Touch (ACTION_DOWN): 0:(273.0,63.0)
+:Sending Touch (ACTION_UP): 0:(274.5498,60.12793)
+:Sending Touch (ACTION_DOWN): 0:(1064.0,1822.0)
+:Sending Touch (ACTION_UP): 0:(1068.2998,1825.2441)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+** Monkey aborted due to error.
+Events injected: 1077
+:Sending rotation degree=0, persist=false
+:Dropped: keys=1 pointers=0 trackballs=0 flips=5 rotations=0
+## Network stats: elapsed time=140686ms (0ms mobile, 0ms wifi, 140686ms not connected)

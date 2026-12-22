@@ -1,0 +1,4 @@
+{"kind": "F", "seed": "811", "theme": "graphite", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "811", "theme": "christmas", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "817", "theme": "graphite", "events": "2000", "monkey": "ABORTED", "bad": [], "result": "ok"}
+{"kind": "F", "seed": "817", "theme": "christmas", "events": "2000", "monkey": "finished", "bad": [], "result": "ok"}
