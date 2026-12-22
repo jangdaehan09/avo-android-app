@@ -62,7 +62,7 @@ internal fun DrawScope.baubleCap(c: Offset, r: Float, up: Float) {
  * The engraving in a card's corner, drawn under its content: a cobweb, an ammonite, a fern, a fan of gold...
  * It sits in the bottom-right of wide cards and the top-right of square tiles, where no text goes. Small parts skip it.
  */
-internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boolean = size.width < size.height * 2f) {
+internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, seed: Int = 0, topRight: Boolean = size.width < size.height * 2f) {
     val w = size.width; val h = size.height
     if (h < 84.dp.toPx() || w < 100.dp.toPx()) return
     val u = min(h, w * 0.5f).coerceAtMost(132.dp.toPx())
@@ -111,7 +111,7 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
                 }
             }
         }
-        SkinDeco.Stitch -> { val m = at(o, u * 0.44f, a0 + 45f); translate(m.x, m.y) { rotate(-18f + 3f * sin(t * 0.5f), Offset.Zero) { maple(u * 0.44f, Color(0xFFE8792E), 0.30f) } } }
+        SkinDeco.Stitch -> { val m = at(o, u * 0.44f, a0 + 45f); translate(m.x, m.y) { rotate(-18f + 3f * sin(t * 0.5f), Offset.Zero) { maple(u * 0.37f, Color(0xFFE8792E), 0.34f) } } }
         SkinDeco.Snow -> { val m = at(o, u * 0.36f, a0 + 45f); rotate(t * 3f, m) { flake(m, u * 0.46f, Color(0xFFDDF0FF).copy(alpha = 0.26f), 1.3f * dp) } }
         SkinDeco.Stars -> {
             // an astrolabe: rings of an orrery with planets on them
@@ -196,7 +196,11 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, topRight: Boo
             // the invader marches in two frames
             val a = listOf("..x.....x..", "...x...x...", "..xxxxxxx..", ".xx.xxx.xx.", "xxxxxxxxxxx", "x.xxxxxxx.x", "x.x.....x.x", "...xx.xx...")
             val b = listOf("..x.....x..", "x..x...x..x", "x.xxxxxxx.x", "xxx.xxx.xxx", "xxxxxxxxxxx", ".xxxxxxxxx.", "..x.....x..", ".x.......x.")
-            val cell = floor(u * 0.040f); val rows = if (floor(t * 1.5f).toInt() % 2 == 0) a else b
+            // the tool tiles carry their own sprites: a bolt for debates, a heart for 1:1, a floppy disk for memory
+            val bolt = listOf(".....xxxx..", "....xxxx...", "...xxxx....", "..xxxxxxx..", "....xxxx...", "...xxx.....", "..xx.......", "..x........")
+            val heart = listOf("..xx...xx..", ".xxxx.xxxx.", ".x.xxxxxxx.", ".x.xxxxxxx.", "..xxxxxxx..", "...xxxxx...", "....xxx....", ".....x.....")
+            val disk = listOf(".xxxxxxxx..", ".xx....xxx.", ".xx....xxx.", ".xxxxxxxxx.", ".xxxxxxxxx.", ".xx.....xx.", ".xx.....xx.", ".xxxxxxxxx.")
+            val cell = floor(u * (if (topRight) 0.036f else 0.040f)); val rows = if (topRight && seed == 6) bolt else if (topRight && seed == 7) heart else if (topRight && seed == 8) disk else if (floor(t * 1.5f).toInt() % 2 == 0) a else b
             val ox = floor(w - 14.dp.toPx() - 11 * cell); val oy = floor(if (topRight) 16.dp.toPx() else h - 14.dp.toPx() - 8 * cell)
             rows.forEachIndexed { y, r -> r.forEachIndexed { x, ch -> if (ch == 'x') drawRect(accent.copy(alpha = 0.9f), Offset(ox + x * cell, oy + y * cell), Size(cell, cell)) } }
         }

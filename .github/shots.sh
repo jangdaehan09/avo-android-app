@@ -24,19 +24,18 @@ shot() { # name route theme wait
 }
 adb logcat -c
 for th in graphite white stone midnight christmas halloween summer spring autumn nature cyber retro luxury fracture; do
-  shot "home-$th" home $th 14
+  shot "home-$th" home $th 20
 done
 # d1: the lower half of home, scrolled, in a few themes
-for th in graphite white halloween luxury retro cyber; do
+for th in graphite white spring nature autumn christmas midnight stone summer halloween luxury fracture cyber retro; do
   alive || break
   adb shell am force-stop $PKG
   adb shell am start -n $PKG/app.avo.MainActivity --es route home --es theme $th --ez still true > /dev/null
-  sleep 14
-  for k in 1 2 3; do adb shell input swipe 1066 1350 1066 380 900; sleep 2; done
+  sleep 18
+  for k in 1 2 3 4 5; do adb shell input swipe 1066 1350 1066 330 1600; sleep 2; done
   adb exec-out screencap -p > "shots/scroll-$th.png"
 done
 # the animated home: a late shot after the opening has had time to play, plus frame timings
-shot home-graphite-late home graphite 45
 # the living theme effects, with motion on, after they've had time to build up (snow drifts, leaf carpets); last, in case motion is too much for the emulator
 live() { # name theme wait
   alive || { echo "EMULATOR GONE before $1" >> shots/focus.txt; return; }
@@ -46,7 +45,7 @@ live() { # name theme wait
   adb exec-out screencap -p > "shots/$1.png"
   alive || echo "EMULATOR DIED during $1" >> shots/focus.txt
 }
-for th in christmas graphite luxury fracture cyber halloween; do
+for th in graphite white spring; do
   live "fx-$th" $th 25
 done
 timeout 30 adb shell dumpsys gfxinfo $PKG | head -40 > shots/gfx.txt

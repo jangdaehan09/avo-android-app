@@ -146,7 +146,7 @@ private fun Modifier.tGlass(seed: Int, pressed: Boolean = false, shape: androidx
         .drawWithContent {
             val tt = s.time(clock.value)
             if (s.sheen.alpha > 0f) drawRect(Brush.verticalGradient(listOf(s.sheen, Color.Transparent), endY = size.height * 0.3f))
-            cardMotif(s, accent, tt)
+            cardMotif(s, accent, tt, seed)
             // cracks run under the text, never through it
             if (s.deco == SkinDeco.Crack) skinDecoInside(s, sh, tt, seed, accent)
             drawContent()
@@ -247,11 +247,16 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
                 Canvas(Modifier.fillMaxSize()) { stage(skin, t.accent, skin.time(clock.value), running > 0, fit.orb.toPx() * ORB_R) }
                 SkinnedOrb(running > 0, fit.orb)
             }
+            // gold veins and falling snow cross this spot, so the two lines get a quiet pool of their own
+            Column(if (skin.deco == SkinDeco.Gold || skin.deco == SkinDeco.Snow) Modifier.drawBehind {
+                scale(1f, 0.42f) { drawCircle(Brush.radialGradient(listOf(t.paper.copy(alpha = 0.85f), t.paper.copy(alpha = 0.6f), Color.Transparent), center, size.width * 0.72f), size.width * 0.72f) }
+            } else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
             Text(if (running > 0) "ASTRA가 토론을 이끄는 중" else if (ready.isNotEmpty()) "ASTRA 대기 중" else "ASTRA · AI 연결 필요", color = skin.ink,
                 style = type.titleMedium.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, shadow = halo, letterSpacing = if (skin.deco == SkinDeco.Pixel) 0.sp else type.titleMedium.letterSpacing))
             Text(skin.tagline, color = skin.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = (if (skin.taglineFont != null) TextStyle(fontFamily = skin.taglineFont, fontStyle = if (skin.taglineFont == SerifItalic) FontStyle.Italic else FontStyle.Normal, fontSize = if (skin.taglineFont == SerifItalic) 16.sp else 13.sp)
                 else type.labelLarge.copy(fontSize = 13.sp)).copy(shadow = halo))
+            }
         }
         val pill = t.skinPill()
         Row(Modifier.fillMaxWidth().padding(top = 10.dp).tRise(2), horizontalArrangement = Arrangement.Center) {
