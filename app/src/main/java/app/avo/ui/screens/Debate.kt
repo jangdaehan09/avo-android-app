@@ -273,7 +273,7 @@ internal fun DebateRoom(
                 done.forEach { m ->
                     val r = m.round
                     if (r != null && r != seen) { seen = r; item(key = "r$r-${m.id}") { RoundDivider(r, rounds.takeIf { it > 0 }) } }
-                    item(key = m.id) { Bubble(m) { onMenu(m) } }
+                    item(key = m.id) { Bubble(m, showRound = false) { onMenu(m) } }
                 }
                 when (phase) {
                     is Phase.Speaking -> item(key = "typing") { TypingBubble(phase.agent, "${josa(Agents.get(phase.agent)?.name ?: phase.agent, "이", "가")} 생각하는 중") }
@@ -317,7 +317,7 @@ internal fun DebateRoom(
 @Composable
 private fun TopicCard(topic: String, team: List<String>) {
     val t = avo
-    GlassCard(Modifier.fillMaxWidth(), 3, pad = 16.dp) {
+    GlassCard(Modifier.fillMaxWidth(), 3, pad = 16.dp, tint = if (t.isGlass) RoomSmoke else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("주제", color = t.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy((-6).dp)) { team.take(6).forEach { k -> AgentFace(k, 24.dp) } }
@@ -371,7 +371,7 @@ private fun PhaseBar(p: Phase, spent: Double, rounds: Int, lastRound: Int) {
                 }
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(when { p is Phase.Failed -> "멈춤"; p == Phase.Done -> "끝"; p == Phase.Concluding -> "결론"; rounds > 0 && round > 0 -> "${round}라운드 · $rounds 중"; round > 0 -> "${round}라운드"; else -> "확인 필요" },
+                Text(when { p is Phase.Failed -> "멈춤"; p == Phase.Done -> if (rounds > 0) "${rounds}라운드 완료" else "완료"; p == Phase.Concluding -> "마무리"; rounds > 0 && round > 0 -> "${rounds}라운드 중 ${round}라운드"; round > 0 -> "${round}라운드"; else -> "확인 필요" },
                     color = t.muted, style = MaterialTheme.typography.labelSmall)
                 AnimatedContent(txt, transitionSpec = { (fadeIn() + slideInVertically { it / 2 }) togetherWith (fadeOut() + slideOutVertically { -it / 2 }) }, label = "phase") { s ->
                     Text(s, color = if (p is Phase.Failed) t.err else t.ink, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
@@ -397,7 +397,7 @@ private fun RoundPips(rounds: Int, current: Int, active: Boolean, done: Boolean,
         repeat(rounds) { i ->
             val n = i + 1
             val a = when { done || n < current -> 0.9f; n == current && active -> if (reduce) 0.7f else breath; n == current -> 0.7f; else -> 0f }
-            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(t.rule2).background(lit.copy(alpha = a)))
+            Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(50)).background(t.ink.copy(alpha = 0.13f)).background(lit.copy(alpha = a)))
         }
     }
 }
@@ -411,7 +411,7 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
     var copied by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
     var sent by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
-    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 4.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) RoomSmoke else t.accent.copy(alpha = 0.06f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AgentFace(p.agent, 36.dp, ring = true)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -423,7 +423,7 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
-        GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
+        GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 2)
         GlassBtn("답 넣기", { onPaste(text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
         // the waiting turn picks the answer up on its next check (a few seconds): say so, or the tap looks like it did nothing
         if (sent) Text("받았어요. 몇 초 안에 토론에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -504,8 +504,8 @@ fun ResultScreen(nav: Navigator, id: String, demo: Conversation? = null) {
     }) {
         if (err != null) ErrorNote(err!!) { err = null; reload++ }
         if (c == null) { if (err == null) GlassProgress(Modifier.padding(top = 12.dp)); return@Screen }
-        Text(c.topic ?: c.title, color = t.muted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp).rise(0))
-        GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), 1, pad = 20.dp, tint = if (t.isGlass) null else t.wash2) {
+        Text(c.topic ?: c.title, color = t.ink2, style = MaterialTheme.typography.bodyMedium.onPhoto(), modifier = Modifier.padding(top = 4.dp).rise(0))
+        GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp), 1, pad = 20.dp, tint = if (t.isGlass) RoomSmoke else t.wash2) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Orb(44.dp)
                 Column(Modifier.padding(start = 10.dp)) {
@@ -535,7 +535,7 @@ fun ResultScreen(nav: Navigator, id: String, demo: Conversation? = null) {
                 }
             }
         }
-        k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 12.dp)) }
+        k?.str("brain")?.let { Text("ASTRA 두뇌: ${Agents.get(it)?.name ?: it}", color = t.ink2, style = MaterialTheme.typography.bodySmall.onPhoto(), modifier = Modifier.padding(top = 12.dp)) }
         Spacer(Modifier.height(18.dp))
         Column(Modifier.rise(9)) {
         GlassBtn("토론 다시 보기", { if (nav.stack.getOrNull(nav.stack.lastIndex - 1) == Route.Debate(id)) nav.back() else nav.go(Route.Debate(id)) }, Modifier.fillMaxWidth(), kind = Kind.Quiet)

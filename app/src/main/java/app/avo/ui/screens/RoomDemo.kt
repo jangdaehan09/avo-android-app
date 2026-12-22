@@ -66,6 +66,12 @@ fun RoomDemo(name: String) {
 }
 
 internal object DemoData {
+    /** Who the "good at" list shows in the demo, where no key is connected and the real Router would find nobody. */
+    fun pick(s: app.avo.ai.Skill, team: List<String>): Pair<String, String>? = when (s) {
+        app.avo.ai.Skill.Image -> "gemini" to "이미지는 Gemini가 잘 그려요"; app.avo.ai.Skill.Research -> "gemini" to "조사는 Gemini가 폭넓게 찾아요"
+        app.avo.ai.Skill.Data -> "gpt" to "계산과 분석을 맡겨요"; else -> "claude" to "꼼꼼하게 써요"
+    }.takeIf { it.first in team }
+
     private var minute = 0
     fun msg(id: String, author: String, content: String, round: Int? = null, stance: String? = null, status: String = "done",
             task: JsonObject? = null, files: JsonArray = JsonArray(emptyList())): Message {

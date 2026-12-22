@@ -70,7 +70,7 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
             }, Modifier.fillMaxWidth(), kind = Kind.Accent, enabled = team.isNotEmpty(), busy = busy)
         }
     }) {
-        Text("단톡방처럼 AI들을 모아 두고, 한 AI에게 직접 시키거나 ASTRA가 잘하는 AI에게 맡기거나 여럿이 함께 만들게 해요.", color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 6.dp).rise(0))
+        Text("AI들을 한 방에 모아 일을 맡겨요. 직접 시켜도, ASTRA에게 배정을 맡겨도, 여럿이 함께 만들어도 돼요.", color = t.ink, style = MaterialTheme.typography.bodyMedium.prose.onPhoto(), modifier = Modifier.padding(vertical = 6.dp).rise(0))
         GlassSection("이름", 1)
         GlassField(title, { title = it }, "예: 우리 카페 브랜딩, 퍼즐 게임 만들기", Modifier.rise(2))
         GlassSection("멤버 · ${team.size}", 3)
@@ -82,7 +82,7 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
         GlassCard(Modifier.fillMaxWidth(), 6, pad = 14.dp) {
             Skill.entries.filter { it != Skill.General }.forEachIndexed { i, s ->
                 if (i > 0) Divider()
-                val pick = Router.pick(s, team)
+                val pick = if (demoReady != null) DemoData.pick(s, team) else Router.pick(s, team)
                 Row2(s.label, pick?.let { "${Agents.get(it.first)?.name} · ${it.second}" } ?: "이 멤버로는 할 수 있는 AI가 없어요", leading = { pick?.let { AgentFace(it.first, 28.dp) } ?: Box(Modifier.size(28.dp)) })
             }
         }
@@ -226,7 +226,7 @@ internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste
     var copied by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
     var sent by rememberSaveable(p.agent, p.task) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
-    GlassCard(Modifier.fillMaxWidth().popIn("inv${p.agent}"), 3, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
+    GlassCard(Modifier.fillMaxWidth().popIn("inv${p.agent}"), 3, tint = if (t.isGlass) RoomSmoke else t.accent.copy(alpha = 0.06f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AgentFace(p.agent, 36.dp, ring = true)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -243,7 +243,7 @@ internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste
             color = t.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp, bottom = 12.dp))
         GlassBtn(if (copied) "복사했어요" else "할 일 복사", { clip.setText(androidx.compose.ui.text.AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
-        GlassField(text, { text = it }, "${name}의 결과 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
+        GlassField(text, { text = it }, "${name}의 결과 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 2)
         GlassBtn("결과 넣기", { onPaste(text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
         // picked up on the next check, a few seconds later: say so, or the tap looks like it did nothing
         if (sent) Text("받았어요. 몇 초 안에 방에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
@@ -254,7 +254,7 @@ internal fun InviteWorkCard(p: WorkPhase.Waiting, handoff: () -> String, onPaste
 @Composable
 private fun PlanCard(p: WorkPhase.PlanReady, onGo: () -> Unit, onCancel: () -> Unit) {
     val t = avo
-    GlassCard(Modifier.fillMaxWidth().popIn("plan"), 3, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.06f)) {
+    GlassCard(Modifier.fillMaxWidth().popIn("plan"), 3, tint = if (t.isGlass) RoomSmoke else t.accent.copy(alpha = 0.06f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Orb(32.dp)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -306,10 +306,10 @@ private fun FileCard(f: Made, mine: Boolean, onOpen: () -> Unit) {
             }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(f.name, color = t.ink, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOf(if (html) "게임·웹 페이지" else f.mime.substringAfter('/').substringBefore(';'), sizeText(f.size)).filter { it.isNotBlank() }.joinToString(" · "),
+                Text(listOf(if (html) "게임·웹 페이지" else when { "markdown" in f.mime || f.mime == "text/plain" -> "문서"; "svg" in f.mime -> "그림"; "json" in f.mime || "csv" in f.mime -> "데이터"; f.mime.startsWith("text/") -> "코드"; else -> "파일" }, sizeText(f.size)).filter { it.isNotBlank() }.joinToString(" · "),
                     color = t.muted, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
-            if (html) Row(Modifier.clip(RoundedCornerShape(50)).background(t.ink.copy(alpha = 0.1f)).border(1.dp, t.rule2, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
+            if (html) Row(Modifier.clip(t.pillShape()).background(t.ink.copy(alpha = 0.1f)).border(1.dp, t.rule2, t.pillShape()).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.PlayArrow, null, tint = t.ink, modifier = Modifier.size(16.dp))
                 Text("실행", color = t.ink, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(start = 2.dp))

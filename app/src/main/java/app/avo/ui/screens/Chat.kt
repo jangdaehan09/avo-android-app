@@ -50,7 +50,7 @@ fun NewChatScreen(nav: Navigator, demoReady: List<String>? = null) {
     var busy by remember { mutableStateOf(false) }
     GlassStage {
     Screen("누구와 대화할까요?", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) {
-        Text("1:1 대화는 API 키로 연결한 AI와 할 수 있어요.", color = t.ink2, modifier = Modifier.padding(vertical = 8.dp).rise(0))
+        Text("1:1 대화는 API 키로 연결한 AI와 할 수 있어요.", color = t.ink, style = MaterialTheme.typography.bodyMedium.onPhoto(), modifier = Modifier.padding(vertical = 8.dp).rise(0))
         if (err != null) ErrorNote(err!!)
         if (ready.isEmpty()) Empty("API로 연결한 AI가 없어요", "AI 화면에서 키를 넣어 주세요.", "AI 연결하기") { nav.go(Route.Agents) }
         ready.forEachIndexed { i, a ->
@@ -121,6 +121,7 @@ internal fun ChatRoom(
                 if (busy) who?.let { TypingBubble(it, "${Agents.get(it)?.name ?: it} · 답을 쓰는 중") }
                 if (chatErr != null) ErrorNote(chatErr)
                 if (msgs.isEmpty() && !busy) Box(Modifier.rise(1)) { Empty("무엇이든 물어보세요", "대화는 기록에 저장돼요.") }
+                Spacer(Modifier.height(16.dp))
             }
         }
         JumpToLatest(list, last) }
