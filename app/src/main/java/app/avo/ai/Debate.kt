@@ -82,6 +82,8 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         // offline: keep the app alive; the line is simply not saved
         runCatching { Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text)) }
             .onSuccess { m -> messages.value = messages.value + m }
+            // offline: keep it in the room anyway, so it shows and the next AI still reads it (the prompt is built from these messages)
+            .onFailure { messages.value = messages.value + Message(id = "local-${System.currentTimeMillis()}", conversation_id = conv.id, author = "user", content = text) }
     }
 
     fun stop() = scope.launch {

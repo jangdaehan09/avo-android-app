@@ -59,8 +59,9 @@ fun NewWorkScreen(nav: Navigator) {
     val t = avo
     val scope = rememberCoroutineScope()
     val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
-    var team by remember { mutableStateOf(ready.map { it.key }) }
-    var title by remember { mutableStateOf("") }
+    // saveable: a trip to "AI 연결하기" and back keeps the name and picks
+    var team by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
+    var title by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {

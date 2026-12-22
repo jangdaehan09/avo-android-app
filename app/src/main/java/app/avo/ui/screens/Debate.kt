@@ -74,11 +74,12 @@ fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.deta
 fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var topic by remember { mutableStateOf(initialTopic) }
+    // saveable: a trip to "+ 연결" (AI screen) and back must not wipe the typed topic and picks
+    var topic by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTopic) }
     val ready = remember { Agents.ALL.filter { Agents.isReady(it.key) } }
-    var team by remember { mutableStateOf(ready.take(3).map { it.key }) }
-    var rounds by remember { mutableIntStateOf(Prefs.defaultRounds) }
-    var project by remember { mutableStateOf(projectId) }
+    var team by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(ArrayList(ready.take(3).map { it.key }) as List<String>) }
+    var rounds by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(Prefs.defaultRounds) }
+    var project by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(projectId) }
     var projects by remember { mutableStateOf<List<Project>>(emptyList()) }
     var confirm by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
@@ -425,7 +426,7 @@ fun ResultScreen(nav: Navigator, id: String) {
         if (c != null) {
             val pop by animateFloatAsState(if (c.favorite) 1f else 0f, spring(dampingRatio = 0.4f, stiffness = 500f), label = "fav")
             GlassKey(if (c.favorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "즐겨찾기",
-                { scope.launch { runCatching { Supa.patchConversation(id, mapOf("favorite" to !c.favorite)); conv = c.copy(favorite = !c.favorite) } } },
+                { scope.launch { runCatching { Supa.patchConversation(id, mapOf("favorite" to !c.favorite)); conv = c.copy(favorite = !c.favorite) }.onFailure { err = errText(it) } } },
                 Modifier.graphicsLayer { val k = 1f + 0.12f * pop * (1f - pop) * 4f; scaleX = k; scaleY = k }, tint = if (c.favorite) t.warn else t.ink)
         }
     }) {
