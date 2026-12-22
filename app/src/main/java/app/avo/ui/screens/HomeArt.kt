@@ -194,8 +194,8 @@ internal fun DrawScope.cardMotif(s: Skin, accent: Color, t: Float, seed: Int = 0
         }
         SkinDeco.Pixel -> {
             // a cassette tape; its reels turn in two frames
-            val a = listOf("xxxxxxxxxxx", "x.........x", "xxxxxxxxxxx", "xx.xxxxx.xx", "x...xxx...x", "xx.xxxxx.xx", "xxxxxxxxxxx", "xx.......xx")
-            val b = listOf("xxxxxxxxxxx", "x.........x", "xxxxxxxxxxx", "x.x.xxx.x.x", "xx.xxxxx.xx", "x.x.xxx.x.x", "xxxxxxxxxxx", "xx.......xx")
+            val a = listOf(".xxxxxxxxx.", "xxxxxxxxxxx", "xx.......xx", "xx.xx..x.xx", "xx.......xx", "xxxxxxxxxxx", "xxx.xxx.xxx", ".xxxxxxxxx.")
+            val b = listOf(".xxxxxxxxx.", "xxxxxxxxxxx", "xx.......xx", "xx.x..xx.xx", "xx.......xx", "xxxxxxxxxxx", "xxx.xxx.xxx", ".xxxxxxxxx.")
             // the tool tiles carry their own sprites: a bolt for debates, a heart for 1:1, a floppy disk for memory
             val bolt = listOf(".....xxxx..", "....xxxx...", "...xxxx....", "..xxxxxxx..", "....xxxx...", "...xxx.....", "..xx.......", "..x........")
             val heart = listOf("..xx...xx..", ".xxxx.xxxx.", ".x.xxxxxxx.", ".x.xxxxxxx.", "..xxxxxxx..", "...xxxxx...", "....xxx....", ".....x.....")
