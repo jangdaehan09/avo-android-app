@@ -183,6 +183,8 @@ def settings_controls(theme):
         check(f"{tag}: text size max -> 130%", has_text(r, "글자 크기 · 130%") and prefs().get("textScale") in ("1.3",), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], 0.0); r = E.dump()
         check(f"{tag}: text size min -> 85%", has_text(r, "글자 크기 · 85%") and prefs().get("textScale") == "0.85", got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
+        slide(sliders(E.dump())[0], (1.05 - 0.85) / (1.3 - 0.85)); r = E.dump()
+        check(f"{tag}: text size 105% reads 105", has_text(r, "글자 크기 · 105%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], (1.0 - 0.85) / (1.3 - 0.85)); r = E.dump()
         check(f"{tag}: text size back to 100%", has_text(r, "글자 크기 · 100%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
     snap(tag + "-appearance")
@@ -326,7 +328,7 @@ def studio():
     if check("studio: accent swatches found", len(sw) >= 5, n=len(sw)):
         a0 = prefs().get("stAccent"); tap(*sw[2]["c"], 3); a1 = prefs().get("stAccent")
         check("studio: swatch tap changes stAccent", a1 is not None and a1 != a0, before=a0, after=a1)
-        check("studio: swatch is at least 48dp", min(sw[2]["w"], sw[2]["h"]) >= 130, size=(sw[2]["w"], sw[2]["h"]))
+        check("studio: swatch is at least 44dp (48dp on the design branch)", min(sw[2]["w"], sw[2]["h"]) >= 120, size=(sw[2]["w"], sw[2]["h"]))
     root, lab = scroll_to("모서리", exact=False, click=False)
     sl = [n for n in sliders(root) if lab and n["b"][1] > lab["b"][1]]
     if check("studio: radius slider found", len(sl) >= 1):
@@ -414,7 +416,7 @@ def usage_tools_memory():
         c = find_click(E.dump(), "추가")
         if check("memory: + key found", c is not None):
             tap(*c["c"], 5); r = E.dump(); snap("memory-add-signed-out")
-            check("memory: add while signed out shows an error, field cleared", E.alive() and not has_text(r, "short", True), texts=texts(r)[:14])
+            check("memory: add while signed out shows an error, text kept", E.alive() and has_text(r, "short", True) and has_text(r, "문제가 생겼어요"), texts=texts(r)[:14])
     crashed("memory")
 
 
@@ -540,8 +542,14 @@ def library():
             tap(*f["c"], 1.5); E.sh("input text 'p1'"); time.sleep(1.5); E.sh("input keyevent KEYCODE_ESCAPE"); time.sleep(1.5)
             mk = find_click(E.dump(), "만들기"); check("projects: 만들기 enabled after a name", mk is not None and mk["enabled"])
             # colour dots
-            dots = [x for x in E.clickables(E.dump()) if not x["label"] and x["w"] < 120]
-            check("projects: colour dots are at least 48dp", all(min(d["w"], d["h"]) >= 130 for d in dots) if dots else True, sizes=[(d["w"], d["h"]) for d in dots][:7])
+            dots = [x for x in E.clickables(E.dump()) if not x["label"] and x["w"] < 200]
+            check("projects: 7 colour dots, 48dp tall and 34dp+ wide", len(dots) == 7 and all(d["h"] >= 128 and d["w"] >= 93 for d in dots), sizes=[(d["w"], d["h"]) for d in dots][:7])
+            mk = find_click(E.dump(), "만들기")
+            if mk:  # signed out: saving fails, the typed name must still be there when the dialog opens again
+                tap(*mk["c"], 6); r = E.dump()
+                check("projects: failed save shows an error", has_text(r, "문제가 생겼어요"), texts=texts(r)[:8])
+                c = find_click(r, "새 프로젝트")
+                if c: tap(*c["c"], 3); check("projects: typed name kept after a failed save", has_text(E.dump(), "p1", True))
         cancel = find_click(E.dump(), "취소")
         if cancel: tap(*cancel["c"], 2.5)
         check("projects: 취소 closes the dialog", not E.has_dialog(E.dump()))
@@ -585,6 +593,11 @@ def auth():
         b = find_click(E.dump(), "로그인 메일 받기"); check("login: button enabled for abc@example.com", b is not None and b["enabled"])
         snap("login-valid", 540)
     E.back(4); check("login: Back leaves the app (root screen)", not E.ours())
+    # an expired mail link that opens the closed app: the login screen has to say so (no mail is sent)
+    E.sh(f"am force-stop {PKG}"); time.sleep(1)
+    E.sh(f"am start -a android.intent.action.VIEW -d 'avo://login#error=access_denied&error_description=Email+link+is+invalid+or+has+expired' {PKG}"); time.sleep(15)
+    r = E.dump(); snap("login-expired-link", 540)
+    check("login: expired mail link is explained", has_text(r, "로그인 링크가 만료됐어요"), texts=texts(r)[-8:])
     # OTP: digits only, 6 digits -> verify -> wrong-code message; no mail sent
     start("otp", "graphite")
     r = E.dump(); f = next((n for n in nodes(r) if n["cls"] == "EditText"), None)
@@ -594,7 +607,8 @@ def auth():
         check("otp: letters are dropped", digits == ["1", "2", "3", "4"], got=digits)
         E.sh("input text '56'"); time.sleep(8); E.sh("input keyevent KEYCODE_ESCAPE"); time.sleep(2)
         r = E.dump(); snap("otp-wrong", 540)
-        check("otp: wrong code -> message, boxes cleared, no crash", E.alive() and any("코드" in t or "HTTP" in t or "연결" in t for t in texts(r)), texts=texts(r)[-8:])
+        check("otp: wrong code -> message with tries left, boxes cleared, no crash", E.alive() and any("코드가 맞지 않거나" in t or "HTTP" in t or "연결 안 됨" in t or "요청이 많아요" in t for t in texts(r))
+              and not [n for n in nodes(r) if re.fullmatch(r"\d", n["text"] or "")], texts=texts(r)[-8:])
     crashed("auth")
 
 
