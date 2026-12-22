@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /** Saves settings to the account when leaving a settings screen. */
 @Composable
-private fun SyncOnLeave() = DisposableEffect(Unit) { onDispose { if (Supa.signedIn.value) Runs.scope.launch { runCatching { Supa.pushSettings() } } } }
+internal fun SyncOnLeave() = DisposableEffect(Unit) { onDispose { if (Supa.signedIn.value) Runs.scope.launch { runCatching { Supa.pushSettings() } } } }
 
 @Composable
 private fun Toggle(title: String, sub: String?, value: Boolean, onChange: (Boolean) -> Unit) {
@@ -72,18 +72,18 @@ fun SettingsScreen(nav: Navigator) {
             Divider()
             Toggle("진동", "버튼을 누를 때 살짝", hap) { Prefs.setHaptics(it) }
             Divider()
-            Text("글자 크기 · ${(scale * 100).toInt()}%", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
-            Slider(scale, { Prefs.setTextScale((it * 20).toInt() / 20f) }, valueRange = 0.85f..1.3f,
+            Text("글자 크기 · ${kotlin.math.round(scale * 100).toInt()}%", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp))
+            Slider(scale, { Prefs.setTextScale(kotlin.math.round(it * 20) / 20f) }, valueRange = 0.85f..1.3f,
                 colors = glassSliderColors())
         }
         GlassSection("토론", 4)
         GlassCard(Modifier.fillMaxWidth(), 5, pad = 14.dp) {
             Text("기본 라운드 · $rounds", color = t.ink, style = MaterialTheme.typography.titleSmall)
-            Slider(rounds.toFloat(), { rounds = it.toInt(); Prefs.defaultRounds = rounds }, valueRange = 1f..5f, steps = 3,
+            Slider(rounds.toFloat(), { rounds = kotlin.math.round(it).toInt(); Prefs.defaultRounds = rounds }, valueRange = 1f..5f, steps = 3,
                 colors = glassSliderColors())
             Text("응답 대기 · ${wait}초", color = t.ink, style = MaterialTheme.typography.titleSmall)
             Text("이 시간 안에 답이 없으면 실제 오류를 보여 주고 교체 후보를 제안해요. 바꾸는 건 승인할 때만.", color = t.muted, style = MaterialTheme.typography.bodySmall)
-            Slider(wait.toFloat(), { wait = (it / 5).toInt() * 5; Prefs.waitSeconds = wait }, valueRange = 15f..120f,
+            Slider(wait.toFloat(), { wait = kotlin.math.round(it / 5).toInt() * 5; Prefs.waitSeconds = wait }, valueRange = 15f..120f,
                 colors = glassSliderColors())
             Divider()
             Row2("ASTRA 두뇌", Prefs.astraBrain?.let { Agents.get(it)?.name } ?: "자동 (참여 AI 중 API로 연결된 첫 AI)", onClick = { nav.go(Route.Agents) })
@@ -110,7 +110,7 @@ fun SettingsScreen(nav: Navigator) {
         Spacer(Modifier.height(28.dp))
     }
     }
-    if (askOut) Confirm("로그아웃할까요?", "AI 키는 이 폰에 남아요.", "로그아웃", { askOut = false; scope.launch { Supa.signOut(); nav.reset(Route.Login) } }, { askOut = false })
+    if (askOut) Confirm("로그아웃할까요?", "AI 키는 이 폰에 남아요.", "로그아웃", { askOut = false; scope.launch { runCatching { Supa.pushSettings() }; Supa.signOut(); nav.reset(Route.Login) } }, { askOut = false })
     if (askDel == 1) Confirm("계정을 삭제할까요?", "모든 토론, 기억, 프로젝트와 이 폰의 AI 키가 지워져요. 되돌릴 수 없어요.", "계속", { askDel = 2 }, { askDel = 0 }, danger = true)
     if (askDel == 2) Confirm("정말 삭제할까요?", "마지막 확인이에요.", "영구 삭제", {
         askDel = 0
@@ -176,7 +176,7 @@ fun StudioScreen(nav: Navigator) {
             SWATCHES.forEach { c -> Box(Modifier.size(44.dp).clip(CircleShape).background(Color(c)).border(if (c == accent) 3.dp else 1.dp, if (c == accent) t.ink else t.rule2, CircleShape).clickable { accent = c; apply() }) }
         }
         GlassSection("모서리 · ${radius}", 4)
-        Slider(modifier = Modifier.rise(5), value = radius.toFloat(), onValueChange = { radius = it.toInt(); apply() }, valueRange = 0f..32f,
+        Slider(modifier = Modifier.rise(5), value = radius.toFloat(), onValueChange = { radius = kotlin.math.round(it).toInt(); apply() }, valueRange = 0f..32f,
             colors = glassSliderColors())
         GlassSection("배경 효과", 6)
         FlowRow(Modifier.rise(7), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -225,7 +225,7 @@ fun UsageScreen(nav: Navigator) {
         }
         if (err != null) Box(Modifier.padding(top = 8.dp)) { ErrorNote(err!!) }
         GlassSection("월 한도 · ${"%,d".format(cap)}원", 1)
-        Slider(modifier = Modifier.rise(2), value = cap.toFloat(), onValueChange = { cap = (it / 5000).toInt() * 5000; Prefs.monthlyCapKrw = cap }, valueRange = 5000f..300000f,
+        Slider(modifier = Modifier.rise(2), value = cap.toFloat(), onValueChange = { cap = kotlin.math.round(it / 5000).toInt() * 5000; Prefs.monthlyCapKrw = cap }, valueRange = 5000f..300000f,
             colors = glassSliderColors())
         GlassCard(Modifier.fillMaxWidth(), 3, pad = 14.dp) {
             Toggle("시작 전 비용 확인", "토론 전에 예상 비용을 묻고 승인받아요", confirm) { confirm = it; Prefs.confirmPaid = it }
