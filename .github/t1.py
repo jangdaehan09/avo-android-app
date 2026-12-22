@@ -289,12 +289,12 @@ def result(theme):
 def work(theme):
     tag = f"work-{theme}"
     go("work", theme)
-    record(f"{tag}: invited AI card", wait(lambda r: has(r, "Claude 작업 중") and has(r, "할 일 복사"), 40)); snap(tag)
+    record(f"{tag}: invited AI card", wait(lambda r: has(r, "초대 AI · 작업 중") and has(r, "할 일 복사"), 40)); snap(tag)
     tap("할 일 복사"); record(f"{tag}: copy turns into 복사했어요", wait(lambda r: has(r, "복사했어요")))
     type_in(0, "done_result"); snap(f"{tag}-keyboard"); hide_kb(); tap("결과 넣기", exact=True)
     record(f"{tag}: paste gives feedback", wait(lambda r: has(r, "받았어요"))); snap(f"{tag}-pasted")
     tap("함께 만들기", exact=True); a = wait(lambda r: has(r, "함께 만들 것")); snap(f"{tag}-modes")
-    tap("ASTRA가 배정", exact=True); record(f"{tag}: mode chips", a and wait(lambda r: has(r, "잘하는 AI에게 맡길게요")))
+    tap("ASTRA가 배정", exact=True); record(f"{tag}: mode chips", a and wait(lambda r: has(r, "무엇을 맡길까요")))
     longpress("2048 같은 퍼즐"); a = wait(lambda r: has(r, "기억에 저장")); back()
     record(f"{tag}: long-press menu, Back closes it", a and wait(lambda r: not has(r, "기억에 저장")) and ours())
     tap("멈춤", exact=True)

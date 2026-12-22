@@ -124,6 +124,11 @@ def find_text(root, s, exact=False):
     return None
 
 
+def lv(r, label, value):
+    """A slider row: its label and its value are two texts now ("글자 크기" ... "130%")."""
+    return has_text(r, label, True) and has_text(r, value, True)
+
+
 def find_click(root, s, exact=True):
     for c in E.clickables(root):
         if (c["label"] == s) if exact else (s in c["label"]): return c
@@ -218,32 +223,32 @@ def settings_controls(theme):
     check(f"{tag}: text size slider found", len(sl) >= 1, n=len(sl))
     if sl:
         slide(sl[0], 1.0); r = E.dump()
-        check(f"{tag}: text size max -> 130%", has_text(r, "글자 크기 · 130%") and prefs().get("textScale") in ("1.3",), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
+        check(f"{tag}: text size max -> 130%", lv(r, "글자 크기", "130%") and prefs().get("textScale") in ("1.3",), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], 0.0); r = E.dump()
-        check(f"{tag}: text size min -> 85%", has_text(r, "글자 크기 · 85%") and prefs().get("textScale") == "0.85", got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
+        check(f"{tag}: text size min -> 85%", lv(r, "글자 크기", "85%") and prefs().get("textScale") == "0.85", got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], (1.05 - 0.85) / (1.3 - 0.85)); r = E.dump()
-        check(f"{tag}: text size 105% reads 105", has_text(r, "글자 크기 · 105%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
+        check(f"{tag}: text size 105% reads 105", lv(r, "글자 크기", "105%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], 0.31); r = E.dump()
-        check(f"{tag}: text size back to 100%", has_text(r, "글자 크기 · 100%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
+        check(f"{tag}: text size back to 100%", lv(r, "글자 크기", "100%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
     snap(tag + "-appearance")
     # 토론 sliders
     root, lab = scroll_to("기본 라운드", exact=False, click=False)
     sl = [n for n in sliders(root) if lab and n["b"][1] > lab["b"][1]]
     if check(f"{tag}: rounds slider found", lab is not None and len(sl) >= 1):
         slide(sl[0], 1.0); r = E.dump()
-        check(f"{tag}: rounds max -> 5", has_text(r, "기본 라운드 · 5") and prefs().get("rounds") == "5", pref=prefs().get("rounds"))
+        check(f"{tag}: rounds max -> 5", lv(r, "기본 라운드", "5라운드") and prefs().get("rounds") == "5", pref=prefs().get("rounds"))
         slide(sl[0], 0.0); r = E.dump()
-        check(f"{tag}: rounds min -> 1", has_text(r, "기본 라운드 · 1") and prefs().get("rounds") == "1", pref=prefs().get("rounds"))
+        check(f"{tag}: rounds min -> 1", lv(r, "기본 라운드", "1라운드") and prefs().get("rounds") == "1", pref=prefs().get("rounds"))
         slide(sl[0], 0.5); r = E.dump()
-        check(f"{tag}: rounds mid -> 3", has_text(r, "기본 라운드 · 3") and prefs().get("rounds") == "3", pref=prefs().get("rounds"))
+        check(f"{tag}: rounds mid -> 3", lv(r, "기본 라운드", "3라운드") and prefs().get("rounds") == "3", pref=prefs().get("rounds"))
     root, lab = scroll_to("응답 대기", exact=False, click=False)
     if lab and lab["c"][1] > 1500: E.sh("input swipe 540 1600 540 1000 500"); time.sleep(2.5); root = E.dump(); lab = find_text(root, "응답 대기")
     sl = [n for n in sliders(root) if lab and n["b"][1] > lab["b"][1]]
     if check(f"{tag}: wait slider found", lab is not None and len(sl) >= 1):
         slide(sl[0], 1.0); r = E.dump()
-        check(f"{tag}: wait max -> 120초", has_text(r, "응답 대기 · 120초") and prefs().get("wait") == "120", got=[t for t in texts(r) if "응답 대기" in t], pref=prefs().get("wait"))
+        check(f"{tag}: wait max -> 120초", lv(r, "응답 대기", "120초") and prefs().get("wait") == "120", got=[t for t in texts(r) if "응답 대기" in t], pref=prefs().get("wait"))
         slide(sl[0], 0.0); r = E.dump()
-        check(f"{tag}: wait min -> 15초", has_text(r, "응답 대기 · 15초") and prefs().get("wait") == "15", got=[t for t in texts(r) if "응답 대기" in t], pref=prefs().get("wait"))
+        check(f"{tag}: wait min -> 15초", lv(r, "응답 대기", "15초") and prefs().get("wait") == "15", got=[t for t in texts(r) if "응답 대기" in t], pref=prefs().get("wait"))
         slide(sl[0], 1.0)
     snap(tag + "-debate")
     if crashed(tag): return
@@ -322,7 +327,7 @@ def themes_all():
     start("themes", "graphite", clear=True)
     for tid, name in THEMES:
         start("themes", None)  # keep whatever theme the last pick left, like a user would
-        root, c = scroll_to(name)
+        root, c = scroll_to(name + " 테마")
         if not check(f"theme {tid}: tile '{name}' found", c is not None): continue
         tap(*c["c"], 4)
         if crashed(f"theme-{tid}"): start("themes", "graphite"); continue
@@ -364,7 +369,7 @@ def studio():
         check("studio: base pick stores stBase and switches to studio", p.get("stBase") == "christmas" and p.get("theme") == "studio", p={k: p.get(k) for k in ("stBase", "theme")})
     # swatches: unlabelled 44dp circles under 강조색
     root = E.dump(); lab = find_text(root, "강조색")
-    sw = [c for c in E.clickables(root) if not c["label"] and lab and c["b"][1] > lab["b"][1] and c["w"] < 160]
+    sw = [c for c in E.clickables(root) if c["label"] == "강조색" and c["b"][1] > lab["b"][1] and c["w"] < 160]
     if check("studio: accent swatches found", len(sw) >= 5, n=len(sw)):
         a0 = prefs().get("stAccent"); tap(*sw[2]["c"], 3); a1 = prefs().get("stAccent")
         check("studio: swatch tap changes stAccent", a1 is not None and a1 != a0, before=a0, after=a1)
@@ -373,7 +378,7 @@ def studio():
     sl = [n for n in sliders(root) if lab and n["b"][1] > lab["b"][1]]
     if check("studio: radius slider found", len(sl) >= 1):
         slide(sl[0], 1.0); r = E.dump()
-        check("studio: radius max -> 32", prefs().get("stRadius") == "32" and has_text(r, "모서리 · 32"), pref=prefs().get("stRadius"))
+        check("studio: radius max -> 32", prefs().get("stRadius") == "32" and lv(r, "모서리", "32dp"), pref=prefs().get("stRadius"))
         slide(sl[0], 0.0)
         check("studio: radius min -> 0", prefs().get("stRadius") == "0", pref=prefs().get("stRadius"))
         slide(sl[0], 0.5)
@@ -389,7 +394,7 @@ def studio():
     check("studio: values survive relaunch", all(exp.get(k) == p.get(k) for k in ("stBase", "stAccent", "stRadius", "stFx", "theme")),
           before={k: exp.get(k) for k in ("stBase", "stAccent", "stRadius", "stFx", "theme")}, after={k: p.get(k) for k in ("stBase", "stAccent", "stRadius", "stFx", "theme")})
     r = E.dump()
-    check("studio: radius label shows stored value after relaunch", any(f"모서리 · {p.get('stRadius')}" in t for t in texts(r)) or scroll_to(f"모서리 · {p.get('stRadius')}", False, 3, click=False)[1] is not None)
+    check("studio: radius label shows stored value after relaunch", scroll_to(f"{p.get('stRadius')}dp", True, 3, click=False)[1] is not None)
     snap("studio-relaunch", 540)
     # graphite base: the studio becomes a glass theme
     start("studio", None); c = find_click(E.dump(), "그래파이트")
@@ -408,13 +413,13 @@ def usage_tools_memory():
         sl = sliders(E.dump())
         if check(f"usage-{theme}: cap slider found", len(sl) >= 1):
             slide(sl[0], 1.0); r = E.dump()
-            check(f"usage-{theme}: cap max -> 300,000원", prefs().get("cap") == "300000" and has_text(r, "월 한도 · 300,000원"), pref=prefs().get("cap"))
+            check(f"usage-{theme}: cap max -> 300,000원", prefs().get("cap") == "300000" and lv(r, "월 한도", "300,000원"), pref=prefs().get("cap"))
             slide(sl[0], 0.0); r = E.dump()
-            check(f"usage-{theme}: cap min -> 5,000원", prefs().get("cap") == "5000" and has_text(r, "월 한도 · 5,000원"), pref=prefs().get("cap"), got=[t for t in texts(r) if "한도" in t])
+            check(f"usage-{theme}: cap min -> 5,000원", prefs().get("cap") == "5000" and lv(r, "월 한도", "5,000원"), pref=prefs().get("cap"), got=[t for t in texts(r) if "한도" in t])
         snap(f"usage-{theme}")
         start("usage", None)
         r = E.dump(); _, sw = switch_near(r, "시작 전 비용 확인")
-        check(f"usage-{theme}: relaunch keeps cap and cost-confirm", has_text(r, "월 한도 · 5,000원") and sw is not None and not sw["checked"], got=[t for t in texts(r) if "한도" in t])
+        check(f"usage-{theme}: relaunch keeps cap and cost-confirm", lv(r, "월 한도", "5,000원") and sw is not None and not sw["checked"], got=[t for t in texts(r) if "한도" in t])
         start("settings", None)
         root, c = scroll_to("사용량과 월 한도", exact=False)
         check(f"usage-{theme}: settings row shows the cap", c is not None and "5,000원" in c["label"], got=c and c["label"])
@@ -561,7 +566,7 @@ def library():
     note("===== HISTORY / PROJECTS / VOICE =====")
     start("history", "graphite", clear=True)
     time.sleep(3)
-    for s in ["토론", "대화", "작업", "★", "전체"]:
+    for s in ["토론", "대화", "작업", "즐겨찾기", "전체"]:
         c = find_click(E.dump(), s)
         if not check(f"history: chip {s} found", c is not None): continue
         tap(*c["c"], 3)
@@ -615,7 +620,7 @@ def auth():
             c = find_click(E.dump(), "다음")
             if c: tap(*c["c"], 3)
     r = E.dump(); check("onboarding page 3 has the theme grid", has_text(r, "테마를 골라 주세요"))
-    root, c = scroll_to("미드나잇")
+    root, c = scroll_to("미드나잇 테마")
     if c: tap(*c["c"], 3); check("onboarding theme pick stored", prefs().get("theme") == "midnight", got=prefs().get("theme"))
     snap("onb-3", 540)
     c = find_click(E.dump(), "이전")
