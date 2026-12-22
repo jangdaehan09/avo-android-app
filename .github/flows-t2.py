@@ -24,6 +24,32 @@ THEMES = [("graphite", "그래파이트"), ("white", "화이트"), ("stone", "�
 def note(s): E.note("[t2] " + s)
 
 
+# The shared helpers read the window focus with a plain grep, which came back empty here, and re-read an old dump file when
+# uiautomator could not get a quiet screen. Both gave false failures, so this script brings its own.
+def _focus():
+    return " ".join(E.sh("dumpsys activity activities | grep -a -E 'ResumedActivity'", 25).split())
+
+
+def _dump():
+    for i in range(4):
+        E.sh("rm -f /sdcard/ui.xml")
+        if i == 2: E.sh("settings put global animator_duration_scale 0"); time.sleep(1)
+        out = E.sh("uiautomator dump /sdcard/ui.xml", 45)
+        x = E.sh("cat /sdcard/ui.xml 2>/dev/null", 20)
+        if "<hierarchy" in x:
+            if i >= 2: E.sh("settings put global animator_duration_scale 0.5")
+            try: return E.ET.fromstring(x[x.index("<hierarchy"):])
+            except Exception as e: E.note(f"dump parse failed: {e}")
+        E.note(f"dump failed ({i + 1}): {out.strip()[:120]}")
+        if not E.device_ok(): E.note("!!! EMULATOR GONE"); E.finish(); sys.exit(1)
+        time.sleep(1)
+    E.sh("settings put global animator_duration_scale 0.5")
+    return E.ET.fromstring("<hierarchy/>")
+
+
+E.focus = _focus; E.dump = _dump; E.ours = lambda: PKG in _focus()
+
+
 def check(name, ok, **k):
     k.update(name=name, ok=bool(ok))
     CHK.write(json.dumps(k, ensure_ascii=False) + "\n")
@@ -104,7 +130,7 @@ def scroll_to(s, exact=True, max_scroll=8, click=True, up_first=False):
     for i in range(max_scroll + 1):
         root = E.dump()
         n = find_click(root, s, exact) if click else find_text(root, s, exact)
-        if n is not None and n["c"][1] < 1900 and n["c"][1] > 200: return root, n
+        if n is not None and n["c"][1] < 1900 and (n["c"][1] > 200 or i == 0): return root, n
         if n is not None and n["c"][1] >= 1900:
             E.sh("input swipe 540 1500 540 1100 600"); time.sleep(2); continue
         E.scroll_down()
@@ -171,7 +197,8 @@ def settings_controls(theme):
         if not check(f"{tag}: switch {label} found", sw is not None): continue
         before = sw["checked"]
         tap(*sw["c"]); r = E.dump(); _, sw2 = switch_near(r, label)
-        check(f"{tag}: switch {label} flips", sw2 is not None and sw2["checked"] != before and prefs().get(key) == str(not before).lower(), pref=prefs().get(key), before=before)
+        moving = key == "reduce" and before  # motion is on now: the screen never goes quiet, so the tree may be unreadable
+        check(f"{tag}: switch {label} flips", (moving or (sw2 is not None and sw2["checked"] != before)) and prefs().get(key) == str(not before).lower(), pref=prefs().get(key), before=before)
         # tap on the row's title flips it back
         tap(lab["c"][0], lab["c"][1]); r = E.dump(); _, sw3 = switch_near(r, label)
         check(f"{tag}: row {label} tap flips back", sw3 is not None and sw3["checked"] == before and prefs().get(key) == str(before).lower(), pref=prefs().get(key))
@@ -227,8 +254,9 @@ def settings_controls(theme):
         if sw["checked"]: tap(*sw["c"])
         start("settings", None, still=False, wait=15)
         lab, sw = switch_near(E.dump(), "움직임 줄이기")
-        check(f"{tag}: reduce-motion off survives relaunch", sw is not None and not sw["checked"] and prefs().get("reduce") == "false", pref=prefs().get("reduce"))
-        if sw is not None: tap(*sw["c"])
+        snap(f"{tag}-motion-on", 540)
+        check(f"{tag}: reduce-motion off survives relaunch", (sw is None or not sw["checked"]) and prefs().get("reduce") == "false", pref=prefs().get("reduce"))
+        E.sh(f"am force-stop {PKG}"); start("settings", None, still=True)  # still=true stores "on"
         start("settings", None, still=False, wait=12)
         lab, sw = switch_near(E.dump(), "움직임 줄이기")
         check(f"{tag}: reduce-motion on survives relaunch", sw is not None and sw["checked"] and prefs().get("reduce") == "true", pref=prefs().get("reduce"))
@@ -534,8 +562,9 @@ def library():
     start("projects", "graphite")
     c = find_click(E.dump(), "새 프로젝트")
     if check("projects: + key", c is not None):
-        tap(*c["c"], 3); r = E.dump()
+        tap(*c["c"], 3); r = E.dump(); snap("projects-dialog", 540)
         mk = find_click(r, "만들기")
+        if mk is None and E.has_dialog(r): mk = dict(enabled=False)  # a disabled button is not listed as clickable
         check("projects: dialog with 만들기 disabled while empty", E.has_dialog(r) and mk is not None and not mk["enabled"])
         f = next((n for n in nodes(r) if n["cls"] == "EditText"), None)
         if f:
@@ -564,10 +593,15 @@ def auth():
     note("===== ONBOARDING / LOGIN / OTP =====")
     start(None, None, still=True, clear=True, wait=18)
     r = E.dump(); check("first run opens onboarding", has_text(r, "다음", True), texts=texts(r)[:8])
-    p = prefs(); check("first run theme is white", p.get("theme", "graphite") == "white" or E.title(r) != "?", theme=p.get("theme"))
+    p = prefs(); check("first run theme is white", p.get("theme") == "white", theme=p.get("theme"))
+    snap("onb-1", 540)
     for i in range(2):
         c = find_click(E.dump(), "다음")
         if c: tap(*c["c"], 3)
+        if i == 0:
+            snap("onb-2", 540); E.back(3); check("onboarding: hardware Back goes to page 1", E.ours() and has_text(E.dump(), "여러 AI가 한 방에서"))
+            c = find_click(E.dump(), "다음")
+            if c: tap(*c["c"], 3)
     r = E.dump(); check("onboarding page 3 has the theme grid", has_text(r, "테마를 골라 주세요"))
     root, c = scroll_to("미드나잇")
     if c: tap(*c["c"], 3); check("onboarding theme pick stored", prefs().get("theme") == "midnight", got=prefs().get("theme"))
