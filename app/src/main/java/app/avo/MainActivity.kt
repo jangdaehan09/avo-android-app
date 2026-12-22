@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
             // "still": freeze the motion so the software-rendered CI emulator survives a screencap
             if (intent?.hasExtra("still") == true) Prefs.setReduce(intent.getBooleanExtra("still", false))
             preview = intent?.getStringExtra("route")
+            app.avo.ui.theme.fxWarmSeconds = intent?.getIntExtra("fxwarm", 0) ?: 0
         }
         // only a fresh launch: a recreated activity or one reopened from Recents still carries the old link, which would sign a signed-out user back in
         if (savedInstanceState == null && ((intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) handleLink(intent)

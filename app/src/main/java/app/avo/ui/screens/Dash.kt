@@ -542,7 +542,7 @@ private fun RoundGlyph(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** The ask pill: frosted glass, a chrome rim with a glint that runs along it, and a send button that pops in when you type. */
 @Composable
 private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
-    var text by remember { mutableStateOf("") }
+    var text by rememberDraft()
     val shape = RoundedCornerShape(28.dp)
     val clock = LocalClock.current
     val hasText = text.isNotBlank()
@@ -567,7 +567,7 @@ private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             Orb(30.dp)
         }
         Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.ink2, fontSize = 14.sp)
+            if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = G.ink2, fontSize = 14.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             BasicTextField(text, { text = it }, singleLine = true, textStyle = ts(color = G.ink, fontSize = 14.sp),
                 cursorBrush = SolidColor(G.ink), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                 keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())

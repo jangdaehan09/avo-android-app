@@ -108,7 +108,7 @@ private fun seed(i: Int) = 20 + i
 fun LoginScreen(nav: Navigator) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var email by remember { mutableStateOf("") }
+    var email by rememberDraft()
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val valid = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$").matches(email.trim())

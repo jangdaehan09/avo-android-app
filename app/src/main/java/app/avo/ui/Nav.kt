@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.data.Prefs
@@ -53,10 +54,69 @@ class Navigator(start: Route) {
     fun tab(r: Route) { if (top == r) return; stack.clear(); stack += Route.Home; if (r != Route.Home) stack += r }
 }
 
+/**
+ * Text kept in the saved-state bundle. Android crashes an app whose bundle passes about 1 MB, so a very long paste
+ * stays in this process's memory (it survives opening other screens, not the process being killed).
+ */
+private const val MAX_SAVED = 20_000
+private const val LONG = "\u0000long:"
+private val longTexts = LinkedHashMap<String, String>()
+internal fun pack(s: String): String {
+    if (s.length <= MAX_SAVED) return s
+    val k = "$LONG${s.length}:${s.hashCode()}"
+    longTexts.remove(k); longTexts[k] = s
+    while (longTexts.size > 8) longTexts.remove(longTexts.keys.first())
+    return k
+}
+internal fun unpack(s: String): String = if (s.startsWith(LONG)) longTexts[s] ?: "" else s
+
+private val DraftSaver = Saver<MutableState<String>, String>({ pack(it.value) }, { mutableStateOf(unpack(it)) })
+/** A half-typed text that survives opening another screen and the app being killed in the background. Never for keys or codes: it is written to saved state. */
+@Composable
+fun rememberDraft(initial: String = ""): MutableState<String> = rememberSaveable(saver = DraftSaver) { mutableStateOf(initial) }
+
+/** Stores the stack as strings (route name + its arguments) so it fits in the saved-state bundle. */
+private const val SEP = "\u001F"
+internal fun Route.enc(): String = when (this) {
+    is Route.Otp -> listOf("Otp", email)
+    is Route.NewDebate -> listOf("NewDebate", projectId ?: "\u0000", pack(topic))
+    is Route.Debate -> listOf("Debate", id)
+    is Route.Result -> listOf("Result", id)
+    is Route.Chat -> listOf("Chat", id)
+    is Route.Agent -> listOf("Agent", key)
+    is Route.Project -> listOf("Project", id)
+    is Route.Work -> listOf("Work", id, pack(draft))
+    else -> listOf(toString())
+}.joinToString(SEP)
+
+/** Null for a name this version does not know (that screen is then left out of the restored stack). */
+internal fun decRoute(s: String): Route? {
+    val p = s.split(SEP, limit = 3); fun a(i: Int) = p.getOrElse(i) { "" }
+    return when (p[0]) {
+        "Onboarding" -> Route.Onboarding; "Login" -> Route.Login; "Home" -> Route.Home; "NewChat" -> Route.NewChat
+        "History" -> Route.History; "Agents" -> Route.Agents; "Projects" -> Route.Projects; "Memory" -> Route.Memory
+        "Voice" -> Route.Voice; "Settings" -> Route.Settings; "Themes" -> Route.Themes; "Studio" -> Route.Studio
+        "Usage" -> Route.Usage; "Inbox" -> Route.Inbox; "NewWork" -> Route.NewWork; "Tools" -> Route.Tools
+        "Otp" -> Route.Otp(a(1)); "NewDebate" -> Route.NewDebate(a(1).takeIf { it != "\u0000" }, unpack(a(2)))
+        "Debate" -> Route.Debate(a(1)); "Result" -> Route.Result(a(1)); "Chat" -> Route.Chat(a(1))
+        "Agent" -> Route.Agent(a(1)); "Project" -> Route.Project(a(1)); "Work" -> Route.Work(a(1), unpack(a(2)))
+        else -> null
+    }
+}
+
+/** The screen's name in the saved-state holder; it is stored too, so a long topic or draft in the route is shortened. */
+internal fun routeKey(i: Int, r: Route): String = "$i:$r".let { if (it.length <= 120) it else it.take(100) + "#" + it.hashCode() }
+
+private val NavSaver = Saver<Navigator, ArrayList<String>>(
+    save = { ArrayList(it.stack.map { r -> r.enc() }) },
+    restore = { l -> l.mapNotNull(::decRoute).takeIf { it.isNotEmpty() }?.let { rs -> Navigator(rs.first()).apply { stack.addAll(rs.drop(1)) } } }
+)
+
 @Composable
 fun AvoRoot(preview: String? = null) {
     val signed by Supa.signedIn.collectAsStateWithLifecycle()
-    val nav = remember { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
+    // saveable: the screen stack survives the process being killed in the background and activity recreation (font size, dark mode)
+    val nav = rememberSaveable(saver = NavSaver) { Navigator(previewRoute(preview) ?: if (!Prefs.onboarded) Route.Onboarding else if (signed) Route.Home else Route.Login) }
     if (app.avo.BuildConfig.DEBUG && preview == "kit") { KitDemo(); return } // sample lists for design screenshots; preview is null in release
     // signed in from the email's button: leave the login screens
     LaunchedEffect(signed) { if (signed && (nav.top is Route.Login || nav.top is Route.Otp)) { runCatching { if (Supa.profile()?.onboarded == true) Supa.pullSettings() else Supa.pushSettings() }; nav.reset(Route.Home) } }
@@ -71,9 +131,9 @@ fun AvoRoot(preview: String? = null) {
     // so Back returns to the same place in a long list instead of the top; popped screens forget theirs
     val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val keys = remember { mutableSetOf<String>() }
-    val live = nav.stack.mapIndexed { i, r -> "$i:$r" }.toSet()
+    val live = nav.stack.mapIndexed { i, r -> routeKey(i, r) }.toSet()
     SideEffect { (keys - live).forEach { holder.removeState(it) }; keys.retainAll(live); keys += live }
-    val topKey = "${nav.stack.lastIndex}:${nav.top}"
+    val topKey = routeKey(nav.stack.lastIndex, nav.top)
     // an opaque floor under the screens, so a fading screen never shows the phone's wallpaper through it
     AnimatedContent(nav.top to topKey, androidx.compose.ui.Modifier.fillMaxSize().background(theme.paper), transitionSpec = { theme.transition(forward, reduce) }, label = "nav",
         contentKey = { it.second }) { (r, key) ->

@@ -593,7 +593,7 @@ private fun TLiveClock() {
 private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     val t = avo
     val s = LocalSkin.current
-    var text by remember { mutableStateOf("") }
+    var text by rememberDraft()
     val shape = t.skinPill().let { if (it is RoundedCornerShape && t.rCtl >= 8) RoundedCornerShape(28.dp) else it }
     val hasText = text.isNotBlank()
     val pop by animateFloatAsState(if (hasText) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "send")
@@ -602,7 +602,7 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
         Row(Modifier.fillMaxSize().background(bg, shape).tGlass(16, shape = shape).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Image(painterResource(s.orbArt()), null, Modifier.size(28.dp)) }
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = s.ink2, style = MaterialTheme.typography.bodyMedium)
+                if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = s.ink2, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 BasicTextField(text, { text = it }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = s.ink),
                     cursorBrush = SolidColor(t.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())

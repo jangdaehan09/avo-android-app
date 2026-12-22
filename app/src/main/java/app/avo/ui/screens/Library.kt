@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
 fun HistoryScreen(nav: Navigator) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var q by remember { mutableStateOf("") }
+    var q by rememberDraft()
     var kind by remember { mutableStateOf<String?>(null) }
     var favOnly by remember { mutableStateOf(false) }
     var convs by remember { mutableStateOf<List<Conversation>?>(null) }
@@ -94,8 +94,8 @@ fun ProjectsScreen(nav: Navigator) {
     var list by remember { mutableStateOf<List<Project>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-    var goal by remember { mutableStateOf("") }
+    var name by rememberDraft()
+    var goal by rememberDraft()
     var color by remember { mutableLongStateOf(PROJECT_COLORS[0]) }
     var rev by remember { mutableIntStateOf(0) }
     LaunchedEffect(rev) { runCatching { list = Supa.projects() }.onFailure { err = errText(it); list = list ?: emptyList() } }
@@ -225,7 +225,7 @@ fun MemoryScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<List<Memory>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var add by remember { mutableStateOf("") }
+    var add by rememberDraft()
     var on by remember { mutableStateOf(Prefs.memoryOn) }
     var wipe by remember { mutableStateOf(false) }
     var rev by remember { mutableIntStateOf(0) }

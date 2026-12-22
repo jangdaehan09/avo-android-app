@@ -77,7 +77,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     val scope = rememberCoroutineScope()
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var text by remember { mutableStateOf("") }
+    var text by rememberDraft()
     var reload by remember { mutableIntStateOf(0) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }

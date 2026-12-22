@@ -74,7 +74,7 @@ fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.deta
 fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var topic by remember { mutableStateOf(initialTopic) }
+    var topic by rememberDraft(initialTopic)
     val ready = remember { Agents.ALL.filter { Agents.isReady(it.key) } }
     var team by remember { mutableStateOf(ready.take(3).map { it.key }) }
     var rounds by remember { mutableIntStateOf(Prefs.defaultRounds) }
@@ -179,7 +179,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     var history by remember { mutableStateOf<List<Message>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf(View.Timeline) }
-    var note by remember { mutableStateOf("") }
+    var note by rememberDraft()
     var askStop by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     var askResume by remember { mutableStateOf(false) }
