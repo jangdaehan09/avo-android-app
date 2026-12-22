@@ -37,7 +37,7 @@ fun RoomDemo(name: String) {
                 title = "주 4일제, 도입해야 할까?", topic = "주 4일제를 도입해야 할까?", team = listOf("gpt", "gemini", "claude", "pickle"), msgs = msgs, phase = phase,
                 spent = if (done) 412.0 else 238.0, rounds = if (done) 2 else 3, footer = if (done) DebateFooter.Result else DebateFooter.Interject,
                 onBack = noop, onStop = noop, onResult = noop, onInterject = {}, onResume = noop, onMenu = {},
-                paste = { p -> PasteCard(p, { "" }) {} }, startView = if (name == "demo-debate-stance") 2 else 0,
+                paste = { p, typed, onType -> PasteCard(p, typed, onType, { "" }) {} }, startView = if (name == "demo-debate-stance") 2 else 0,
             )
         }
         "demo-result" -> ResultScreen(nav, "demo", demo = DemoData.conclusion())

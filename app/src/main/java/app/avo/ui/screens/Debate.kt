@@ -209,7 +209,7 @@ fun DebateScreen(nav: Navigator, id: String) {
                 else { val r = Runs.debate(cc); run = r; r.start(resume = true) } }
         },
         onMenu = { menuFor = it }, err = err, onRetry = { err = null; reload++ },
-        paste = run?.let { r -> @Composable { p: Phase.Waiting -> PasteCard(p, { r.handoffText(p.agent, p.round) }) { r.pasteAnswer(p.agent, it) } } },
+        paste = run?.let { r -> @Composable { p: Phase.Waiting, typed: String, onType: (String) -> Unit -> PasteCard(p, typed, onType, { r.handoffText(p.agent, p.round) }) { r.pasteAnswer(p.agent, it) } } },
     )
 
     if (phase is Phase.Stalled) StallDialog(phase) { run?.answerStall(it) }
@@ -229,11 +229,14 @@ internal fun DebateRoom(
     title: String, topic: String?, team: List<String>, msgs: List<Message>, phase: Phase, spent: Double, footer: DebateFooter,
     onBack: () -> Unit, onStop: () -> Unit, onResult: () -> Unit, onInterject: (String) -> Unit, onResume: () -> Unit,
     onMenu: (Message) -> Unit, err: String? = null, onRetry: () -> Unit = {},
-    paste: (@Composable (Phase.Waiting) -> Unit)? = null, startView: Int = 0, rounds: Int = 0,
+    paste: (@Composable (Phase.Waiting, String, (String) -> Unit) -> Unit)? = null, startView: Int = 0, rounds: Int = 0,
 ) {
     val t = avo
     var view by remember { mutableStateOf(View.entries[startView]) }
     var note by rememberSaveable { mutableStateOf("") }
+    // an answer half typed into the invite card: kept here, so scrolling, switching views or another screen does not lose it
+    val turn = phase as? Phase.Waiting
+    var typed by rememberSaveable(turn?.agent, turn?.round) { mutableStateOf("") }
     // an invited AI's empty turn is shown by its paste card, not by a second "waiting" bubble
     val done = msgs.filter { it.status == "done" || (it.status == "waiting" && !(phase is Phase.Waiting && paste != null && it.author == phase.agent)) }
     // the newest line's place: the timeline also holds the topic, one divider per round, and the paste card after the last line
@@ -264,7 +267,7 @@ internal fun DebateRoom(
         Row(Modifier.padding(vertical = 8.dp).rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) { View.entries.forEach { v -> GlassChip(v.label, v == view, { view = v }) } }
         // an invited AI's turn: its copy-and-paste card sits in the conversation, where the eye already is
         val pasteItem: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit) = {
-            if (phase is Phase.Waiting && paste != null) item(key = "paste") { paste(phase) }
+            if (phase is Phase.Waiting && paste != null) item(key = "paste") { paste(phase, typed) { typed = it } }
         }
         when (view) {
             View.Timeline -> Box(Modifier.fillMaxSize()) { LazyColumn(Modifier.fillMaxSize().scrollFade(top = 8.dp, bottom = 16.dp), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -403,11 +406,9 @@ private fun RoundPips(rounds: Int, current: Int, active: Boolean, done: Boolean,
 }
 
 @Composable
-internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String) -> Unit) {
+internal fun PasteCard(p: Phase.Waiting, text: String, onText: (String) -> Unit, handoff: () -> String, onPaste: (String) -> Unit) {
     val t = avo
     val clip = LocalClipboardManager.current
-    // saveable: the card can scroll off the list, or the user can visit another screen, without losing what was typed
-    var text by rememberSaveable(p.agent, p.round) { mutableStateOf("") }
     var copied by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
     var sent by rememberSaveable(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
@@ -423,8 +424,8 @@ internal fun PasteCard(p: Phase.Waiting, handoff: () -> String, onPaste: (String
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp, bottom = 12.dp))
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(handoff())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy)
-        GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 2)
-        GlassBtn("답 넣기", { onPaste(text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassField(text, onText, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 2)
+        GlassBtn("답 넣기", { onPaste(text.trim()); onText(""); sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
         // the waiting turn picks the answer up on its next check (a few seconds): say so, or the tap looks like it did nothing
         if (sent) Text("받았어요. 몇 초 안에 토론에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
     }

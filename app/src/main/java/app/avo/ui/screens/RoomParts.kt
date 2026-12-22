@@ -182,10 +182,10 @@ fun rememberRoomList(last: Int, key: Any?, mine: Boolean = false): LazyListState
     return list
 }
 
-/** A round key over the end of the list that jumps to the newest message; only there when the reader has scrolled well back. */
+/** A round key over the end of the list that jumps to the newest message; only there while that message is out of sight. */
 @Composable
 fun BoxScope.JumpToLatest(list: LazyListState, last: Int) {
-    val away by remember(last) { derivedStateOf { last > 2 && (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: last) < last - 1 } }
+    val away by remember(last) { derivedStateOf { last > 2 && (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: last) < last } }
     val scope = rememberCoroutineScope()
     AnimatedVisibility(away, Modifier.align(Alignment.BottomEnd).padding(bottom = 10.dp), enter = fadeIn() + scaleIn(initialScale = 0.8f), exit = fadeOut() + scaleOut(targetScale = 0.8f)) {
         GlassKey(Icons.Rounded.KeyboardArrowDown, "최신 메시지로", { scope.launch { list.animateScrollToItem(last) } })
