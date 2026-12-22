@@ -159,12 +159,27 @@ def tap_label(label, contains=False):
     return False
 
 
-def type_into_first_field(txt):
+def secret_case():
+    start("agent", "graphite", True, 12)
+    shot(f"{O}/s/C-secret-0.jpg", 540)
+    typed = type_into_first_field("sk-stresssecret"); root = dump()
+    eds = lambda r: [(n.get("text") or "", n.get("password")) for n in r.iter("node") if (n.get("class") or "").endswith("EditText")] if r is not None else []
+    e1 = eds(root); shot(f"{O}/s/C-secret-1before.jpg", 540)
+    b, a = kill_bg(); reopen(); root = dump(); e2 = eds(root); shot(f"{O}/s/C-secret-2after.jpg", 540)
+    p = problems("C-secret")
+    leaked = any(len(x[0]) >= 10 and (set(x[0]) <= set("•*") or "stresssecret" in x[0]) for x in e2)
+    ok = typed and len(e1) > 0 and e1[0][0] != "" and not leaked
+    rec(kind="C", name="api key not in saved state", before=e1, after=e2, pid_before=b, pid_after_kill=a, result=p or ("not saved" if ok else "CHECK"))
+    note(f"C-secret: killed {b}->{a or 'none'} field before={e1} after={e2} -> {p or ('not saved' if ok else 'CHECK')}")
+
+
+def type_into_first_field(txt, times=1):
     root = dump()
     eds = [n for n in root.iter("node") if (n.get("class") or "").endswith("EditText")] if root is not None else []
     if not eds: note("no EditText"); return False
     b = E.bounds(eds[0]); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
-    sh(f"input text {txt}"); time.sleep(2); sh("input keyevent KEYCODE_BACK"); time.sleep(2)
+    for _ in range(times): sh(f"input text {txt}", 90)
+    time.sleep(2); sh("input keyevent KEYCODE_BACK"); time.sleep(2)
     return True
 
 
@@ -178,6 +193,10 @@ def phase_c():
     death_case("newchat-typed", "newchat", "graphite", lambda: (type_into_first_field("stresschat"), {"expect": "stresschat"})[1])
     death_case("home-ask-typed", "home", "graphite", lambda: (type_into_first_field("stressask"), {"expect": "stressask"})[1])
     death_case("login-email-typed", "login", "graphite", lambda: (type_into_first_field("a@b.invalid"), {"expect": "a@b.invalid"})[1])
+    # a long paste: over the saved-state cap it may be lost when the process dies, but nothing may crash
+    death_case("new-topic-8k", "new", "graphite", lambda: (type_into_first_field("x" * 2000, 4), {"expect": "xxxxxxxx"})[1])
+    # secrets: a half-typed API key must NOT come back after process death (it would mean it was written to saved state)
+    secret_case()
     death_case("studio", "studio", "white", lambda: {})
     death_case("themes-scrolled", "themes", "christmas", lambda: (E.scroll_down(), {})[1])
     death_case("agent", "agent", "cyber", lambda: (E.scroll_down(), {})[1])
@@ -220,23 +239,55 @@ def pss():
                 gfx=int(g.group(1)) if g else -1)
 
 
+def measure(th, tag, dur):
+    start("home", th, False, 12)
+    sh(f"dumpsys gfxinfo {PKG} reset", 30)
+    mem = []; t = 0; early = {}
+    while t < dur:
+        time.sleep(30); t += 30
+        mem.append(pss())
+        if t == 60:   # the first minute apart from the rest: does it get slower as things pile up?
+            early = gfx_parse(sh(f"dumpsys gfxinfo {PKG}", 60)); sh(f"dumpsys gfxinfo {PKG} reset", 30)
+        if not E.alive(): break
+    g = sh(f"dumpsys gfxinfo {PKG}", 60)
+    open(f"{O}/gfx-{th}-{tag}.txt", "w").write(g)
+    gp = gfx_parse(g); p = problems(f"D-{th}-{tag}")
+    # CPU time of the app over 20 s, by thread: less noisy than frame times on a software-rendered emulator
+    cpu = cpu_secs(20)
+    shot(f"{O}/t/D-{th}-{tag}.jpg", 540)
+    rec(kind="D", theme=th, apk=tag, secs=t, first_minute=early, gfx=gp, cpu20s=cpu, mem=mem, result=p or "ok")
+    note(f"D {th} [{tag}]: first min {early} | later {gp} cpu20s={cpu} pss={[m['pss'] for m in mem]} java={[m['java'] for m in mem]} {p}")
+
+
+def cpu_secs(secs):
+    def read():
+        d = {}
+        p = pid().split(" ")[0]
+        for l in sh(f"cat /proc/{p}/task/*/stat", 20).splitlines():
+            m = re.match(r"\d+ \((.*)\) \S (.*)", l)
+            if m: f = m.group(2).split(); d[m.group(1)] = d.get(m.group(1), 0) + int(f[10]) + int(f[11])
+        return d
+    a = read(); time.sleep(secs); b = read()
+    d = {k: (b[k] - a.get(k, 0)) / 100 for k in b}
+    top = sorted(d.items(), key=lambda x: -x[1])[:4]
+    return dict(total=round(sum(d.values()), 2), top=[(k, round(v, 2)) for k, v in top])
+
+
+def install(apk):
+    run(["uninstall", PKG], 90); r = run(["install", "-r", "-g", apk], 300); note(f"install {apk}: {r.strip()[-40:]}"); time.sleep(15)
+
+
 def phase_d():
     note("===== D: frame timing + memory, live effects =====")
+    import glob
     dur = int(os.environ.get("FX_SECS", "150"))
-    for th in ("christmas", "cyber", "autumn", "fracture", "graphite"):
-        start("home", th, False, 12)
-        sh(f"dumpsys gfxinfo {PKG} reset", 30)
-        mem = []; t = 0
-        while t < dur:
-            time.sleep(30); t += 30
-            mem.append(pss())
-            if not E.alive(): break
-        g = sh(f"dumpsys gfxinfo {PKG}", 60)
-        open(f"{O}/gfx-{th}.txt", "w").write(g)
-        gp = gfx_parse(g); p = problems(f"D-{th}")
-        shot(f"{O}/t/D-{th}.jpg", 300)
-        rec(kind="D", theme=th, secs=t, gfx=gp, mem=mem, result=p or "ok")
-        note(f"D {th}: {gp} pss={[m['pss'] for m in mem]} java={[m['java'] for m in mem]} {p}")
+    before = glob.glob("apk-before/*.apk"); after = glob.glob("apk/*.apk")
+    ths = os.environ.get("FX_THEMES", "christmas cyber autumn fracture graphite").split()
+    # before, after, before, after: so drift of the shared CI machine shows up instead of looking like a change
+    plan = [("before1", before), ("after1", after), ("before2", before), ("after2", after)] if before else [("after1", None)]
+    for tag, apk in plan:
+        if apk: install(apk[0])
+        for th in ths: measure(th, tag, dur)
     # memory across many screen changes in one process (leak check): open/close settings & agents 15x
     start("home", "graphite", True, 12); m0 = pss()
     for i in range(15):

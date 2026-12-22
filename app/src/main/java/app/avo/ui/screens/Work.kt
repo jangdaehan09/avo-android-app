@@ -51,7 +51,7 @@ fun NewWorkScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
     var team by remember { mutableStateOf(ready.map { it.key }) }
-    var title by rememberSaveable { mutableStateOf("") }
+    var title by rememberDraft()
     var err by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     GlassStage {
@@ -106,7 +106,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     val phase by run.phase.collectAsStateWithLifecycle()
     var mode by remember { mutableStateOf(Mode.Auto) }
     var target by remember { mutableStateOf(c.team.firstOrNull()) }
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
     var openFile by remember { mutableStateOf<Made?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }
     var menuFor by remember { mutableStateOf<Message?>(null) }

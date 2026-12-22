@@ -7,7 +7,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,7 +24,7 @@ import kotlinx.coroutines.launch
 fun HistoryScreen(nav: Navigator) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var q by rememberSaveable { mutableStateOf("") }
+    var q by rememberDraft()
     var kind by remember { mutableStateOf<String?>(null) }
     var favOnly by remember { mutableStateOf(false) }
     var convs by remember { mutableStateOf<List<Conversation>?>(null) }
@@ -94,8 +93,8 @@ fun ProjectsScreen(nav: Navigator) {
     var list by remember { mutableStateOf<List<Project>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var adding by remember { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf("") }
-    var goal by rememberSaveable { mutableStateOf("") }
+    var name by rememberDraft()
+    var goal by rememberDraft()
     var color by remember { mutableLongStateOf(PROJECT_COLORS[0]) }
     var rev by remember { mutableIntStateOf(0) }
     LaunchedEffect(rev) { runCatching { list = Supa.projects() }.onFailure { err = errText(it); list = list ?: emptyList() } }
@@ -204,7 +203,7 @@ fun MemoryScreen(nav: Navigator) {
     val scope = rememberCoroutineScope()
     var list by remember { mutableStateOf<List<Memory>?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var add by rememberSaveable { mutableStateOf("") }
+    var add by rememberDraft()
     var on by remember { mutableStateOf(Prefs.memoryOn) }
     var wipe by remember { mutableStateOf(false) }
     var rev by remember { mutableIntStateOf(0) }

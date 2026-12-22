@@ -22,7 +22,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,7 +77,7 @@ fun ChatScreen(nav: Navigator, id: String) {
     val scope = rememberCoroutineScope()
     var run by remember { mutableStateOf<ChatRun?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
     var reload by remember { mutableIntStateOf(0) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }

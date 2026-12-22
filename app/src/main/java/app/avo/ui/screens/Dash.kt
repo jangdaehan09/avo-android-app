@@ -21,7 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -510,7 +509,7 @@ private fun RoundGlyph(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** The ask pill: frosted glass, a chrome rim with a glint that runs along it, and a send button that pops in when you type. */
 @Composable
 private fun AskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
     val shape = RoundedCornerShape(28.dp)
     val clock = LocalClock.current
     val hasText = text.isNotBlank()

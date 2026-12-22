@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -266,7 +265,7 @@ fun Field(
 @Composable
 fun AskBar(placeholder: String, onSend: (String) -> Unit, onMic: () -> Unit, modifier: Modifier = Modifier) {
     val t = avo
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
     val shape = RoundedCornerShape(30.dp)
     Row(modifier.fillMaxWidth().height(60.dp).slab(t, shape, 14.dp, Mat.glass(t)).padding(start = 8.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(42.dp).clip(CircleShape).background(Mat.slab(t)).border(1.dp, Mat.rim(t), CircleShape), contentAlignment = Alignment.Center) {

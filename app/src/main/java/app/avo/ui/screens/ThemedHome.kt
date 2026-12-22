@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -562,7 +561,7 @@ private fun TLiveClock() {
 private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     val t = avo
     val s = LocalSkin.current
-    var text by rememberSaveable { mutableStateOf("") }
+    var text by rememberDraft()
     val shape = t.skinPill().let { if (it is RoundedCornerShape && t.rCtl >= 8) RoundedCornerShape(28.dp) else it }
     val hasText = text.isNotBlank()
     val pop by animateFloatAsState(if (hasText) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "send")

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,7 +74,7 @@ fun errText(e: Throwable) = (e as? HttpError)?.let { "${it.short()} · ${it.deta
 fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     val t = avo
     val scope = rememberCoroutineScope()
-    var topic by rememberSaveable { mutableStateOf(initialTopic) }
+    var topic by rememberDraft(initialTopic)
     val ready = remember { Agents.ALL.filter { Agents.isReady(it.key) } }
     var team by remember { mutableStateOf(ready.take(3).map { it.key }) }
     var rounds by remember { mutableIntStateOf(Prefs.defaultRounds) }
@@ -180,7 +179,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     var history by remember { mutableStateOf<List<Message>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf(View.Timeline) }
-    var note by rememberSaveable { mutableStateOf("") }
+    var note by rememberDraft()
     var askStop by remember { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
     var askResume by remember { mutableStateOf(false) }
