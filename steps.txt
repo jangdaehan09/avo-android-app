@@ -1,0 +1,86 @@
+[06:19:30] ===== D: frame timing + memory, live effects =====
+[06:19:33] install apk-before/app-debug.apk: Performing Streamed Install
+Success
+[06:23:18] D christmas [before1]: first min {'frames': 53, 'janky': 100.0, 'p50': 3650, 'p90': 4300, 'p95': 4700, 'p99': 4950, 'slow_ui': 53, 'slow_draw': 53, 'deadline': 53} | later {'frames': 84, 'janky': 100.0, 'p50': 3150, 'p90': 3800, 'p95': 4000, 'p99': 4550, 'slow_ui': 84, 'slow_draw': 84, 'deadline': 84} cpu20s={'total': 13.48, 'top': [('RenderThread', 12.83), ('app.avo.debug', 0.61), ('Jit thread pool', 0.03), ('hwuiTask0', 0.01)]} pss=[122826, 122503, 123851, 123661, 123709] java=[15596, 15420, 16228, 15928, 15908] 
+[06:26:43] D cyber [before1]: first min {'frames': 82, 'janky': 100.0, 'p50': 2200, 'p90': 2900, 'p95': 3000, 'p99': 3500, 'slow_ui': 82, 'slow_draw': 82, 'deadline': 82} | later {'frames': 119, 'janky': 100.0, 'p50': 2200, 'p90': 2850, 'p95': 3000, 'p99': 3200, 'slow_ui': 119, 'slow_draw': 119, 'deadline': 119} cpu20s={'total': 8.11, 'top': [('RenderThread', 7.53), ('app.avo.debug', 0.56), ('Jit thread pool', 0.01), ('binder:7125_3', 0.01)]} pss=[124035, 123984, 126050, 123960, 125464] java=[14444, 14448, 14668, 14400, 14188] 
+[06:30:19] D autumn [before1]: first min {'frames': 78, 'janky': 100.0, 'p50': 2250, 'p90': 2900, 'p95': 3050, 'p99': 3200, 'slow_ui': 78, 'slow_draw': 78, 'deadline': 78} | later {'frames': 117, 'janky': 100.0, 'p50': 2050, 'p90': 2850, 'p95': 3000, 'p99': 3100, 'slow_ui': 117, 'slow_draw': 117, 'deadline': 117} cpu20s={'total': 6.76, 'top': [('RenderThread', 6.15), ('app.avo.debug', 0.58), ('Jit thread pool', 0.02), ('HeapTaskDaemon', 0.01)]} pss=[120297, 120129, 121794, 121393, 121627] java=[14816, 14608, 14904, 14532, 14504] 
+[06:33:40] D fracture [before1]: first min {'frames': 60, 'janky': 100.0, 'p50': 2800, 'p90': 4000, 'p95': 4450, 'p99': 4900, 'slow_ui': 60, 'slow_draw': 60, 'deadline': 60} | later {'frames': 106, 'janky': 100.0, 'p50': 2500, 'p90': 3150, 'p95': 3250, 'p99': 3400, 'slow_ui': 106, 'slow_draw': 106, 'deadline': 106} cpu20s={'total': 16.14, 'top': [('RenderThread', 15.44), ('app.avo.debug', 0.54), ('hwuiTask0', 0.07), ('hwuiTask1', 0.06)]} pss=[133096, 129909, 131757, 132029, 128328] java=[19732, 20176, 20644, 20312, 20240] 
+[06:37:08] D graphite [before1]: first min {'frames': 79, 'janky': 100.0, 'p50': 2250, 'p90': 3050, 'p95': 3150, 'p99': 3250, 'slow_ui': 79, 'slow_draw': 79, 'deadline': 79} | later {'frames': 118, 'janky': 100.0, 'p50': 2300, 'p90': 2950, 'p95': 3100, 'p99': 3150, 'slow_ui': 118, 'slow_draw': 118, 'deadline': 118} cpu20s={'total': 7.63, 'top': [('RenderThread', 7.13), ('app.avo.debug', 0.4), ('Jit thread pool', 0.03), ('hwuiTask0', 0.03)]} pss=[123741, 123354, 123277, 123057, 123797] java=[18892, 18788, 19060, 18768, 18684] 
+[06:37:11] install apk/app-debug.apk: Performing Streamed Install
+Success
+[06:40:50] D christmas [after1]: first min {'frames': 60, 'janky': 100.0, 'p50': 2850, 'p90': 3900, 'p95': 4000, 'p99': 4000, 'slow_ui': 60, 'slow_draw': 60, 'deadline': 60} | later {'frames': 89, 'janky': 100.0, 'p50': 2800, 'p90': 3850, 'p95': 3950, 'p99': 4100, 'slow_ui': 89, 'slow_draw': 89, 'deadline': 89} cpu20s={'total': 11.34, 'top': [('RenderThread', 10.75), ('app.avo.debug', 0.54), ('hwuiTask0', 0.02), ('hwuiTask1', 0.02)]} pss=[124527, 123988, 126980, 124116, 124180] java=[15772, 15284, 15996, 15196, 15204] 
+[06:44:23] D cyber [after1]: first min {'frames': 86, 'janky': 100.0, 'p50': 2150, 'p90': 2900, 'p95': 2900, 'p99': 3000, 'slow_ui': 86, 'slow_draw': 86, 'deadline': 86} | later {'frames': 125, 'janky': 100.0, 'p50': 2000, 'p90': 2900, 'p95': 2950, 'p99': 3200, 'slow_ui': 125, 'slow_draw': 125, 'deadline': 125} cpu20s={'total': 6.71, 'top': [('RenderThread', 6.09), ('app.avo.debug', 0.58), ('Jit thread pool', 0.02), ('binder:8650_2', 0.02)]} pss=[125533, 125578, 128538, 125637, 127094] java=[14536, 14504, 14980, 14408, 14256] 
+[06:47:50] D autumn [after1]: first min {'frames': 79, 'janky': 100.0, 'p50': 2100, 'p90': 2900, 'p95': 3000, 'p99': 3150, 'slow_ui': 79, 'slow_draw': 79, 'deadline': 79} | later {'frames': 117, 'janky': 100.0, 'p50': 1900, 'p90': 2700, 'p95': 3000, 'p99': 3100, 'slow_ui': 117, 'slow_draw': 117, 'deadline': 117} cpu20s={'total': 9.24, 'top': [('RenderThread', 8.68), ('app.avo.debug', 0.51), ('Jit thread pool', 0.04), ('hwuiTask1', 0.01)]} pss=[120596, 120520, 120945, 120412, 120483] java=[14316, 14152, 14460, 14008, 14004] 
+[06:51:09] D fracture [after1]: first min {'frames': 62, 'janky': 100.0, 'p50': 2600, 'p90': 3600, 'p95': 3950, 'p99': 4200, 'slow_ui': 62, 'slow_draw': 62, 'deadline': 62} | later {'frames': 108, 'janky': 100.0, 'p50': 2050, 'p90': 3200, 'p95': 3400, 'p99': 3850, 'slow_ui': 108, 'slow_draw': 108, 'deadline': 108} cpu20s={'total': 9.92, 'top': [('RenderThread', 9.35), ('app.avo.debug', 0.52), ('Jit thread pool', 0.03), ('binder:8915_1', 0.01)]} pss=[127493, 127594, 128130, 128501, 127577] java=[19936, 20068, 20516, 20128, 20148] 
+[06:54:33] D graphite [after1]: first min {'frames': 78, 'janky': 100.0, 'p50': 2300, 'p90': 3050, 'p95': 3100, 'p99': 3250, 'slow_ui': 78, 'slow_draw': 78, 'deadline': 78} | later {'frames': 116, 'janky': 100.0, 'p50': 2150, 'p90': 3000, 'p95': 3050, 'p99': 3300, 'slow_ui': 116, 'slow_draw': 116, 'deadline': 116} cpu20s={'total': 9.91, 'top': [('RenderThread', 9.39), ('app.avo.debug', 0.4), ('Jit thread pool', 0.05), ('hwuiTask0', 0.03)]} pss=[124239, 124022, 124433, 123493, 124401] java=[18848, 18736, 19032, 18676, 18708] 
+[06:54:36] install apk-before/app-debug.apk: Performing Streamed Install
+Success
+[06:58:17] D christmas [before2]: first min {'frames': 61, 'janky': 100.0, 'p50': 2950, 'p90': 3800, 'p95': 3850, 'p99': 4050, 'slow_ui': 61, 'slow_draw': 61, 'deadline': 61} | later {'frames': 91, 'janky': 100.0, 'p50': 2600, 'p90': 3800, 'p95': 3900, 'p99': 4050, 'slow_ui': 91, 'slow_draw': 91, 'deadline': 91} cpu20s={'total': 11.44, 'top': [('RenderThread', 10.8), ('app.avo.debug', 0.61), ('Jit thread pool', 0.01), ('hwuiTask0', 0.01)]} pss=[118946, 124064, 126392, 125260, 125568] java=[11628, 15404, 16952, 16284, 16292] 
+[07:01:43] D cyber [before2]: first min {'frames': 83, 'janky': 100.0, 'p50': 2200, 'p90': 2900, 'p95': 2950, 'p99': 3000, 'slow_ui': 83, 'slow_draw': 83, 'deadline': 83} | later {'frames': 123, 'janky': 100.0, 'p50': 2150, 'p90': 2900, 'p95': 2950, 'p99': 3100, 'slow_ui': 123, 'slow_draw': 123, 'deadline': 123} cpu20s={'total': 7.07, 'top': [('RenderThread', 6.56), ('app.avo.debug', 0.48), ('Jit thread pool', 0.02), ('binder:9473_5', 0.01)]} pss=[125767, 125776, 126486, 125986, 127306] java=[14484, 14332, 14892, 14544, 14176] 
+[07:05:05] D autumn [before2]: first min {'frames': 79, 'janky': 100.0, 'p50': 2050, 'p90': 2900, 'p95': 2950, 'p99': 3100, 'slow_ui': 79, 'slow_draw': 79, 'deadline': 79} | later {'frames': 115, 'janky': 100.0, 'p50': 1800, 'p90': 2650, 'p95': 2950, 'p99': 3100, 'slow_ui': 115, 'slow_draw': 115, 'deadline': 115} cpu20s={'total': 7.34, 'top': [('RenderThread', 6.78), ('app.avo.debug', 0.53), ('Jit thread pool', 0.03), ('Signal Catcher', 0.0)]} pss=[121349, 121162, 122098, 121302, 121234] java=[14732, 14596, 15152, 14476, 14392] 
+[07:08:27] D fracture [before2]: first min {'frames': 62, 'janky': 100.0, 'p50': 2850, 'p90': 3400, 'p95': 3500, 'p99': 4250, 'slow_ui': 62, 'slow_draw': 62, 'deadline': 62} | later {'frames': 108, 'janky': 100.0, 'p50': 2450, 'p90': 2950, 'p95': 3200, 'p99': 3350, 'slow_ui': 108, 'slow_draw': 108, 'deadline': 108} cpu20s={'total': 13.92, 'top': [('RenderThread', 13.29), ('app.avo.debug', 0.49), ('hwuiTask1', 0.06), ('hwuiTask0', 0.05)]} pss=[130164, 130294, 129594, 132119, 132458] java=[20016, 20140, 20508, 20492, 20256] 
+[07:11:55] D graphite [before2]: first min {'frames': 79, 'janky': 100.0, 'p50': 1850, 'p90': 3000, 'p95': 3100, 'p99': 3300, 'slow_ui': 79, 'slow_draw': 79, 'deadline': 79} | later {'frames': 120, 'janky': 100.0, 'p50': 2250, 'p90': 3000, 'p95': 3100, 'p99': 3350, 'slow_ui': 120, 'slow_draw': 120, 'deadline': 120} cpu20s={'total': 6.31, 'top': [('RenderThread', 5.8), ('app.avo.debug', 0.4), ('Jit thread pool', 0.06), ('hwuiTask0', 0.02)]} pss=[123146, 122979, 124151, 123691, 124291] java=[18836, 18768, 18984, 18808, 18784] 
+[07:11:57] install apk/app-debug.apk: Performing Streamed Install
+Success
+[07:15:35] D christmas [after2]: first min {'frames': 61, 'janky': 100.0, 'p50': 3050, 'p90': 3900, 'p95': 4000, 'p99': 4150, 'slow_ui': 61, 'slow_draw': 61, 'deadline': 61} | later {'frames': 88, 'janky': 100.0, 'p50': 2550, 'p90': 3900, 'p95': 4050, 'p99': 4400, 'slow_ui': 88, 'slow_draw': 88, 'deadline': 88} cpu20s={'total': 11.73, 'top': [('RenderThread', 11.11), ('app.avo.debug', 0.58), ('Jit thread pool', 0.02), ('hwuiTask0', 0.01)]} pss=[124446, 124127, 124611, 124191, 124531] java=[15612, 15212, 15688, 15440, 15100] 
+[07:18:56] D cyber [after2]: first min {'frames': 82, 'janky': 100.0, 'p50': 1650, 'p90': 2400, 'p95': 2850, 'p99': 3150, 'slow_ui': 82, 'slow_draw': 82, 'deadline': 82} | later {'frames': 121, 'janky': 100.0, 'p50': 1650, 'p90': 2950, 'p95': 3000, 'p99': 3300, 'slow_ui': 121, 'slow_draw': 121, 'deadline': 121} cpu20s={'total': 8.79, 'top': [('RenderThread', 8.21), ('app.avo.debug', 0.5), ('Jit thread pool', 0.06), ('binder:10272_2', 0.02)]} pss=[125695, 125492, 128163, 125844, 127288] java=[14396, 14236, 14784, 14440, 14180] 
+[07:22:17] D autumn [after2]: first min {'frames': 77, 'janky': 100.0, 'p50': 2050, 'p90': 2850, 'p95': 2950, 'p99': 3200, 'slow_ui': 77, 'slow_draw': 77, 'deadline': 77} | later {'frames': 116, 'janky': 100.0, 'p50': 2000, 'p90': 2850, 'p95': 2950, 'p99': 3100, 'slow_ui': 116, 'slow_draw': 116, 'deadline': 116} cpu20s={'total': 6.84, 'top': [('RenderThread', 6.32), ('app.avo.debug', 0.49), ('Jit thread pool', 0.02), ('binder:10425_3', 0.01)]} pss=[120886, 120415, 121079, 120723, 120359] java=[14316, 13980, 14376, 14084, 13788] 
+[07:25:44] D fracture [after2]: first min {'frames': 65, 'janky': 100.0, 'p50': 2650, 'p90': 3700, 'p95': 3950, 'p99': 4350, 'slow_ui': 65, 'slow_draw': 65, 'deadline': 65} | later {'frames': 110, 'janky': 100.0, 'p50': 2200, 'p90': 3200, 'p95': 3400, 'p99': 3650, 'slow_ui': 110, 'slow_draw': 110, 'deadline': 110} cpu20s={'total': 10.12, 'top': [('RenderThread', 9.57), ('app.avo.debug', 0.51), ('Jit thread pool', 0.03), ('hwuiTask0', 0.01)]} pss=[127040, 127470, 127958, 127674, 127562] java=[19816, 20144, 20644, 20224, 20268] 
+[07:29:10] D graphite [after2]: first min {'frames': 80, 'janky': 100.0, 'p50': 2250, 'p90': 3050, 'p95': 3100, 'p99': 3200, 'slow_ui': 80, 'slow_draw': 80, 'deadline': 80} | later {'frames': 118, 'janky': 100.0, 'p50': 1850, 'p90': 3000, 'p95': 3050, 'p99': 3100, 'slow_ui': 118, 'slow_draw': 118, 'deadline': 118} cpu20s={'total': 9.61, 'top': [('RenderThread', 9.12), ('app.avo.debug', 0.4), ('Jit thread pool', 0.05), ('hwuiTask0', 0.02)]} pss=[124568, 123133, 123833, 123586, 123938] java=[19000, 18804, 19000, 18684, 18772] 
+[07:29:27] dump failed (1): 
+[07:29:32] dump failed (2): 
+[07:29:38] dump failed (3): 
+[07:29:41] tap_label miss '설정'
+[07:29:44] dump failed (1): 
+[07:29:50] dump failed (2): 
+[07:29:57] dump failed (3): 
+[07:30:00] tap_label miss 'AI'
+[07:30:03] dump failed (1): 
+[07:30:08] dump failed (2): 
+[07:30:14] dump failed (3): 
+[07:30:17] tap_label miss '기록'
+[07:30:26] dump failed (1): 
+[07:30:31] tap_label miss '설정'
+[07:30:33] tap_label miss 'AI'
+[07:30:35] tap_label miss '기록'
+[07:30:40] tap_label miss '설정'
+[07:30:42] tap_label miss 'AI'
+[07:30:44] tap_label miss '기록'
+[07:30:49] tap_label miss '설정'
+[07:30:51] tap_label miss 'AI'
+[07:30:53] tap_label miss '기록'
+[07:30:58] tap_label miss '설정'
+[07:31:00] tap_label miss 'AI'
+[07:31:02] tap_label miss '기록'
+[07:31:07] tap_label miss '설정'
+[07:31:09] tap_label miss 'AI'
+[07:31:11] tap_label miss '기록'
+[07:31:16] tap_label miss '설정'
+[07:31:18] tap_label miss 'AI'
+[07:31:20] tap_label miss '기록'
+[07:31:25] tap_label miss '설정'
+[07:31:27] tap_label miss 'AI'
+[07:31:29] tap_label miss '기록'
+[07:31:34] tap_label miss '설정'
+[07:31:36] tap_label miss 'AI'
+[07:31:38] tap_label miss '기록'
+[07:31:43] tap_label miss '설정'
+[07:31:45] tap_label miss 'AI'
+[07:31:47] tap_label miss '기록'
+[07:31:52] tap_label miss '설정'
+[07:31:54] tap_label miss 'AI'
+[07:31:56] tap_label miss '기록'
+[07:32:01] tap_label miss '설정'
+[07:32:03] tap_label miss 'AI'
+[07:32:05] tap_label miss '기록'
+[07:32:10] tap_label miss '설정'
+[07:32:12] tap_label miss 'AI'
+[07:32:14] tap_label miss '기록'
+[07:32:19] tap_label miss '설정'
+[07:32:21] tap_label miss 'AI'
+[07:32:23] tap_label miss '기록'
+[07:32:28] tap_label miss '설정'
+[07:32:30] tap_label miss 'AI'
+[07:32:32] tap_label miss '기록'
+[07:32:41] D tabs leak check: {'pss': 116136, 'java': 16200, 'native': 24380, 'gfx': 0} -> {'pss': 110936, 'java': 32, 'native': 1336, 'gfx': 0}
+[07:32:41] phase D took 4390s
