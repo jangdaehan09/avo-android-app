@@ -63,7 +63,6 @@ fun NewWorkScreen(nav: Navigator, demoReady: List<String>? = null) {
     // demoReady: debug demo only, so the screen can be shown with AIs connected on a signed-out phone
     val ready = remember { Agents.ALL.filter { if (demoReady != null) it.key in demoReady else Router.canWork(it.key) } }
     var title by rememberDraft()
-    val ready = remember { Agents.ALL.filter { Router.canWork(it.key) } }
     // saveable: a trip to "AI 연결하기" and back keeps the name and picks
     var team by rememberSaveable { mutableStateOf(ArrayList(ready.map { it.key }) as List<String>) }
     // back from "AI 연결하기": the AI just connected joins the picks, one that was disconnected leaves them
