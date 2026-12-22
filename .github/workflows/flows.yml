@@ -37,6 +37,8 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - name: Walk through the app by hand
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          SEEDS: "${{ github.run_number }}1 ${{ github.run_number }}7"
         with:
           api-level: 34
           target: google_apis
@@ -46,7 +48,7 @@ jobs:
           disk-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu guest -noaudio -no-boot-anim -camera-back none -no-snapshot -no-metrics
-          script: bash .github/flows.sh
+          script: bash .github/flows-t3.sh
       - name: Keep the walk-through as an artifact too
         if: always()
         uses: actions/upload-artifact@v4
