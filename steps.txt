@@ -1,0 +1,60 @@
+[06:53:51] ===== C: process death and restore =====
+[06:54:07] dump failed (1): 
+[06:54:13] dump failed (2): 
+[06:54:19] dump failed (3): 
+[06:54:22] tap_label miss '설정'
+[06:54:25] dump failed (1): 
+[06:55:29] dump failed (1): 
+[06:56:02] C-settings-tab: killed 5539->none title 좋은 아침이에요 -> 좋은 아침이에요 expect= -> restored
+[06:56:18] dump failed (1): 
+[06:56:24] dump failed (2): 
+[06:57:39] C-history-tab: killed 6114->none title 기록 -> 기록 expect= -> restored
+[06:58:26] C-settings-scrolled: killed 6381->none title 설정 -> 설정 expect= -> restored
+[07:00:17] C-new-topic-typed: asked for 'stresstopic', field shows 'stresstopic' (11 chars)
+[07:00:17] C-new-topic-typed: killed 6592->none title 새 토론 -> 새 토론 expect=stresstopic -> restored
+[07:02:16] C-newwork-typed: asked for 'stresswork', field shows 'stresswork' (10 chars)
+[07:02:16] C-newwork-typed: killed 7053->none title 새 작업방 -> 새 작업방 expect=stresswork -> restored
+[07:04:00] dump failed (1): 
+[07:04:31] C-home-ask-typed: asked for 'stressask', field shows 'stressask' (9 chars)
+[07:04:31] C-home-ask-typed: killed 7317->none title 좋은 아침이에요 -> 좋은 아침이에요 expect=stressask -> restored
+[07:05:27] dump failed (1): 
+[07:06:20] C-login-email-typed: asked for 'a@b.invalid', field shows 'a@b.invalid' (11 chars)
+[07:06:20] C-login-email-typed: killed 7629->none title ? -> ? expect=a@b.invalid -> restored
+[07:08:36] C-new-topic-8k: asked for 'xxxxxxxx', field shows 'xxxxxxxxxxxxxxxxxxxx' (30 chars)
+[07:08:36] C-new-topic-8k: killed 7880->none title 새 토론 -> 새 토론 expect=xxxxxxxxxxxxxxxxxxxx -> restored
+[07:09:48] C-secret: killed 8120->none field before=[('•••••••••••••••', 'true')] after=[('', 'true')] -> not saved
+[07:10:25] C-studio: killed 8374->none title 테마 스튜디오 -> 테마 스튜디오 expect= -> restored
+[07:11:07] C-themes-scrolled: killed 8575->none title 테마 -> 테마 expect= -> restored
+[07:11:47] C-agent: killed 8753->none title Claude -> Claude expect= -> restored
+[07:12:52] C-fontchange -> kept
+[07:13:52] C-resume-christmas: ok
+[07:14:45] C-resume-fracture: ok
+[07:15:41] C-resume-cyber: ok
+[07:16:39] C-resume-autumn: ok
+[07:16:39] phase C took 1368s
+[07:16:39] ===== E: back spam =====
+[07:16:55] dump failed (1): 
+[07:17:01] dump failed (2): 
+[07:17:06] dump failed (3): 
+[07:17:09] tap_label miss '설정'
+[07:17:12] dump failed (1): 
+[07:17:18] dump failed (2): 
+[07:17:23] dump failed (3): 
+[07:17:26] tap_label miss 'AI'
+[07:17:29] dump failed (1): 
+[07:17:35] dump failed (2): 
+[07:17:41] dump failed (3): 
+[07:17:44] tap_label miss '기록'
+[07:17:46] dump failed (1): 
+[07:18:27] E graphite: ok focus=Window{df76500 u0 com.google.android.apps.nexuslauncher/com.
+[07:18:42] dump failed (1): 
+[07:18:48] dump failed (2): 
+[07:18:54] dump failed (3): 
+[07:18:57] tap_label miss '설정'
+[07:19:00] dump failed (1): 
+[07:19:05] dump failed (2): 
+[07:19:11] dump failed (3): 
+[07:19:14] tap_label miss 'AI'
+[07:20:05] E christmas: ok focus=Window{df76500 u0 com.google.android.apps.nexuslauncher/com.
+[07:20:32] E transition: ok
+[07:20:32] phase E took 232s

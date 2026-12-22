@@ -1,0 +1,20 @@
+{"kind": "C", "name": "settings-tab", "pid_before": "5539", "pid_after_kill": "", "title_before": "좋은 아침이에요", "title_after": "좋은 아침이에요", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "history-tab", "pid_before": "6114", "pid_after_kill": "", "title_before": "기록", "title_after": "기록", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "settings-scrolled", "pid_before": "6381", "pid_after_kill": "", "title_before": "설정", "title_after": "설정", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "new-topic-typed", "pid_before": "6592", "pid_after_kill": "", "title_before": "새 토론", "title_after": "새 토론", "expect": "stresstopic", "result": "restored", "missing": []}
+{"kind": "C", "name": "newwork-typed", "pid_before": "7053", "pid_after_kill": "", "title_before": "새 작업방", "title_after": "새 작업방", "expect": "stresswork", "result": "restored", "missing": []}
+{"kind": "C", "name": "home-ask-typed", "pid_before": "7317", "pid_after_kill": "", "title_before": "좋은 아침이에요", "title_after": "좋은 아침이에요", "expect": "stressask", "result": "restored", "missing": []}
+{"kind": "C", "name": "login-email-typed", "pid_before": "7629", "pid_after_kill": "", "title_before": "?", "title_after": "?", "expect": "a@b.invalid", "result": "restored", "missing": []}
+{"kind": "C", "name": "new-topic-8k", "pid_before": "7880", "pid_after_kill": "", "title_before": "새 토론", "title_after": "새 토론", "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "result": "restored", "missing": []}
+{"kind": "C", "name": "api key not in saved state", "before": [["•••••••••••••••", "true"]], "after": [["", "true"]], "pid_before": "8120", "pid_after_kill": "", "result": "not saved"}
+{"kind": "C", "name": "studio", "pid_before": "8374", "pid_after_kill": "", "title_before": "테마 스튜디오", "title_after": "테마 스튜디오", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "themes-scrolled", "pid_before": "8575", "pid_after_kill": "", "title_before": "테마", "title_after": "테마", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "agent", "pid_before": "8753", "pid_after_kill": "", "title_before": "Claude", "title_after": "Claude", "expect": "", "result": "restored", "missing": []}
+{"kind": "C", "name": "font size changed in background", "result": "kept", "title_after": "설정"}
+{"kind": "C", "name": "resume x3 live christmas", "result": "ok", "focus": "Window{fa65b7b u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live fracture", "result": "ok", "focus": "Window{303c506 u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live cyber", "result": "ok", "focus": "Window{bb99f3e u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "C", "name": "resume x3 live autumn", "result": "ok", "focus": "Window{cbade6a u0 app.avo.debug/app.avo.MainActivity}"}
+{"kind": "E", "name": "25 fast backs graphite", "result": "ok", "focus": "Window{df76500 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
+{"kind": "E", "name": "25 fast backs christmas", "result": "ok", "focus": "Window{df76500 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
+{"kind": "E", "name": "tap+Back during transition x20", "result": "ok", "focus": "Window{df76500 u0 com.google.android.apps.nexuslauncher/com.google.android.apps."}
