@@ -208,6 +208,8 @@ fun DebateScreen(nav: Navigator, id: String) {
     LaunchedEffect(msgs.size) { if (msgs.isNotEmpty() && view == View.Timeline) list.animateScrollToItem(msgs.size - 1) }
     val c = conv
     val running = phase !is Phase.Idle && phase !is Phase.Done && phase !is Phase.Failed
+    /** Starts from what is on screen, so a failed reload (offline) doesn't empty the room. */
+    fun resume(c: Conversation) { val r = Runs.debate(c); if (r.messages.value.isEmpty()) r.messages.value = msgs; run = r; r.start(resume = true) }
 
     GlassStage {
     Screen(c?.title ?: "토론", onBack = { nav.back() }, scroll = false, backdrop = { GlassBackdrop() }, actions = {
@@ -225,7 +227,7 @@ fun DebateScreen(nav: Navigator, id: String) {
                 c != null && c.status != "done" -> GlassBtn("이어서 진행 (유료 호출)", {
                     // a paid call, so it asks first like "토론 시작" does (unless the user turned the check off)
                     if (Prefs.confirmPaid && DebateRun.estimateKrw(c.team, c.rounds) > 0.0) askResume = true
-                    else { val r = Runs.debate(c); run = r; r.start(resume = true) }
+                    else resume(c)
                 }, Modifier.fillMaxWidth(), kind = Kind.Quiet)
             }
         }
@@ -269,7 +271,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     menuFor?.let { m -> MessageMenu(m) { menuFor = null } }
     if (askResume) c?.let { cc ->
         Confirm("이어서 진행할까요?", "남은 라운드를 이어서 해요. 예상 약 ${"%,.0f".format(DebateRun.estimateKrw(cc.team, cc.rounds))}원까지 각 AI 회사 계정에 청구될 수 있어요.",
-            "진행", { askResume = false; val r = Runs.debate(cc); run = r; r.start(resume = true) }, { askResume = false })
+            "진행", { askResume = false; resume(cc) }, { askResume = false })
     }
 }
 
