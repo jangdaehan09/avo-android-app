@@ -120,6 +120,11 @@ def home(theme):
     tap("이미지 만들기", 2.5, times=2)
     v = edit_text(0)
     record(f"{tag}: chip double tap", v is not None and v.count("이미지를 그려 줘") == 1, text=v)
+    # what is typed stays when another chip is tapped; only the starter changes
+    sh("input text neon"); time.sleep(1); hide_kb()
+    tap("코딩 도우미", 2.5)
+    v = edit_text(0); snap(f"{tag}-chip-keeps")
+    record(f"{tag}: chip keeps typed text", v is not None and "neon" in v and "코드를 짜 줘" in v and "그려" not in v, text=v)
     # type and send while signed out: the text must stay (send failed)
     sh("input text tetris"); time.sleep(1)
     tap("보내기", 6)
@@ -131,6 +136,14 @@ def home(theme):
     t_hist = title(); back(4)
     v = edit_text(0)
     record(f"{tag}: tab away and back keeps draft", v is not None and "tetris" in v, went=t_hist, text=v)
+    # send and switch tab at once: no crash, no error about a cancelled job, draft kept
+    root = dump(); s_, h_ = node(root, "보내기"), node(root, "기록", True)
+    if s_ is not None and h_ is not None:
+        (x1, y1), (x2, y2) = center(s_), center(h_)
+        sh(f"input tap {x1} {y1}; input tap {x2} {y2}"); time.sleep(5)
+        snap(f"{tag}-send-then-tab"); t1 = title(); back(4)
+        v = edit_text(0)
+        record(f"{tag}: send then tab", v is not None and "tetris" in v and ours(), went=t1, text=v)
     # rapid taps on the bell: Back once must land on home
     tap("알림", 4, exact=True, times=3)
     t1 = title(); snap(f"{tag}-inbox")
@@ -250,6 +263,27 @@ def stall(theme):
     record(f"{tag}: stall dialog", d1 and not has(root, "이번 차례 건너뛰기") and ours(), back_kept_dialog=d2)
 
 
+def inbox_full(theme):
+    """A filled inbox: open each row, Back out of a stalled debate, come back to it, clear all."""
+    tag = f"inboxfull-{theme}"
+    go("inbox-full", theme, 12)
+    snap(tag)
+    tap("결론이 나왔어요", 4); t1 = title(); back(4); t2 = title()
+    record(f"{tag}: done row opens result, Back returns", t1 == "ASTRA 결론" and t2 == "알림", opened=t1, after=t2)
+    tap("확인이 필요해요", 5); d1 = has(dump(), "다시 시도"); snap(f"{tag}-stall")
+    back(4); t2 = title()
+    record(f"{tag}: Back leaves a stalled debate", d1 and t2 == "알림", dialog=d1, after=t2)
+    tap("확인이 필요해요", 5); d2 = has(dump(), "다시 시도")
+    tap("중단", 4); root = dump(); snap(f"{tag}-stall-stopped")
+    record(f"{tag}: stalled debate asks again, 중단 closes it", d2 and not has(root, "다시 시도") and ours(), dialog=d2)
+    if title() != "알림": back(4)
+    tap("토론이 멈췄어요", 5); t1 = title(); back(4)
+    record(f"{tag}: failed row opens debate", t1 != "알림" and title() == "알림", opened=t1)
+    tap("모두 지우기", 3, times=2)
+    root = dump(); snap(f"{tag}-cleared")
+    record(f"{tag}: clear all", has(root, "알림이 없어요") and not has(root, "모두 지우기"))
+
+
 def result(theme):
     tag = f"result-{theme}"
     go("result", theme, 12)
@@ -345,10 +379,18 @@ if __name__ == "__main__":
     E.run(["logcat", "-c"]); E.run(["logcat", "-b", "crash", "-c"])
     themes = ["graphite", "white", "christmas"]
     for th in themes:
-        for f in [home, debate, stall, result, work, work_plan, chat, new_debate, new_work, inbox]:
+        for f in [home, debate, stall, result, work, work_plan, chat, new_debate, new_work, inbox, inbox_full]:
             try: f(th)
             except SystemExit: raise
             except Exception as e: note(f"T1 {f.__name__}-{th} failed: {e}"); record(f"{f.__name__}-{th} script error", False, err=str(e)[:200])
+    # then press every control the tapper can find in these screens
+    if "--no-explore" not in sys.argv:
+        plan = [(x, "graphite") for x in ["home", "debate", "result", "work", "work-plan", "chat", "inbox-full"]] + \
+               [(x, th) for th in ["white", "christmas"] for x in ["home", "debate", "work"]]
+        for rt, th in plan:
+            try: E.explore(rt, th, 3, 26)
+            except SystemExit: raise
+            except Exception as e: note(f"explore {rt}-{th} failed: {e}")
     note(f"T1 DONE bad={BAD}")
     open(O + "/t1-summary.txt", "w").write("BAD:\n" + "\n".join(BAD) + "\n")
     E.finish()
