@@ -70,6 +70,6 @@ jobs:
           mkdir -p /tmp/s && cp -r flows/. /tmp/s/ 2>/dev/null || true
           echo "${{ github.event.workflow_run.head_sha || github.sha }}" > /tmp/s/sha.txt
           git config user.name "avo-ci"; git config user.email "ci@users.noreply.github.com"
-          git checkout --orphan $B && git rm -rf . -q
+          rm -rf apk apk-before flows; git checkout --orphan $B && git rm -rf . -q
           cp -r /tmp/s/. . && git add -A && git commit -qm "flows ${{ github.run_number }}"
           for i in 1 2 3 4 5; do git push -f origin $B && break; sleep $((RANDOM % 20 + 5)); done
