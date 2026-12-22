@@ -26,6 +26,9 @@ def note(s): E.note("[t2] " + s)
 
 # The shared helpers read the window focus with a plain grep, which came back empty here, and re-read an old dump file when
 # uiautomator could not get a quiet screen. Both gave false failures, so this script brings its own.
+STUCK = []
+
+
 def _focus():
     return " ".join(E.sh("dumpsys activity activities | grep -a -E 'ResumedActivity'", 25).split())
 
@@ -44,6 +47,11 @@ def _dump():
         if not E.device_ok(): E.note("!!! EMULATOR GONE"); E.finish(); sys.exit(1)
         time.sleep(1)
     E.sh("settings put global animator_duration_scale 0.5")
+    if not STUCK:  # once per launch: is the process there, and what is its main thread doing?
+        STUCK.append(1); pid = E.sh(f"pidof {PKG}").strip(); n = time.strftime("%H%M%S")
+        E.note(f"!!! no readable screen, pid={pid or 'NONE'} {_focus()[:160]}")
+        tr = E.sh(f"debuggerd -b {pid}", 60)[:15000] if pid else ""
+        open(f"{O}/stuck-{n}.txt", "w").write(tr + "\n\n" + E.run(["logcat", "-d", "-t", "1500"], 40)); E.shot(f"{O}/t/stuck-{n}.jpg", 360)
     return E.ET.fromstring("<hierarchy/>")
 
 
@@ -74,8 +82,8 @@ def prefs():
 
 
 def start(route=None, theme=None, still=True, wait=12, clear=False):
-    E.sh(f"am force-stop {PKG}")
-    if clear: E.sh(f"pm clear {PKG}"); E.sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS")
+    E.sh(f"am force-stop {PKG}"); STUCK.clear()
+    if clear: E.sh(f"pm clear {PKG}"); E.sh(f"pm grant {PKG} android.permission.POST_NOTIFICATIONS"); time.sleep(2)
     a = f"am start -n {ACT}"
     if route: a += f" --es route {route}"
     if theme: a += f" --es theme {theme}"
@@ -127,13 +135,16 @@ def scroll_to(s, exact=True, max_scroll=8, click=True, up_first=False):
     if up_first:
         for _ in range(4): E.sh("input swipe 540 700 540 1900 300"); time.sleep(0.6)
         time.sleep(1.5)
+    ys = []
     for i in range(max_scroll + 1):
         root = E.dump()
         n = find_click(root, s, exact) if click else find_text(root, s, exact)
+        ys.append(n["c"][1] if n else None)
         if n is not None and n["c"][1] < 1900 and (n["c"][1] > 200 or i == 0): return root, n
         if n is not None and n["c"][1] >= 1900:
-            E.sh("input swipe 540 1500 540 1100 600"); time.sleep(2); continue
+            E.sh("input swipe 540 1600 540 1000 500"); time.sleep(2.5); continue
         E.scroll_down()
+    note(f"scroll_to '{s}' gave up, seen at y={ys}"); snap("lost-" + re.sub(r"\W+", "", s), 540)
     return E.dump(), None
 
 
@@ -212,7 +223,7 @@ def settings_controls(theme):
         check(f"{tag}: text size min -> 85%", has_text(r, "글자 크기 · 85%") and prefs().get("textScale") == "0.85", got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
         slide(sliders(E.dump())[0], (1.05 - 0.85) / (1.3 - 0.85)); r = E.dump()
         check(f"{tag}: text size 105% reads 105", has_text(r, "글자 크기 · 105%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
-        slide(sliders(E.dump())[0], (1.0 - 0.85) / (1.3 - 0.85)); r = E.dump()
+        slide(sliders(E.dump())[0], 0.31); r = E.dump()
         check(f"{tag}: text size back to 100%", has_text(r, "글자 크기 · 100%"), got=[t for t in texts(r) if "글자 크기" in t], pref=prefs().get("textScale"))
     snap(tag + "-appearance")
     # 토론 sliders
@@ -226,6 +237,7 @@ def settings_controls(theme):
         slide(sl[0], 0.5); r = E.dump()
         check(f"{tag}: rounds mid -> 3", has_text(r, "기본 라운드 · 3") and prefs().get("rounds") == "3", pref=prefs().get("rounds"))
     root, lab = scroll_to("응답 대기", exact=False, click=False)
+    if lab and lab["c"][1] > 1500: E.sh("input swipe 540 1600 540 1000 500"); time.sleep(2.5); root = E.dump(); lab = find_text(root, "응답 대기")
     sl = [n for n in sliders(root) if lab and n["b"][1] > lab["b"][1]]
     if check(f"{tag}: wait slider found", lab is not None and len(sl) >= 1):
         slide(sl[0], 1.0); r = E.dump()
@@ -623,7 +635,7 @@ def auth():
         tap(*f["c"], 1.5); E.sh("input text 'abc'"); time.sleep(1.5); E.sh("input keyevent KEYCODE_ESCAPE"); time.sleep(1.5)
         b = find_click(E.dump(), "로그인 메일 받기"); check("login: button disabled for 'abc'", b is not None and not b["enabled"])
         f = next((n for n in nodes(E.dump()) if n["cls"] == "EditText"), None)
-        tap(*f["c"], 1.5); E.sh("input text '@example.com'"); time.sleep(1.5); E.sh("input keyevent KEYCODE_ESCAPE"); time.sleep(1.5)
+        tap(*f["c"], 1.5); [(E.sh(f"input text '{ch}'"), time.sleep(0.5)) for ch in "@example.com"]; E.sh("input keyevent KEYCODE_ESCAPE"); time.sleep(1.5)
         b = find_click(E.dump(), "로그인 메일 받기"); check("login: button enabled for abc@example.com", b is not None and b["enabled"])
         snap("login-valid", 540)
     E.back(4); check("login: Back leaves the app (root screen)", not E.ours())
