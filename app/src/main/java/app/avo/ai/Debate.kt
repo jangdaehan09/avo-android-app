@@ -69,7 +69,12 @@ class DebateRun(val conv: Conversation, private val scope: CoroutineScope, var s
         pasted[agent] = text   // the waiting loop saves it on its next check, retrying if the network drops
     }
 
-    fun answerStall(c: StallChoice) { choice?.complete(c) }
+    /** Once per stall: a second tap (or a choice with no stall pending) must not leave the dialog stuck on screen. */
+    fun answerStall(c: StallChoice) {
+        val d = choice
+        if (d == null || d.isCompleted) { if (phase.value is Phase.Stalled) phase.value = Phase.Idle; return }
+        d.complete(c)
+    }
 
     /** The user's own line, which every AI sees from the next turn on. */
     fun interject(text: String) = scope.launch {
@@ -259,6 +264,8 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
     val messages = MutableStateFlow<List<Message>>(emptyList())
     val busy = MutableStateFlow(false)
     val error = MutableStateFlow<String?>(null)
+    /** A line that could not even be saved (offline): handed back to the input box so the user doesn't retype it. */
+    val unsent = MutableStateFlow<String?>(null)
     private var job: Job? = null
 
     fun load() = scope.launch { runCatching { messages.value = Supa.messages(conv.id) }.onFailure { error.value = it.message } }
@@ -268,8 +275,10 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
         val agent = conv.team.first()
         job = scope.launch {
             busy.value = true; error.value = null
+            var saved = false
             try {
                 val mine = Supa.addMessage(Message(conversation_id = conv.id, author = "user", content = text))
+                saved = true
                 messages.value = messages.value + mine
                 val p = Agents.providerFor(agent) ?: error("이 AI는 API 키로 연결해야 대화할 수 있어요")
                 val key = Secrets.apiKey(agent) ?: error("이 AI는 API 키로 연결해야 대화할 수 있어요")
@@ -281,8 +290,8 @@ class ChatRun(val conv: Conversation, private val scope: CoroutineScope) {
                 Supa.logUsage(Usage(conversation_id = conv.id, agent_key = agent, input_tokens = r.inTok, output_tokens = r.outTok, cost_krw = Providers.costKrw(p, r.inTok, r.outTok, Agents.modelFor(agent))))
                 Supa.patchConversation(conv.id, mapOf("status" to "done"))
             } catch (e: CancellationException) { throw e
-            } catch (e: HttpError) { error.value = "${e.short()} · ${e.detail()}"
-            } catch (e: Exception) { error.value = e.message ?: "오류" }
+            } catch (e: HttpError) { error.value = "${e.short()} · ${e.detail()}"; if (!saved) unsent.value = text
+            } catch (e: Exception) { error.value = e.message ?: "오류"; if (!saved) unsent.value = text }
             finally { busy.value = false }
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -244,8 +245,8 @@ fun ThemedHome(nav: Navigator, ask: (String) -> Unit, ready: List<AgentDef>, rec
         // each chip sits in a 48dp-tall touch band; the visible pill is 36dp, so rows read 12dp apart
         FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp).tRise(3), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             listOf("무엇이든 묻기", "코딩 도우미", "이미지 만들기", "하루 계획", "기획서 초안", "뉴스 정리").forEachIndexed { i, q ->
-                Box(Modifier.clickable(interactionSource = null, indication = null) { ask(q) }.padding(vertical = 6.dp)) {
-                    Text(q, color = skin.ink, style = type.labelMedium, maxLines = 1, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { ask(q) }.padding(horizontal = 14.dp, vertical = 10.dp))
+                Box(Modifier.clickable(interactionSource = null, indication = null) { HomeAsk.fill(q) }.padding(vertical = 6.dp)) {
+                    Text(q, color = skin.ink, style = type.labelMedium, maxLines = 1, modifier = Modifier.tGlass(31 + i, shape = pill).clickable { HomeAsk.fill(q) }.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
         }
@@ -561,7 +562,14 @@ private fun TLiveClock() {
 private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
     val t = avo
     val s = LocalSkin.current
-    var text by remember { mutableStateOf("") }
+    // shared with the quick chips and kept after a failed send (HomeAsk in Home.kt)
+    var field by HomeAsk.value
+    val text = field.text
+    val focusTick by HomeAsk.focus
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    // only a chip tapped on this visit focuses the bar; coming back to home must not pop the keyboard
+    val seenTick = remember { HomeAsk.focus.intValue }
+    LaunchedEffect(focusTick) { if (focusTick != seenTick) runCatching { fr.requestFocus() } }
     val shape = t.skinPill().let { if (it is RoundedCornerShape && t.rCtl >= 8) RoundedCornerShape(28.dp) else it }
     val hasText = text.isNotBlank()
     val pop by animateFloatAsState(if (hasText) 1f else 0f, spring(dampingRatio = 0.5f, stiffness = 500f), label = "send")
@@ -571,11 +579,11 @@ private fun TAskPill(onSend: (String) -> Unit, onMic: () -> Unit) {
             Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) { Orb(30.dp) }
             Box(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 if (text.isEmpty()) Text("ASTRA에게 무엇이든 물어보세요", color = s.faint, style = MaterialTheme.typography.bodyMedium)
-                BasicTextField(text, { text = it }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = s.ink),
+                BasicTextField(field, { field = it }, singleLine = true, textStyle = MaterialTheme.typography.bodyMedium.copy(color = s.ink),
                     cursorBrush = SolidColor(t.accent), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()); text = "" } }), modifier = Modifier.fillMaxWidth())
+                    keyboardActions = KeyboardActions(onSend = { if (text.isNotBlank()) { onSend(text.trim()) } }), modifier = Modifier.fillMaxWidth().focusRequester(fr))
             }
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()); text = "" } else onMic() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable { if (hasText) { onSend(text.trim()) } else onMic() }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.Mic, "음성", tint = s.ink, modifier = Modifier.graphicsLayer { alpha = 1f - pop; scaleX = 1f - 0.4f * pop; scaleY = scaleX })
                 Box(Modifier.size(34.dp).graphicsLayer { alpha = pop; scaleX = 0.5f + 0.5f * pop; scaleY = scaleX; rotationZ = (1f - pop) * -90f }
                     .clip(if (t.shape == app.avo.ui.theme.Shape.Round) CircleShape else t.skinPill()).background(t.accent), contentAlignment = Alignment.Center) {

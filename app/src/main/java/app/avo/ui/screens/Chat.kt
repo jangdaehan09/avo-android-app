@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.avo.ai.ChatRun
+import app.avo.ai.Demo
 import app.avo.ai.josa
 import app.avo.data.*
 import app.avo.ui.*
@@ -80,11 +81,16 @@ fun ChatScreen(nav: Navigator, id: String) {
     var text by remember { mutableStateOf("") }
     var reload by remember { mutableIntStateOf(0) }
     var menuFor by remember { mutableStateOf<Message?>(null) }
-    LaunchedEffect(id, reload) { runCatching { Supa.conversation(id)!! }.onSuccess { run = ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) {
+        runCatching { Demo.conv(id) ?: Supa.conversation(id) ?: error("대화를 찾지 못했어요. 지워졌거나 다른 계정의 대화예요.") }
+            .onSuccess { run = Demo.chat(it, scope) ?: ChatRun(it, scope).also { r -> r.load() } }.onFailure { err = errText(it) }
+    }
     val r = run
     val msgs = r?.messages?.collectAsStateWithLifecycle()?.value ?: emptyList()
     val busy = r?.busy?.collectAsStateWithLifecycle()?.value ?: false
     val cerr = r?.error?.collectAsStateWithLifecycle()?.value
+    val unsent = r?.unsent?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(unsent) { if (unsent != null) { if (text.isBlank()) text = unsent; r?.unsent?.value = null } }
     val list = rememberLazyListState()
     LaunchedEffect(msgs.size, busy) { if (msgs.isNotEmpty()) list.animateScrollToItem(msgs.size) }
     val who = r?.conv?.team?.firstOrNull()

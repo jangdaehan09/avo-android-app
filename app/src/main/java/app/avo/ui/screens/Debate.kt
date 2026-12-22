@@ -87,6 +87,8 @@ fun NewDebateScreen(nav: Navigator, projectId: String?, initialTopic: String) {
     LaunchedEffect(Unit) { runCatching { projects = Supa.projects() } }
 
     fun create() {
+        // a double tap on "시작" (here or in the cost check) must not open two debates
+        if (busy) return
         busy = true
         scope.launch {
             try {
@@ -175,7 +177,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     val t = avo
     val scope = rememberCoroutineScope()
     var conv by remember { mutableStateOf<Conversation?>(null) }
-    var run by remember { mutableStateOf(Runs.existing(id)) }
+    var run by remember { mutableStateOf(Runs.existing(id) ?: Demo.debate(id, Runs.scope)) }
     var history by remember { mutableStateOf<List<Message>>(emptyList()) }
     var err by remember { mutableStateOf<String?>(null) }
     var view by remember { mutableStateOf(View.Timeline) }
@@ -186,7 +188,7 @@ fun DebateScreen(nav: Navigator, id: String) {
     var reload by remember { mutableIntStateOf(0) }
     LaunchedEffect(id, reload) {
         runCatching {
-            conv = Supa.conversation(id)
+            conv = Demo.conv(id) ?: Supa.conversation(id) ?: error("토론을 찾지 못했어요. 지워졌거나 다른 계정의 토론이에요.")
             if (run == null) history = Supa.messages(id)
         }.onFailure { err = errText(it) }
     }
@@ -298,6 +300,7 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
     val clip = LocalClipboardManager.current
     var text by remember(p.agent, p.round) { mutableStateOf("") }
     var copied by remember(p.agent, p.round) { mutableStateOf(false) }
+    var sent by remember(p.agent, p.round) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
     GlassCard(Modifier.fillMaxWidth().padding(top = 8.dp).popIn("paste${p.agent}${p.round}"), 2, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.08f)) {
         Row(verticalAlignment = Alignment.CenterVertically) { AgentFace(p.agent, 30.dp, ring = true); Text("  $name 차례예요", color = t.ink, style = MaterialTheme.typography.titleSmall) }
@@ -306,7 +309,9 @@ private fun PasteCard(run: DebateRun, p: Phase.Waiting) {
         GlassBtn(if (copied) "복사했어요" else "질문 복사", { clip.setText(AnnotatedString(run.handoffText(p.agent, p.round))); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 답 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("답 넣기", { run.pasteAnswer(p.agent, text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        // the waiting turn picks the answer up on its next check (a few seconds): say so, or the tap looks like it did nothing
+        if (sent) Text("받았어요. 몇 초 안에 토론에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -409,7 +414,7 @@ fun ResultScreen(nav: Navigator, id: String) {
     var err by remember { mutableStateOf<String?>(null) }
     var savedNote by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) { runCatching { conv = Demo.conv(id) ?: Supa.conversation(id) ?: error("토론을 찾지 못했어요. 지워졌거나 다른 계정의 토론이에요.") }.onFailure { err = errText(it) } }
     val c = conv
     val k = c?.conclusion
     fun list(key: String) = (k?.get(key) as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()

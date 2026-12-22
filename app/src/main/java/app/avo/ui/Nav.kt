@@ -43,7 +43,8 @@ sealed interface Route {
 class Navigator(start: Route) {
     val stack = mutableStateListOf(start)
     val top: Route get() = stack.last()
-    fun go(r: Route) { stack += r }
+    /** A double tap must not stack the same screen twice (Back would then seem to do nothing). */
+    fun go(r: Route) { if (top != r) stack += r }
     fun back(): Boolean = if (stack.size > 1) { stack.removeAt(stack.lastIndex); true } else false
     fun reset(r: Route) { stack.clear(); stack += r }
     fun replace(r: Route) { stack[stack.lastIndex] = r }
@@ -113,5 +114,8 @@ private fun previewRoute(name: String?): Route? = when (name) {
     "new" -> Route.NewDebate(); "agents" -> Route.Agents; "agent" -> Route.Agent("claude"); "history" -> Route.History
     "projects" -> Route.Projects; "memory" -> Route.Memory; "voice" -> Route.Voice; "settings" -> Route.Settings
     "themes" -> Route.Themes; "studio" -> Route.Studio; "usage" -> Route.Usage; "newchat" -> Route.NewChat; "inbox" -> Route.Inbox; "newwork" -> Route.NewWork; "tools" -> Route.Tools
+    // debug-only sample rooms (app.avo.ai.Demo), so CI can press the room controls while signed out
+    "debate" -> Route.Debate("demo-debate"); "debate-stall" -> Route.Debate("demo-stall"); "result" -> Route.Result("demo-done")
+    "work" -> Route.Work("demo-work"); "work-plan" -> Route.Work("demo-plan"); "chat" -> Route.Chat("demo-chat")
     else -> null
 }

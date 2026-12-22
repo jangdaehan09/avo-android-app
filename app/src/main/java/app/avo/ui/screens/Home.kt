@@ -60,9 +60,16 @@ fun HomeScreen(nav: Navigator) {
         asking = true
         scope.launch {
             runCatching {
-                val room = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
-                    ?: Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }, rounds = 1, status = "done"))
+                // everyone who can work right now (API key or invite link), so an AI connected after the room was made is in it too
+                val team = Agents.ALL.map { it.key }.filter { app.avo.ai.Router.canWork(it) }
+                val found = Supa.conversations(kind = "work", limit = 30).firstOrNull { it.title == "빠른 질문" }
+                val room = when {
+                    found == null -> Supa.newConversation(Conversation(kind = "work", title = "빠른 질문", team = team, rounds = 1, status = "done"))
+                    team.isNotEmpty() && found.team.toSet() != team.toSet() -> { Supa.patchConversation(found.id, mapOf("team" to team)); found.copy(team = team) }
+                    else -> found
+                }
                 nav.go(Route.Work(room.id, q))
+                HomeAsk.clear()   // sent: the bar is empty when you come back; on failure it keeps what you typed
             }.onFailure {
                 err = errText(it)
                 // the error card sits at the bottom of home, out of sight from the ask bar and chips: say it where the user is looking
@@ -74,6 +81,26 @@ fun HomeScreen(nav: Navigator) {
 
     if (t.id == "graphite") { DashHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }; return }
     ThemedHome(nav, { q -> ask(q) }, ready, recent, err, unread) { reload++ }
+}
+
+/**
+ * The home ask bar's text, shared by both homes (graphite DashHome and ThemedHome). It outlives a failed send, and the
+ * quick chips fill it with a starter line instead of sending two words to a paid AI on a single tap.
+ */
+object HomeAsk {
+    val value = mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
+    /** Bumped when a chip fills the bar, so the bar takes focus and opens the keyboard. */
+    val focus = mutableIntStateOf(0)
+    private val starters = mapOf(
+        "무엇이든 묻기" to "", "코딩 도우미" to "코드를 짜 줘: ", "이미지 만들기" to "이미지를 그려 줘: ",
+        "하루 계획" to "오늘 하루 계획을 세워 줘: ", "기획서 초안" to "기획서 초안을 써 줘: ", "뉴스 정리" to "오늘 주요 뉴스를 찾아서 정리해 줘",
+    )
+    fun fill(chip: String) {
+        val s = starters[chip] ?: chip
+        value.value = androidx.compose.ui.text.input.TextFieldValue(s, androidx.compose.ui.text.TextRange(s.length))
+        focus.intValue++
+    }
+    fun clear() { value.value = androidx.compose.ui.text.input.TextFieldValue("") }
 }
 
 fun convRoute(c: Conversation): Route = when {

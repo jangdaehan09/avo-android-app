@@ -41,7 +41,17 @@ import java.io.File
 
 object WorkRuns {
     private val runs = mutableMapOf<String, WorkRun>()
-    fun get(c: Conversation) = runs.getOrPut(c.id) { WorkRun(c, Runs.scope).also { it.load() } }
+    /** One run per room; a new one when the room's members changed (e.g. the quick room got newly connected AIs), unless it is mid-job. */
+    fun get(c: Conversation): WorkRun {
+        Demo.work(c, Runs.scope)?.let { return it }
+        runs[c.id]?.let { r ->
+            val p = r.phase.value
+            // mid-job: keep it. Otherwise keep it unless the members changed or it failed (a failed load would never list the messages)
+            if (p !is WorkPhase.Idle && p !is WorkPhase.Failed) return r
+            if (r.conv.team == c.team && p !is WorkPhase.Failed) return r
+        }
+        return WorkRun(c, Runs.scope).also { runs[c.id] = it; it.load() }
+    }
 }
 
 @Composable
@@ -97,7 +107,7 @@ fun WorkScreen(nav: Navigator, id: String, draft: String = "") {
     var conv by remember { mutableStateOf<Conversation?>(null) }
     var err by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
-    LaunchedEffect(id, reload) { runCatching { conv = Supa.conversation(id) }.onFailure { err = errText(it) } }
+    LaunchedEffect(id, reload) { runCatching { conv = Demo.conv(id) ?: Supa.conversation(id) ?: error("작업방을 찾지 못했어요. 지워졌거나 다른 계정의 방이에요.") }.onFailure { err = errText(it) } }
     val c = conv
     if (c == null) { GlassStage { Screen("작업방", onBack = { nav.back() }, backdrop = { GlassBackdrop() }) { err?.let { ErrorNote(it) { err = null; reload++ } } ?: GlassProgress(Modifier.padding(top = 12.dp)) } }; return }
     val run = remember(c.id) { WorkRuns.get(c) }
@@ -206,19 +216,23 @@ private fun InviteWorkCard(run: WorkRun, p: WorkPhase.Waiting) {
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
     var text by remember(p.agent, p.task) { mutableStateOf("") }
     var copied by remember(p.agent, p.task) { mutableStateOf(false) }
+    var sent by remember(p.agent, p.task) { mutableStateOf(false) }
     val name = Agents.get(p.agent)?.name ?: p.agent
+    val left = if (p.secondsLeft >= 60) "${p.secondsLeft / 60}분 남음" else "${p.secondsLeft}초 남음"
     GlassCard(Modifier.fillMaxWidth().popIn("inv${p.agent}"), 3, tint = if (t.isGlass) null else t.accent.copy(alpha = 0.08f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AgentFace(p.agent, 30.dp, ring = true)
-            Text("  $name 작업 중 · ${p.secondsLeft / 60}분 남음", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text("  $name 작업 중 · $left", color = t.ink, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             Wave(true, Modifier.width(40.dp).height(18.dp), bars = 8)
         }
-        Text("$name 에게 초대 링크를 다시 열어 달라고 하면 일을 받아 가서 결과를 직접 보내요. 링크를 못 여는 AI라면 아래 내용을 붙여 넣고 나온 답을 여기에 넣어 주세요.",
+        Text("${name}에게 초대 링크를 다시 열어 달라고 하면 일을 받아 가서 결과를 직접 보내요. 링크를 못 여는 AI라면 아래 내용을 붙여 넣고 나온 답을 여기에 넣어 주세요.",
             color = t.ink2, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
         GlassBtn(if (copied) "복사했어요" else "할 일 복사", { clip.setText(androidx.compose.ui.text.AnnotatedString(run.handoffText())); copied = true },
             Modifier.fillMaxWidth(), kind = Kind.Quiet, icon = Icons.Rounded.ContentCopy)
         GlassField(text, { text = it }, "${name}의 결과 붙여 넣기", Modifier.padding(top = 10.dp), singleLine = false, minLines = 3)
-        GlassBtn("결과 넣기", { run.pasteAnswer(p.agent, text.trim()); text = "" }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        GlassBtn("결과 넣기", { run.pasteAnswer(p.agent, text.trim()); text = ""; sent = true }, Modifier.fillMaxWidth().padding(top = 8.dp), kind = Kind.Accent, enabled = text.isNotBlank())
+        // picked up on the next check, a few seconds later: say so, or the tap looks like it did nothing
+        if (sent) Text("받았어요. 몇 초 안에 방에 들어가요.", color = t.ok, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
