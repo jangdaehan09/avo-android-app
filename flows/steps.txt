@@ -1,0 +1,410 @@
+[02:33:38] ===== SCRIPTED =====
+[02:34:01] first run title=? sig=['ASTRA', 'GPT, Claude, Gemini, 그록, 딥시크와 직접 만든 AI까지', 'a:vo', 'intelligence, in motion.', '다음', '여러 AI가 한 방에서 토론하고,\nASTRA가 결론을 정리해요.']
+[02:34:22] onboarding back -> EXITED APP
+[02:35:25] launch route=home theme=graphite focus=null
+[02:36:35] tabs path=['기록', 'AI', '설정', '기록', 'AI'] backs=['EXITED']
+[02:37:27] launch route=new theme=graphite focus=null
+[02:39:17] launch route=home theme=graphite focus=null
+[02:40:06] dump failed (1): 
+[02:40:12] dump failed (2): 
+[02:40:17] dump failed (3): 
+[02:41:13] launch route=settings theme=white focus=null
+[02:42:24] launch route=home theme=graphite focus=null
+[02:44:02] launch route=settings theme=graphite focus=null
+[02:45:23] launch route=home theme=graphite focus=null
+[02:45:25] dump failed (1): 
+[02:45:31] dump failed (2): 
+[02:45:36] dump failed (3): 
+[02:45:39] ===== EXPLORE home-graphite =====
+[02:46:34] launch route=home theme=graphite focus=null
+[02:46:36] dump failed (1): 
+[02:49:06] launch route=home theme=graphite focus=null
+[02:49:52] home-graphite '설정 A' -> LEFT APP (null), back still outside
+[02:50:48] launch route=home theme=graphite focus=null
+[02:51:40] home-graphite '알림' -> LEFT APP (null), back still outside
+[02:52:39] launch route=home theme=graphite focus=null
+[02:52:42] dump failed (1): 
+[02:53:44] home-graphite '맞는 AI 자동 배정' -> LEFT APP (null), back still outside
+[02:54:41] launch route=home theme=graphite focus=null
+[02:55:36] home-graphite '무엇이든 묻기' -> LEFT APP (null), back still outside
+[02:56:34] launch route=home theme=graphite focus=null
+[02:56:37] dump failed (1): 
+[02:56:43] dump failed (2): 
+[02:56:48] dump failed (3): 
+[02:57:47] launch route=home theme=graphite focus=null
+[02:57:49] dump failed (1): 
+[02:57:55] dump failed (2): 
+[02:58:00] dump failed (3): 
+[02:58:03] home-graphite MISS '코딩 도우미'
+[02:58:06] dump failed (1): 
+[02:58:11] dump failed (2): 
+[02:58:17] dump failed (3): 
+[02:59:14] launch route=home theme=graphite focus=null
+[03:00:04] home-graphite '이미지 만들기' -> LEFT APP (null), back still outside
+[03:01:01] launch route=home theme=graphite focus=null
+[03:01:03] dump failed (1): 
+[03:01:09] dump failed (2): 
+[03:01:15] dump failed (3): 
+[03:02:12] launch route=home theme=graphite focus=null
+[03:02:14] dump failed (1): 
+[03:03:09] home-graphite '하루 계획' -> LEFT APP (null), back still outside
+[03:04:05] launch route=home theme=graphite focus=null
+[03:04:08] dump failed (1): 
+[03:04:13] dump failed (2): 
+[03:05:04] home-graphite '00 AI 연결 ASTRA 코어 결론 0 · 진행 중 0 ON 작업방 토론' -> LEFT APP (null), back still outside
+[03:06:03] launch route=home theme=graphite focus=null
+[03:07:02] home-graphite 'ON' -> LEFT APP (null), back still outside
+[03:07:59] launch route=home theme=graphite focus=null
+[03:08:56] home-graphite '작업방' -> LEFT APP (null), back still outside
+[03:09:53] launch route=home theme=graphite focus=null
+[03:10:49] home-graphite '토론' -> LEFT APP (null), back still outside
+[03:11:47] launch route=home theme=graphite focus=null
+[03:11:50] dump failed (1): 
+[03:11:55] dump failed (2): 
+[03:12:00] dump failed (3): 
+[03:12:58] launch route=home theme=graphite focus=null
+[03:13:57] home-graphite '음성' -> LEFT APP (null), back still outside
+[03:14:53] launch route=home theme=graphite focus=null
+[03:14:56] dump failed (1): 
+[03:15:02] dump failed (2): 
+[03:16:04] home-graphite '@(526, 1893)' -> LEFT APP (null), back still outside
+[03:17:02] launch route=home theme=graphite focus=null
+[03:17:05] dump failed (1): 
+[03:17:11] dump failed (2): 
+[03:17:16] dump failed (3): 
+[03:18:15] launch route=home theme=graphite focus=null
+[03:18:17] dump failed (1): 
+[03:19:03] home-graphite '음성' -> LEFT APP (null), back still outside
+[03:19:03] home-graphite '홈' disabled
+[03:19:59] launch route=home theme=graphite focus=null
+[03:20:48] home-graphite '기록' -> LEFT APP (null), back still outside
+[03:21:46] launch route=home theme=graphite focus=null
+[03:22:33] home-graphite 'AI' -> LEFT APP (null), back still outside
+[03:23:30] launch route=home theme=graphite focus=null
+[03:23:33] dump failed (1): 
+[03:24:26] home-graphite '설정' -> LEFT APP (null), back still outside
+[03:25:20] launch route=home theme=graphite focus=null
+[03:26:28] launch route=home theme=graphite focus=null
+[03:27:00] home-graphite '뒤로' -> LEFT APP (null), back still outside
+[03:27:57] launch route=home theme=graphite focus=null
+[03:29:18] launch route=home theme=graphite focus=null
+[03:29:24] dump failed (1): 
+[03:29:53] home-graphite MISS 'GPT 논리 정리'
+[03:29:56] dump failed (1): 
+[03:30:02] dump failed (2): 
+[03:30:07] dump failed (3): 
+[03:31:07] launch route=home theme=graphite focus=null
+[03:32:26] launch route=home theme=graphite focus=null
+[03:32:33] dump failed (1): 
+[03:32:38] dump failed (2): 
+[03:32:44] dump failed (3): 
+[03:32:47] home-graphite MISS 'Gemini 자료 조사'
+[03:32:49] dump failed (1): 
+[03:32:54] dump failed (2): 
+[03:33:00] dump failed (3): 
+[03:33:59] launch route=home theme=graphite focus=null
+[03:34:17] home-graphite 'Claude 반론 검토' -> LEFT APP (null), back still outside
+[03:34:20] dump failed (1): 
+[03:35:39] launch route=home theme=graphite focus=null
+[03:35:57] home-graphite 'Grok 도발적 관점' -> LEFT APP (null), back still outside
+[03:35:59] dump failed (1): 
+[03:36:04] dump failed (2): 
+[03:37:28] launch route=home theme=graphite focus=null
+[03:37:34] dump failed (1): 
+[03:37:40] dump failed (2): 
+[03:37:46] dump failed (3): 
+[03:38:43] launch route=home theme=graphite focus=null
+[03:39:01] home-graphite 'DeepSeek 수치 검증' -> LEFT APP (null), back still outside
+[03:40:04] launch route=home theme=graphite focus=null
+[03:40:10] dump failed (1): 
+[03:40:15] dump failed (2): 
+[03:40:21] dump failed (3): 
+[03:41:18] launch route=home theme=graphite focus=null
+[03:41:25] dump failed (1): 
+[03:42:27] home-graphite '피클 아이디어' -> LEFT APP (null), back still outside
+[03:43:23] launch route=home theme=graphite focus=null
+[03:43:29] dump failed (1): 
+[03:43:34] dump failed (2): 
+[03:43:40] dump failed (3): 
+[03:44:39] launch route=home theme=graphite focus=null
+[03:44:46] dump failed (1): 
+[03:44:52] dump failed (2): 
+[03:44:57] dump failed (3): 
+[03:45:00] home-graphite MISS '@(540, 1996)'
+[03:45:54] launch route=home theme=graphite focus=null
+[03:47:03] launch route=home theme=graphite focus=null
+[03:48:06] launch route=home theme=graphite focus=null
+[03:48:16] dump failed (1): 
+[03:48:44] home-graphite MISS '클로드 듀엣 두 시각 비교'
+[03:49:39] launch route=home theme=graphite focus=null
+[03:49:54] dump failed (1): 
+[03:50:00] dump failed (2): 
+[03:50:06] dump failed (3): 
+[03:50:09] home-graphite: page 3 adds nothing, stop
+[03:50:09] ===== EXPLORE settings-graphite =====
+[03:50:56] launch route=settings theme=graphite focus=null
+[03:51:52] launch route=settings theme=graphite focus=null
+[03:52:06] settings-graphite '뒤로' -> LEFT APP (null), back still outside
+[03:52:54] launch route=settings theme=graphite focus=null
+[03:53:08] settings-graphite '테마 그래파이트' -> LEFT APP (null), back still outside
+[03:53:56] launch route=settings theme=graphite focus=null
+[03:54:10] settings-graphite '테마 스튜디오 내 색과 모서리로 만들기' -> LEFT APP (null), back still outside
+[03:54:58] launch route=settings theme=graphite focus=null
+[03:55:12] settings-graphite '배경 효과 눈, 낙엽, 균열 같은 테마 효과' -> LEFT APP (null), back still outside
+[03:55:59] launch route=settings theme=graphite focus=null
+[03:56:13] settings-graphite '@(909, 1099)' -> LEFT APP (null), back still outside
+[03:57:01] launch route=settings theme=graphite focus=null
+[03:57:15] settings-graphite '은은하게' -> LEFT APP (null), back still outside
+[03:58:03] launch route=settings theme=graphite focus=null
+[03:58:17] settings-graphite '보통' -> LEFT APP (null), back still outside
+[03:59:04] launch route=settings theme=graphite focus=null
+[03:59:19] settings-graphite '가득' -> LEFT APP (null), back still outside
+[04:00:06] launch route=settings theme=graphite focus=null
+[04:00:30] settings-graphite '움직임 줄이기 화면 전환과 효과를 최소로' -> LEFT APP (null), back still outside
+[04:01:17] launch route=settings theme=graphite focus=null
+[04:01:38] settings-graphite '@(909, 1443)' -> LEFT APP (null), back still outside
+[04:02:26] launch route=settings theme=graphite focus=null
+[04:02:40] settings-graphite '진동 버튼을 누를 때 살짝' -> LEFT APP (null), back still outside
+[04:03:28] launch route=settings theme=graphite focus=null
+[04:03:42] settings-graphite '@(909, 1633)' -> LEFT APP (null), back still outside
+[04:04:29] launch route=settings theme=graphite focus=null
+[04:04:54] settings-graphite '홈' -> LEFT APP (null), back still outside
+[04:05:41] launch route=settings theme=graphite focus=null
+[04:05:58] settings-graphite '기록' -> LEFT APP (null), back still outside
+[04:06:46] launch route=settings theme=graphite focus=null
+[04:07:01] settings-graphite 'AI' -> LEFT APP (null), back still outside
+[04:07:01] settings-graphite '설정' disabled
+[04:07:47] launch route=settings theme=graphite focus=null
+[04:08:44] launch route=settings theme=graphite focus=null
+[04:09:35] launch route=settings theme=graphite focus=null
+[04:09:41] settings-graphite MISS '@(909, 942)'
+[04:10:29] launch route=settings theme=graphite focus=null
+[04:11:20] launch route=settings theme=graphite focus=null
+[04:11:26] settings-graphite MISS '@(909, 1286)'
+[04:12:14] launch route=settings theme=graphite focus=null
+[04:13:05] launch route=settings theme=graphite focus=null
+[04:13:12] settings-graphite MISS '@(909, 1476)'
+[04:13:58] launch route=settings theme=graphite focus=null
+[04:14:59] launch route=settings theme=graphite focus=null
+[04:15:54] launch route=settings theme=graphite focus=null
+[04:16:03] settings-graphite MISS '@(909, 857)'
+[04:16:51] launch route=settings theme=graphite focus=null
+[04:17:18] settings-graphite '@(909, 1201)' -> LEFT APP (null), back still outside
+[04:18:06] launch route=settings theme=graphite focus=null
+[04:18:27] settings-graphite '@(909, 1391)' -> LEFT APP (null), back still outside
+[04:19:13] launch route=settings theme=graphite focus=null
+[04:20:19] launch route=settings theme=graphite focus=null
+[04:21:18] launch route=settings theme=graphite focus=null
+[04:21:43] settings-graphite '내 색과 모서리로 만들기' -> LEFT APP (null), back still outside
+[04:22:31] launch route=settings theme=graphite focus=null
+[04:23:30] launch route=settings theme=graphite focus=null
+[04:23:55] settings-graphite '@(909, 383)' -> LEFT APP (null), back still outside
+[04:24:43] launch route=settings theme=graphite focus=null
+[04:25:41] launch route=settings theme=graphite focus=null
+[04:26:06] settings-graphite '@(909, 727)' -> LEFT APP (null), back still outside
+[04:26:53] launch route=settings theme=graphite focus=null
+[04:27:51] launch route=settings theme=graphite focus=null
+[04:28:04] settings-graphite MISS '@(909, 917)'
+[04:28:04] ===== EXPLORE agents-graphite =====
+[04:28:50] launch route=agents theme=graphite focus=null
+[04:29:46] launch route=agents theme=graphite focus=null
+[04:30:00] agents-graphite '뒤로' -> LEFT APP (null), back still outside
+[04:30:47] launch route=agents theme=graphite focus=null
+[04:31:01] agents-graphite 'GPT 논리 정리' -> LEFT APP (null), back still outside
+[04:31:49] launch route=agents theme=graphite focus=null
+[04:32:03] agents-graphite 'Gemini 자료 조사' -> LEFT APP (null), back still outside
+[04:32:42] launch route=agents theme=graphite focus=Window{4c9a1b3 u0 app.avo.debug/app.avo.MainActivity}
+[04:32:59] agents-graphite p0 tap 'Claude 반론 검토' -> NAV Claude back=returned diff=24.01
+[04:33:16] agents-graphite p0 tap 'Grok 도발적 관점' -> NAV Grok back=returned diff=23.64
+[04:33:33] agents-graphite p0 tap 'DeepSeek 수치 검증' -> NAV DeepSeek back=returned diff=24.32
+[04:33:50] agents-graphite p0 tap '피클 아이디어' -> NAV 피클 back=returned diff=23.97
+[04:34:00] agents-graphite p0 tap '@(540, 1996)' -> NO VISIBLE EFFECT   diff=0.0
+[04:34:56] agents-graphite p0 tap '홈' -> NAV 늦은 시간이네요 back=EXITED APP diff=29.87
+[04:35:12] launch route=agents theme=graphite focus=Window{a265df9 u0 app.avo.debug/app.avo.MainActivity}
+[04:35:48] agents-graphite p0 tap '기록' -> NAV 기록 back=WRONG: 늦은 시간이네요 diff=23.36
+[04:35:48] agents-graphite 'AI' disabled
+[04:35:51] dump failed (1): 
+[04:35:56] dump failed (2): 
+[04:36:01] dump failed (3): 
+[04:36:18] launch route=agents theme=graphite focus=Window{ea5123a u0 app.avo.debug/app.avo.MainActivity}
+[04:36:36] dump failed (1): 
+[04:36:41] dump failed (2): 
+[04:36:46] dump failed (3): 
+[04:36:49] agents-graphite p0 tap '설정' -> NAV 설정 back=WRONG: ? diff=20.53
+[04:37:02] launch route=agents theme=graphite focus=Window{9afc08 u0 app.avo.debug/app.avo.MainActivity}
+[04:37:29] agents-graphite p1 tap '클로드 듀엣' -> NAV 클로드 듀엣 back=returned diff=24.84
+[04:37:42] launch route=agents theme=graphite focus=Window{fd27776 u0 app.avo.debug/app.avo.MainActivity}
+[04:38:12] agents-graphite p2 tap '클로드 듀엣 두 시각 비교' -> NAV 클로드 듀엣 back=returned diff=24.4
+[04:38:22] agents-graphite p2 tap '@(540, 2037)' -> NO VISIBLE EFFECT   diff=0.0
+[04:38:35] launch route=agents theme=graphite focus=Window{89be540 u0 app.avo.debug/app.avo.MainActivity}
+[04:39:03] agents-graphite p3 tap '@(540, 193)' -> NO VISIBLE EFFECT   diff=0.0
+[04:39:20] agents-graphite p3 tap '닷 핵심 요약' -> NAV 닷 back=returned diff=23.97
+[04:39:37] agents-graphite p3 tap '그록봇 빠른 반박' -> NAV 그록봇 back=returned diff=24.16
+[04:39:54] agents-graphite p3 tap '클릭 실행 계획' -> NAV 클릭 back=returned diff=23.88
+[04:40:11] agents-graphite p3 tap '뮤즈' -> NAV 뮤즈 back=returned diff=24.03
+[04:40:11] ===== EXPLORE agent-graphite =====
+[04:40:24] launch route=agent theme=graphite focus=Window{6c5c6a7 u0 app.avo.debug/app.avo.MainActivity}
+[04:40:42] agent-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[04:40:52] agent-graphite p0 tap 'API 키' -> NO VISIBLE EFFECT   diff=0.0
+[04:41:02] agent-graphite p0 tap '초대 링크' -> CHANGED PAGE TEXT   diff=17.98
+[04:41:12] agent-graphite p0 tap '초대 프롬프트' -> CHANGED PAGE TEXT   diff=23.52
+[04:41:27] launch route=agent theme=graphite focus=Window{48d4ea8 u0 app.avo.debug/app.avo.MainActivity}
+[04:41:39] agent-graphite p0 tap 'sk-ant-…' -> VISUAL CHANGE   diff=73.21
+[04:41:55] agent-graphite '키 발급 페이지 열기' -> LEFT APP (Window{3401f53 u0 com.android.chrome/org.chromium.chrome.bro), back returned
+[04:41:55] agent-graphite '키 확인 (무료)' disabled
+[04:42:09] launch route=agent theme=graphite focus=Window{6371375 u0 app.avo.debug/app.avo.MainActivity}
+[04:42:14] agent-graphite: page 1 adds nothing, stop
+[04:42:14] ===== EXPLORE new-graphite =====
+[04:42:28] launch route=new theme=graphite focus=Window{90b7752 u0 app.avo.debug/app.avo.MainActivity}
+[04:43:52] new-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.08
+[04:44:31] new-graphite p0 tap '예: 주 4일제를 도입해야 할까?' -> CHANGED PAGE TEXT   diff=76.16
+[04:44:51] launch route=new theme=graphite focus=Window{dcb9a45 u0 app.avo.debug/app.avo.MainActivity}
+[04:45:35] new-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=23.81
+[04:45:37] dump failed (1): 
+[04:46:23] new-graphite p0 tap '+ 연결' -> NAV AI back=returned diff=23.81
+[04:46:23] new-graphite '토론 시작' disabled
+[04:46:37] launch route=new theme=graphite focus=Window{cfc445c u0 app.avo.debug/app.avo.MainActivity}
+[04:47:23] dump failed (1): 
+[04:48:07] new-graphite p1 tap '@(914, 1903)' -> NO VISIBLE EFFECT   diff=0.1
+[04:48:21] launch route=new theme=graphite focus=Window{e5cd01c u0 app.avo.debug/app.avo.MainActivity}
+[04:49:54] dump failed (1): 
+[04:50:08] new-graphite p2 tap '@(914, 1633)' -> NO VISIBLE EFFECT   diff=0.34
+[04:50:21] launch route=new theme=graphite focus=Window{f306262 u0 app.avo.debug/app.avo.MainActivity}
+[04:50:59] dump failed (1): 
+[04:51:39] new-graphite p3 tap '@(914, 1447)' -> NO VISIBLE EFFECT   diff=0.32
+[04:51:39] ===== EXPLORE newwork-graphite =====
+[04:51:53] launch route=newwork theme=graphite focus=Window{ba7839 u0 app.avo.debug/app.avo.MainActivity}
+[04:52:08] dump failed (1): 
+[04:52:48] newwork-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.13
+[04:53:22] newwork-graphite p0 tap '예: 우리 카페 브랜딩, 퍼즐 게임 만들기' -> CHANGED PAGE TEXT   diff=73.29
+[04:53:43] launch route=newwork theme=graphite focus=Window{58ea8e7 u0 app.avo.debug/app.avo.MainActivity}
+[04:54:18] newwork-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=25.16
+[04:54:18] newwork-graphite '작업방 만들기' disabled
+[04:54:32] launch route=newwork theme=graphite focus=Window{d307f94 u0 app.avo.debug/app.avo.MainActivity}
+[04:54:39] dump failed (1): 
+[04:54:53] newwork-graphite: page 1 adds nothing, stop
+[04:54:53] ===== EXPLORE newchat-graphite =====
+[04:55:08] launch route=newchat theme=graphite focus=Window{283be58 u0 app.avo.debug/app.avo.MainActivity}
+[04:56:20] newchat-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.12
+[04:56:49] newchat-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=24.97
+[04:57:03] launch route=newchat theme=graphite focus=Window{7b025f u0 app.avo.debug/app.avo.MainActivity}
+[04:57:14] newchat-graphite: page 1 adds nothing, stop
+[04:57:14] ===== EXPLORE voice-graphite =====
+[04:57:28] launch route=voice theme=graphite focus=Window{2f8d2cb u0 app.avo.debug/app.avo.MainActivity}
+[04:58:44] voice-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.02
+[04:59:17] voice-graphite p0 tap 'AI 연결하기' -> NAV AI back=returned diff=24.65
+[04:59:31] launch route=voice theme=graphite focus=Window{7eb0285 u0 app.avo.debug/app.avo.MainActivity}
+[04:59:41] voice-graphite: page 1 adds nothing, stop
+[04:59:41] ===== EXPLORE history-graphite =====
+[04:59:55] launch route=history theme=graphite focus=Window{d114640 u0 app.avo.debug/app.avo.MainActivity}
+[05:00:13] history-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:00:30] history-graphite p0 tap '프로젝트' -> NAV 프로젝트 back=returned diff=9.78
+[05:00:42] history-graphite p0 tap '제목, 주제, 발언 검색' -> VISUAL CHANGE   diff=75.31
+[05:00:52] history-graphite p0 tap '전체' -> NO VISIBLE EFFECT   diff=0.0
+[05:01:03] history-graphite p0 tap '토론' -> VISUAL CHANGE   diff=1.74
+[05:01:14] history-graphite p0 tap '대화' -> VISUAL CHANGE   diff=1.67
+[05:01:25] history-graphite p0 tap '작업' -> VISUAL CHANGE   diff=1.7
+[05:01:35] history-graphite p0 tap '즐겨찾기' -> VISUAL CHANGE   diff=1.71
+[05:01:47] history-graphite p0 tap '다시 시도' -> NO VISIBLE EFFECT   diff=0.03
+[05:02:46] history-graphite p0 tap '홈' -> NAV 좋은 아침이에요 back=EXITED APP diff=85.19
+[05:02:46] history-graphite '기록' disabled
+[05:03:02] launch route=history theme=graphite focus=Window{d61bb96 u0 app.avo.debug/app.avo.MainActivity}
+[05:03:21] dump failed (1): 
+[05:03:50] history-graphite p0 tap 'AI' -> NAV AI back=WRONG: 좋은 아침이에요 diff=23.36
+[05:04:19] launch route=history theme=graphite focus=Window{8e556c4 u0 app.avo.debug/app.avo.MainActivity}
+[05:04:38] dump failed (1): 
+[05:04:43] dump failed (2): 
+[05:05:12] history-graphite p0 tap '설정' -> NAV 설정 back=WRONG: 좋은 아침이에요 diff=22.29
+[05:05:26] launch route=history theme=graphite focus=Window{17dbe27 u0 app.avo.debug/app.avo.MainActivity}
+[05:05:31] history-graphite: page 1 adds nothing, stop
+[05:05:31] ===== EXPLORE projects-graphite =====
+[05:05:44] launch route=projects theme=graphite focus=Window{4c36025 u0 app.avo.debug/app.avo.MainActivity}
+[05:06:03] projects-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:06:18] projects-graphite p0 tap '새 프로젝트' -> DIALOG  back=dismissed diff=22.4
+[05:06:27] projects-graphite p0 tap '다시 시도' -> NO VISIBLE EFFECT   diff=0.0
+[05:06:41] launch route=projects theme=graphite focus=Window{3b2b551 u0 app.avo.debug/app.avo.MainActivity}
+[05:06:46] projects-graphite: page 1 adds nothing, stop
+[05:06:46] ===== EXPLORE memory-graphite =====
+[05:06:59] launch route=memory theme=graphite focus=Window{9549d88 u0 app.avo.debug/app.avo.MainActivity}
+[05:07:17] memory-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:07:27] memory-graphite p0 tap '기억 쓰기 ASTRA가 토론에서 기억할 점을 제안해요. 승인한 것만 남아요.' -> NO VISIBLE EFFECT   diff=0.32
+[05:07:37] memory-graphite p0 tap '@(909, 394)' -> NO VISIBLE EFFECT   diff=0.32
+[05:07:49] memory-graphite p0 tap '직접 추가: 예) 나는 짧은 결론을 좋아해' -> VISUAL CHANGE   diff=73.29
+[05:07:59] memory-graphite p0 tap '추가' -> NO VISIBLE EFFECT   diff=0.0
+[05:08:10] memory-graphite p0 tap '다시 시도' -> NO VISIBLE EFFECT   diff=0.03
+[05:08:24] launch route=memory theme=graphite focus=Window{b9f7f84 u0 app.avo.debug/app.avo.MainActivity}
+[05:08:29] memory-graphite: page 1 adds nothing, stop
+[05:08:29] ===== EXPLORE themes-graphite =====
+[05:08:42] launch route=themes theme=graphite focus=Window{20631eb u0 app.avo.debug/app.avo.MainActivity}
+[05:09:00] themes-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:09:10] themes-graphite p0 tap '그래파이트 테마 사용 중 그래파이트' -> NO VISIBLE EFFECT   diff=0.0
+[05:09:20] themes-graphite p0 tap '화이트 테마 프리즘 화이트' -> CHANGED PAGE TEXT   diff=72.03
+[05:09:29] themes-graphite p0 tap '스톤 테마 먼지 스톤' -> CHANGED PAGE TEXT   diff=23.21
+[05:09:39] themes-graphite p0 tap '미드나잇 테마 별 미드나잇' -> CHANGED PAGE TEXT   diff=74.72
+[05:09:48] themes-graphite p0 tap '크리스마스 테마 눈 크리스마스' -> CHANGED PAGE TEXT   diff=21.39
+[05:09:58] themes-graphite p0 tap '할로윈 테마 눈빛 할로윈' -> CHANGED PAGE TEXT   diff=28.84
+[05:10:07] themes-graphite p0 tap '여름 테마 햇살 여름' -> CHANGED PAGE TEXT   diff=78.05
+[05:10:17] themes-graphite p0 tap '봄 테마 꽃잎 봄' -> CHANGED PAGE TEXT   diff=23.69
+[05:10:27] themes-graphite p0 tap '가을 테마 낙엽 가을' -> CHANGED PAGE TEXT   diff=70.9
+[05:10:36] themes-graphite p0 tap '자연 테마 풀과 반딧불 자연' -> CHANGED PAGE TEXT   diff=55.38
+[05:10:46] themes-graphite p0 tap '사이버 테마 그리드 사이버' -> CHANGED PAGE TEXT   diff=73.04
+[05:10:55] themes-graphite p0 tap '레트로 테마 픽셀 레트로' -> CHANGED PAGE TEXT   diff=99.84
+[05:11:10] launch route=themes theme=graphite focus=Window{f1fcc97 u0 app.avo.debug/app.avo.MainActivity}
+[05:11:20] themes-graphite p0 tap '럭셔리 테마 반짝임' -> NO VISIBLE EFFECT   diff=0.0
+[05:11:30] themes-graphite p0 tap '균열 테마 균열' -> NO VISIBLE EFFECT   diff=0.0
+[05:11:40] themes-graphite p0 tap '스튜디오 테마' -> NO VISIBLE EFFECT   diff=0.0
+[05:11:53] launch route=themes theme=graphite focus=Window{2856035 u0 app.avo.debug/app.avo.MainActivity}
+[05:12:14] themes-graphite p1 tap '그래파이트 테마 그래파이트' -> NO VISIBLE EFFECT   diff=0.0
+[05:12:23] themes-graphite p1 tap '화이트 테마 화이트' -> NO VISIBLE EFFECT   diff=0.0
+[05:12:33] themes-graphite p1 tap '스톤 테마 스톤' -> NO VISIBLE EFFECT   diff=0.0
+[05:12:43] themes-graphite p1 tap '럭셔리 테마 반짝임 럭셔리' -> CHANGED PAGE TEXT   diff=24.62
+[05:12:59] themes-graphite p1 tap '스튜디오 테마 스튜디오 직접 만들기' -> NAV 테마 스튜디오 back=returned diff=68.69
+[05:13:12] launch route=themes theme=graphite focus=Window{d272457 u0 app.avo.debug/app.avo.MainActivity}
+[05:13:21] themes-graphite: page 2 adds nothing, stop
+[05:13:21] ===== EXPLORE studio-graphite =====
+[05:13:34] launch route=studio theme=graphite focus=Window{ad35b2d u0 app.avo.debug/app.avo.MainActivity}
+[05:13:52] studio-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:14:01] studio-graphite p0 tap '주요 버튼' -> NO VISIBLE EFFECT   diff=0.0
+[05:14:11] studio-graphite p0 tap '보조 버튼' -> NO VISIBLE EFFECT   diff=0.0
+[05:14:20] studio-graphite p0 tap '그래파이트' -> NO VISIBLE EFFECT   diff=0.0
+[05:14:29] studio-graphite p0 tap '화이트' -> VISUAL CHANGE   diff=192.47
+[05:14:38] studio-graphite p0 tap '스톤' -> CHANGED PAGE TEXT   diff=32.33
+[05:14:48] studio-graphite p0 tap '미드나잇' -> VISUAL CHANGE   diff=179.85
+[05:14:57] studio-graphite p0 tap '크리스마스' -> CHANGED PAGE TEXT   diff=33.45
+[05:15:07] studio-graphite p0 tap '할로윈' -> VISUAL CHANGE   diff=34.99
+[05:15:17] studio-graphite p0 tap '여름' -> VISUAL CHANGE   diff=187.96
+[05:15:26] studio-graphite p0 tap '봄' -> CHANGED PAGE TEXT   diff=22.18
+[05:15:35] studio-graphite p0 tap '가을' -> CHANGED PAGE TEXT   diff=192.74
+[05:15:44] studio-graphite p0 tap '자연' -> CHANGED PAGE TEXT   diff=168.91
+[05:15:54] studio-graphite p0 tap '사이버' -> VISUAL CHANGE   diff=187.56
+[05:16:02] studio-graphite p0 tap '레트로' -> CHANGED PAGE TEXT   diff=191.84
+[05:16:11] studio-graphite p0 tap '럭셔리' -> CHANGED PAGE TEXT   diff=188.31
+[05:16:19] studio-graphite p0 tap '균열' -> VISUAL CHANGE   diff=25.44
+[05:16:28] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.0
+[05:16:37] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.61
+[05:16:45] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.73
+[05:16:54] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.5
+[05:17:03] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.6
+[05:17:11] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.48
+[05:17:20] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.56
+[05:17:29] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.56
+[05:17:38] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.51
+[05:17:46] studio-graphite p0 tap '강조색' -> NO VISIBLE EFFECT   diff=0.93
+[05:18:00] launch route=studio theme=graphite focus=Window{cb98e48 u0 app.avo.debug/app.avo.MainActivity}
+[05:18:19] studio-graphite p1 tap '@(156, 2261)' -> NO VISIBLE EFFECT   diff=0.0
+[05:18:29] studio-graphite p1 tap '@(347, 2261)' -> NO VISIBLE EFFECT   diff=0.0
+[05:18:38] studio-graphite p1 tap '@(538, 2261)' -> NO VISIBLE EFFECT   diff=0.0
+[05:18:48] studio-graphite p1 tap '@(680, 2261)' -> NO VISIBLE EFFECT   diff=0.0
+[05:18:58] studio-graphite p1 tap '@(811, 2261)' -> NO VISIBLE EFFECT   diff=0.0
+[05:19:11] launch route=studio theme=graphite focus=Window{a295426 u0 app.avo.debug/app.avo.MainActivity}
+[05:19:34] studio-graphite p2 tap '@(156, 2224)' -> NO VISIBLE EFFECT   diff=0.0
+[05:19:44] studio-graphite p2 tap '@(347, 2224)' -> NO VISIBLE EFFECT   diff=0.0
+[05:19:44] ===== EXPLORE usage-graphite =====
+[05:19:57] launch route=usage theme=graphite focus=Window{9c6a3b1 u0 app.avo.debug/app.avo.MainActivity}
+[05:20:16] usage-graphite p0 tap '뒤로' -> NO VISIBLE EFFECT   diff=0.0
+[05:20:26] usage-graphite p0 tap '다시 시도' -> NO VISIBLE EFFECT   diff=0.0
+[05:20:36] usage-graphite p0 tap '시작 전 비용 확인 토론 전에 예상 비용을 묻고 승인받아요' -> NO VISIBLE EFFECT   diff=0.32
+[05:20:46] usage-graphite p0 tap '@(909, 1450)' -> NO VISIBLE EFFECT   diff=0.32
+[05:20:59] launch route=usage theme=graphite focus=Window{16901b0 u0 app.avo.debug/app.avo.MainActivity}
+[05:21:04] usage-graphite: page 1 adds nothing, stop
+[05:21:04] ===== EXPLORE tools-graphite =====
